@@ -1,7 +1,7 @@
 name: Check published AI test app
 on:
   push:
-    branches: [checks/ai-2]
+    branches: [checks/colors-22]
 permissions: {}
 jobs:
   browser:
@@ -39,9 +39,9 @@ jobs:
                 await page.locator('#cal').waitFor()
                 await page.evaluate(()=>document.fonts.ready)
                 await page.waitForTimeout(400)
-                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-1')
-                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kgrv-ai-test/home.js?v=kgrv-22-test-1'))))
-                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kgrv-ai-test/ai/chat.css?v=kgrv-22-test-1'))))
+                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-2')
+                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kgrv-ai-test/home.js?v=kgrv-22-test-2'))))
+                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kgrv-ai-test/ai/chat.css?v=kgrv-22-test-2'))))
                 const labels=await page.locator('.home header .row button').evaluateAll(bs=>bs.map(b=>b.ariaLabel))
                 console.log(mode,labels,errors)
                 await page.screenshot({path:mode+'.png'})
@@ -77,7 +77,7 @@ jobs:
                 assert.equal(await page.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.scope)),url)
                 const keys=await page.evaluate(()=>caches.keys())
                 console.log(mode,'cache',keys)
-                assert(keys.includes('kgrv-ai-test:'+url+':kgrv-22-test-1'))
+                assert(keys.includes('kgrv-ai-test:'+url+':kgrv-22-test-2'))
                 if(mode==='reload'){
                   await page.locator('[data-tab="4"]').click()
                   await page.locator('.preferences').waitFor()
@@ -140,7 +140,7 @@ jobs:
               await test.goto(url)
               await test.locator('#cal').waitFor()
               const old=await snapshot()
-              await test.evaluate(async()=> (await import('./ai/store.js?v=kgrv-22-test-1')).setToken('mock-only'))
+              await test.evaluate(async()=> (await import('./ai/store.js?v=kgrv-22-test-2')).setToken('mock-only'))
               for(const [i,key] of ['claude','chatgpt'].entries()){
                 await click('[data-ai='+key+']')
                 await test.locator('.aiComposer textarea').waitFor()
@@ -189,5 +189,85 @@ jobs:
         if: always()
         with:
           name: pages-ui
+          path: '*.png'
+          retention-days: 2
+
+  engines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - name: Test live theme changes and range controls
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --no-fund --no-audit --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps "$ENGINE" > install.log || { tail install.log; exit 1; }
+          node <<'JS'
+          const playwright=require('playwright')
+          const assert=require('node:assert/strict')
+          ;(async()=>{
+            const engine=process.env.ENGINE
+            const browser=await playwright[engine].launch()
+            const p=await browser.newPage({viewport:{width:375,height:698},reducedMotion:'reduce'})
+            const errors=[]
+            p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+            p.setDefaultTimeout(15000)
+            try{
+              const click=sel=>p.locator(sel).click()
+              await p.goto('https://codvvex01.github.io/kgrv-ai-test/')
+              await p.locator('#cal').waitFor()
+              assert.equal(await p.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-2')
+              await click('[data-tab="4"]')
+              await click('#colors')
+              await click('[data-index="9"]')
+              await click('[data-token=accent]')
+              await p.fill('.paletteTools input','#000000')
+              await p.screenshot({path:engine+'-picker.png'})
+              await click('[data-done]')
+              await p.screenshot({path:engine+'-editor.png'})
+              const bg=await p.locator('#studio').evaluate(n=>getComputedStyle(n).backgroundColor)
+              console.log(engine,'editor',bg)
+              assert.equal(bg,'rgb(243, 245, 248)')
+              await click('#studio header button:first-child')
+              const range=p.locator('[data-pref=opacity]')
+              await range.scrollIntoViewIfNeeded()
+              await range.focus()
+              await p.keyboard.press('Home')
+              await p.keyboard.press('ArrowRight')
+              assert.equal(Number(await range.inputValue()),.05)
+              await p.keyboard.press('End')
+              assert.equal(Number(await range.inputValue()),1)
+              const box=await range.boundingBox()
+              await p.mouse.click(box.x+box.width*.41,box.y+box.height/2)
+              assert(Math.abs(Number(await range.inputValue())-.41)<.1)
+              await p.screenshot({path:engine+'-profile.png'})
+              await click('#sounds')
+              await p.locator('[data-volume=master]').focus()
+              await p.keyboard.press('ArrowLeft')
+              assert.equal(await p.inputValue('[data-volume=master]'),'99')
+              await p.screenshot({path:engine+'-sound.png'})
+              await click('#studio header button:first-child')
+              await click('[data-tab="0"]')
+              await p.locator('#cal').waitFor()
+              await p.screenshot({path:engine+'-home.png'})
+              const lens=await p.locator('.nav-lens').evaluate(n=>getComputedStyle(n).backgroundColor)
+              console.log(engine,'lens',lens)
+              assert.match(lens,/rgba\(0, 0, 0, 0.14/)
+              await p.reload()
+              await p.locator('#cal').waitFor()
+              assert.equal(await p.evaluate(()=>document.documentElement.style.getPropertyValue('--p-accent')),'#000000')
+              assert.deepEqual(errors,[])
+              console.log(engine,'live editor, sliders, navigation and persistence OK')
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colors-${{ matrix.engine }}
           path: '*.png'
           retention-days: 2
