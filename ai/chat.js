@@ -1,12 +1,13 @@
+import {signal} from '../signals.js'
 import {icon,esc,toast,confirmBox} from '../core.js'
 import {assistants,mark,modelFor,models,levels} from './models.js'
-import * as db from './store.js?v=kgrv-ai-21-test-1'
-import * as api from './api.js?v=kgrv-ai-21-test-1'
-import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-ai-21-test-1'
-import {action,layout} from './shell.js?v=kgrv-ai-21-test-1'
+import * as db from './store.js?v=kgrv-22-test-1'
+import * as api from './api.js?v=kgrv-22-test-1'
+import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-22-test-1'
+import {action,layout} from './shell.js?v=kgrv-22-test-1'
 import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js'
 import {copy} from './clipboard.js'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-ai-21-test-1'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-22-test-1'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -247,7 +248,7 @@ class Workspace{
   this.hasSession=!!this.access.status||!!await db.token()
   if(!api.active(this.access.status))return this.gate(message)
   await this.resume()
-  if(code)toast(subscription(this.access.status))
+  if(code)toast(subscription(this.access.status),'success')
  }
  async signOut(){
   const task=this.begin(15000)
@@ -459,7 +460,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js?v=kgrv-ai-21-test-1').then(({render})=>{
+  import('./render.js?v=kgrv-22-test-1').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0
@@ -616,6 +617,8 @@ class Workspace{
    }
    if(this.follow)this.bottom()
    this.finish()
+   if(answer&&!error&&!task.signal.aborted)signal(this.key)
+   if(error&&sent&&!task.signal.aborted)signal('error')
    if(answer)this.usageChanged=true
   }
  }
