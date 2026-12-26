@@ -198,7 +198,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [firefox, webkit]
+        engine: [chromium, firefox, webkit]
     steps:
       - name: Test live theme changes and range controls
         env:
