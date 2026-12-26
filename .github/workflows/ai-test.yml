@@ -39,9 +39,9 @@ jobs:
                 await page.locator('#cal').waitFor()
                 await page.evaluate(()=>document.fonts.ready)
                 await page.waitForTimeout(400)
-                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-5')
-                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kgrv-ai-test/home.js?v=kgrv-22-test-5'))))
-                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kgrv-ai-test/ai/chat.css?v=kgrv-22-test-5'))))
+                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-6')
+                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kgrv-ai-test/home.js?v=kgrv-22-test-6'))))
+                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kgrv-ai-test/ai/chat.css?v=kgrv-22-test-6'))))
                 const labels=await page.locator('.home header .row button').evaluateAll(bs=>bs.map(b=>b.ariaLabel))
                 console.log(mode,labels,errors)
                 await page.screenshot({path:mode+'.png'})
@@ -77,7 +77,7 @@ jobs:
                 assert.equal(await page.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.scope)),url)
                 const keys=await page.evaluate(()=>caches.keys())
                 console.log(mode,'cache',keys)
-                assert(keys.includes('kgrv-ai-test:'+url+':kgrv-22-test-5'))
+                assert(keys.includes('kgrv-ai-test:'+url+':kgrv-22-test-6'))
                 if(mode==='reload'){
                   await page.locator('[data-tab="4"]').click()
                   await page.locator('.preferences').waitFor()
@@ -140,7 +140,7 @@ jobs:
               await test.goto(url)
               await test.locator('#cal').waitFor()
               const old=await snapshot()
-              await test.evaluate(async()=> (await import('./ai/store.js?v=kgrv-22-test-5')).setToken('mock-only'))
+              await test.evaluate(async()=> (await import('./ai/store.js?v=kgrv-22-test-6')).setToken('mock-only'))
               for(const [i,key] of ['claude','chatgpt'].entries()){
                 await click('[data-ai='+key+']')
                 await test.locator('.aiComposer textarea').waitFor()
@@ -204,7 +204,7 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          npm install --no-fund --no-audit --ignore-scripts playwright@1.58.2
+          npm install --no-fund --no-audit --ignore-scripts playwright@1.58.2 pngjs@7.0.0
           npx playwright install --with-deps "$ENGINE" > install.log || { tail install.log; exit 1; }
           node <<'JS'
           const playwright=require('playwright')
@@ -220,7 +220,7 @@ jobs:
               const click=sel=>p.locator(sel).click()
               await p.goto('https://codvvex01.github.io/kgrv-ai-test/')
               await p.locator('#cal').waitFor()
-              assert.equal(await p.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-5')
+              assert.equal(await p.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-6')
               await click('[data-tab="4"]')
               await click('#colors')
               await click('[data-index="9"]')
@@ -286,7 +286,15 @@ jobs:
                 grid.style='position:fixed;inset:auto 0 0;height:145px;z-index:15;background:repeating-linear-gradient(90deg,transparent 0 7px,#082b4f 7px 9px),repeating-linear-gradient(0deg,#e1f4ff 0 7px,#137cc2 7px 9px)'
                 document.body.append(grid)
               })
-              await p.screenshot({path:engine+'-page.png',clip:{x:0,y:585,width:375,height:113}})
+              const probe=await p.screenshot({path:engine+'-page.png',clip:{x:0,y:585,width:375,height:113}})
+              // The upper strip has no labels. Sharp vertical grid lines there
+              // indicate the platform advertised blur but never rendered it.
+              const image=require('pngjs').PNG.sync.read(probe)
+              const samples=[]
+              for(let y=45;y<50;y++)for(let x=138;x<291;x++)samples.push(image.data[(image.width*y+x)*4])
+              const span=Math.max(...samples)-Math.min(...samples)
+              console.log(engine,'background test grid range',span)
+              assert(span<10)
               await p.evaluate(()=>{const t=document.createElement('div')
                 t.id='optical-target'
                 t.style='position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,#badffb 8px 9px),repeating-linear-gradient(0deg,#081d37 0 8px,#4091eb 8px 9px)'
@@ -330,7 +338,7 @@ jobs:
           img='system-images;android-35;google_apis;x86_64'
           sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'emulator' "$img" >sdk.log || { tail sdk.log; exit 1; }
           echo no | avdmanager create avd -f -n clean -k "$img" --device pixel_5
-          emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 >emulator.log 2>&1 &
+          emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -memory 3072 >emulator.log 2>&1 &
           cat > AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.kgrv.preview">
             <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
@@ -387,8 +395,8 @@ jobs:
           zipalign -f 4 unsigned.apk aligned.apk
           keytool -genkeypair -keystore local.jks -storepass android -keypass android -alias debug -dname CN=Test -keyalg RSA -validity 1
           apksigner sign --ks local.jks --ks-pass pass:android --out test.apk aligned.apk
-          timeout 150 adb wait-for-device || { tail -30 emulator.log; exit 1; }
-          timeout 210 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          timeout 95 adb wait-for-device || { tail -30 emulator.log; exit 1; }
+          timeout 185 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done' || { tail -30 emulator.log; exit 1; }
           adb shell input keyevent 82
           adb shell wm size 780x1430
           adb shell wm density 320
@@ -401,7 +409,7 @@ jobs:
           done
           echo "$log"
           adb exec-out screencap -p > android-home.png
-          grep -q 'kgrv-22-test-5' <<<"$log"
+          grep -q 'kgrv-22-test-6' <<<"$log"
           read -r x y step other <<<"$(echo "$log" | sed -n 's/.*READY "\([0-9].*\)"/\1/p'|tail -1)"
           adb shell input tap "$((x+step))" "$y"
           sleep 1
