@@ -331,13 +331,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
-      - name: Run published dock in Android System WebView on API 35
+      - name: Run published dock in Chrome for Android API 36
         shell: bash
         run: |
           set -eu
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/35.0.0:$PATH"
           sudo setfacl -m "u:$USER:rw" /dev/kvm
-          img='system-images;android-35;google_apis;x86_64'
+          img='system-images;android-36;google_apis_playstore;x86_64'
           sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'emulator' "$img" >sdk.log || { tail sdk.log; exit 1; }
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
@@ -345,10 +345,10 @@ jobs:
           echo no | avdmanager create avd -f -n clean -k "$img" --device pixel_5 -p "$ANDROID_AVD_HOME/clean.avd"
           test -s "$ANDROID_AVD_HOME/clean.avd/config.ini"
           if ! test -s "$ANDROID_AVD_HOME/clean.ini"; then
-            printf 'avd.ini.encoding=UTF-8\npath=%s/clean.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/clean.ini"
+            printf 'avd.ini.encoding=UTF-8\npath=%s/clean.avd\ntarget=android-36\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/clean.ini"
           fi
           emulator -list-avds | grep -Fx clean
-          emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -cores 2 -memory 3072 >emulator.log 2>&1 &
+          emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -cores 2 -memory 3072 >emulator.log 2>&1 &
           # Test exactly the deployed Pages commit via USB loopback. Guest DNS
           # is not required and the page is a secure localhost context.
           git clone --quiet --depth=1 --branch gh-pages https://github.com/codvvex01/kgrv-ai-test.git public/kgrv-ai-test
@@ -357,64 +357,6 @@ jobs:
             curl -fsS --retry 2 "https://codvvex01.github.io/kgrv-ai-test/$file?v=kgrv-22-test-6" | cmp - "public/kgrv-ai-test/$file"
           done
           python3 -m http.server 8754 --bind 127.0.0.1 --directory public >server.log 2>&1 &
-          cat > AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.kgrv.preview">
-            <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
-            <uses-permission android:name="android.permission.INTERNET"/>
-            <application android:usesCleartextTraffic="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:hardwareAccelerated="true">
-              <activity android:name=".Check" android:exported="true"/>
-            </application>
-          </manifest>
-          XML
-          cat > Check.java <<'JAVA'
-          package test.kgrv.preview;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.*;
-          import android.util.Log;
-          public class Check extends Activity {
-            WebView web;
-            public void onCreate(Bundle b) {
-              super.onCreate(b);
-              web = new WebView(this);
-              setContentView(web);
-              web.getSettings().setJavaScriptEnabled(true);
-              web.getSettings().setDomStorageEnabled(true);
-              web.getSettings().setUseWideViewPort(true);
-              web.setWebViewClient(new WebViewClient() {
-                public void onPageFinished(WebView v,String url) {
-                  v.postDelayed(new Runnable(){public void run(){report();}},2200);
-                }
-              });
-              Log.i("KgrvTest",web.getSettings().getUserAgentString());
-              web.loadUrl("http://127.0.0.1:8754/kgrv-ai-test/");
-            }
-            public boolean onKeyUp(int k, android.view.KeyEvent event) {
-              if(k==30){
-                web.evaluateJavascript("(()=>{const t=document.createElement('div'); t.style='position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,#badffb 8px 9px),repeating-linear-gradient(0deg,#081d37 0 8px,#4091eb 8px 9px)'; document.querySelector('.nav-shell').append(t)})()",null);
-                return true;
-              }
-              return super.onKeyUp(k,event);
-            }
-            void report(){
-              String code="(()=>{const n=document.querySelector('.nav-lens'),s=document.querySelector('.nav-shell'),b=document.querySelector('[data-tab=\"0\"]'); if(!n||!b)return 'missing'; const r=b.getBoundingClientRect(),d=devicePixelRatio; return [Math.round((r.x+r.width/2)*d),Math.round((r.y+r.height/2)*d),Math.round(r.width*d),getComputedStyle(n).backdropFilter,getComputedStyle(s,'::before').backdropFilter,document.querySelector('script[type=module]').src].join(' ')})()";
-              web.evaluateJavascript(code,new ValueCallback<String>() {
-                public void onReceiveValue(String v){ Log.i("KgrvTest","READY "+v); }
-              });
-            }
-          }
-          JAVA
-          platform="$ANDROID_HOME/platforms/android-35/android.jar"
-          mkdir classes
-          javac -source 8 -target 8 -classpath "$platform" -d classes Check.java
-          d8 --lib "$platform" --min-api 29 classes/test/kgrv/preview/*.class
-          aapt2 link -I "$platform" --manifest AndroidManifest.xml -o unsigned.apk
-          zip -q -0 unsigned.apk classes.dex
-          zipalign -f 4 unsigned.apk aligned.apk
-          keytool -genkeypair -keystore local.jks -storepass android -keypass android -alias debug -dname CN=Test -keyalg RSA -validity 1
-          apksigner sign --ks local.jks --ks-pass pass:android --out test.apk aligned.apk
-          pid=$(pgrep -f '[q]emu-system|[e]mulator -avd clean' | head -1) || true
-          test -n "$pid" || { tail -40 emulator.log; exit 1; }
           timeout 85 adb wait-for-device || { tail -40 emulator.log; exit 1; }
           timeout 185 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done' || { tail -30 emulator.log; exit 1; }
           adb shell input keyevent 82
@@ -424,53 +366,65 @@ jobs:
           adb shell settings put system screen_off_timeout 600000
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
-          adb install --no-incremental test.apk
-          sleep 3
-          adb shell am start -n test.kgrv.preview/.Check
-          for _ in {1..50};do
-            log=$(adb logcat -d -s KgrvTest:I)
-            if grep -q READY <<<"$log";then break;fi
-            sleep 1
-          done
-          echo "$log"
-          sleep 12
-          adb logcat -d -s chromium:E AndroidRuntime:E | tail -15
-          adb exec-out screencap -p > android-home.png
-          grep -q 'kgrv-22-test-6' <<<"$log"
-          read -r x y step other <<<"$(echo "$log" | sed -n 's/.*READY "\([0-9].*\)"/\1/p'|tail -1)"
-          adb shell input tap "$((x+step))" "$y"
-          sleep 4
-          adb exec-out screencap -p > android-training.png
-          adb shell input swipe "$((x+step))" "$y" "$((x+step*4))" "$y" 3500 &
-          gesture=$!
-          sleep 1
-          adb exec-out screencap -p > android-slow.png
-          wait "$gesture"
-          sleep 1
-          adb exec-out screencap -p > android-profile.png
-          adb shell input swipe "$((x+step*4))" "$y" "$x" "$y" 240
-          sleep 1
-          adb exec-out screencap -p > android-return.png
-          adb shell dumpsys window | grep mCurrentFocus
-          adb shell input keyevent 30
-          sleep .5
-          adb exec-out screencap -p > android-grid.png
-          adb shell screenrecord --time-limit 9 --bit-rate 6000000 /sdcard/lens.mp4 &
-          recorder=$!
-          sleep 1
-          adb shell input swipe "$x" "$y" "$((x+step*4))" "$y" 3400 &
-          swipe=$!
-          sleep 1.6
-          adb exec-out screencap -p > android-grid-drag.png
-          wait "$swipe"
-          sleep .6
-          adb shell input swipe "$((x+step*4))" "$y" "$x" "$y" 320
-          sleep .7
-          adb shell input swipe "$x" "$y" "$((x+step*3))" "$y" 810
-          wait "$recorder" || true
-          adb pull /sdcard/lens.mp4 android-optics.mp4 || true
-          adb logcat -d -s ActivityManager:E chromium:E AndroidRuntime:E | tail -25
+          adb shell pm list packages | grep -E 'chrome|webview'
+          npm install --no-fund --no-audit --ignore-scripts playwright-core@1.58.2
+          cat > check.cjs <<'JS'
+          const {_android}=require('playwright-core')
+          const assert=require('node:assert/strict')
+          ;(async()=>{
+            const [device]=await _android.devices({omitDriverInstall:true})
+            console.log(device.model(),device.serial())
+            const ctx=await device.launchBrowser({pkg:'com.android.chrome',args:['--disable-background-networking','--disable-sync']})
+            const page=await ctx.newPage()
+            page.setDefaultTimeout(22000)
+            await page.goto('http://127.0.0.1:8754/kgrv-ai-test/')
+            await page.waitForSelector('#cal')
+            await page.waitForTimeout(1000)
+            const optics=()=>page.evaluate(()=>{
+              const lens=document.querySelector('.nav-lens')
+              return [navigator.userAgent,getComputedStyle(lens).backdropFilter,getComputedStyle(document.querySelector('.nav-shell'),'::before').backdropFilter,document.querySelector('[aria-current=page]').dataset.tab,lens.getBoundingClientRect().x]
+            })
+            console.log('Android',await optics())
+            const shot=async n=>{await page.screenshot({path:'android-'+n+'.png'});console.log(n,await optics())}
+            await shot('home')
+            const session=await ctx.newCDPSession(page)
+            const rail=await page.locator('.nav-rail').boundingBox()
+            async function touch(phase,i) {
+              await session.send('Input.dispatchTouchEvent',{type:'touch'+phase,touchPoints:phase==='End'?[]:[{x:rail.x+rail.width*(.1+.2*i),y:rail.y+rail.height/2,id:1}]})
+            }
+            await touch('Start',1)
+            await touch('End')
+            await page.waitForSelector('.tr-days')
+            await page.waitForTimeout(700)
+            await shot('training')
+            assert.equal((await optics())[3],'1')
+            await page.evaluate(()=>{
+              const d=document.createElement('div')
+              d.style='position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,#badffb 8px 9px),repeating-linear-gradient(0deg,#081d37 0 8px,#4091eb 8px 9px)'
+              document.querySelector('.nav-shell').append(d)
+            })
+            await touch('Start',1)
+            await page.waitForTimeout(200)
+            for(let i=1;i<=26;i++){
+              await touch('Move',1+i*.04)
+              if(i===9||i===20)await shot('slow-'+i)
+              await page.waitForTimeout(35)
+            }
+            await touch('Move',2.8)
+            await touch('Move',3.65)
+            await shot('fast')
+            await touch('End')
+            await page.waitForSelector('.preferences')
+            await page.waitForTimeout(600)
+            await shot('profile')
+            assert.equal((await optics())[3],'4')
+            await ctx.close()
+            await device.close()
+          })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})
+          JS
+          timeout 160 node check.cjs || { adb logcat -d -s ActivityManager:E chromium:E AndroidRuntime:E | tail -25; tail -12 emulator.log; exit 1; }
           adb emu kill
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
