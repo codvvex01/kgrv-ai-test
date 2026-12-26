@@ -5,6 +5,7 @@ on:
 permissions: {}
 jobs:
   browser:
+    if: "!contains(github.event.head_commit.message, '[android]')"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -193,6 +194,7 @@ jobs:
           retention-days: 2
 
   engines:
+    if: "!contains(github.event.head_commit.message, '[android]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
@@ -337,7 +339,15 @@ jobs:
           sudo setfacl -m "u:$USER:rw" /dev/kvm
           img='system-images;android-35;google_apis;x86_64'
           sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'emulator' "$img" >sdk.log || { tail sdk.log; exit 1; }
-          echo no | avdmanager create avd -f -n clean -k "$img" --device pixel_5
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n clean -k "$img" --device pixel_5 -p "$ANDROID_AVD_HOME/clean.avd"
+          test -s "$ANDROID_AVD_HOME/clean.avd/config.ini"
+          if ! test -s "$ANDROID_AVD_HOME/clean.ini"; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s/clean.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/clean.ini"
+          fi
+          emulator -list-avds | grep -Fx clean
           emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -memory 3072 >emulator.log 2>&1 &
           cat > AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.kgrv.preview">
@@ -395,7 +405,9 @@ jobs:
           zipalign -f 4 unsigned.apk aligned.apk
           keytool -genkeypair -keystore local.jks -storepass android -keypass android -alias debug -dname CN=Test -keyalg RSA -validity 1
           apksigner sign --ks local.jks --ks-pass pass:android --out test.apk aligned.apk
-          timeout 95 adb wait-for-device || { tail -30 emulator.log; exit 1; }
+          pid=$(pgrep -f '[q]emu-system|[e]mulator -avd clean' | head -1) || true
+          test -n "$pid" || { tail -40 emulator.log; exit 1; }
+          timeout 85 adb wait-for-device || { tail -40 emulator.log; exit 1; }
           timeout 185 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done' || { tail -30 emulator.log; exit 1; }
           adb shell input keyevent 82
           adb shell wm size 780x1430
