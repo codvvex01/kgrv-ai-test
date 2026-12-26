@@ -21,7 +21,7 @@ export function layout(name){
   </div>`
 }
 let module
-const load=()=>module??=import('./chat.js?v=kgrv-22-test-3').catch(e=>{module=null;throw e})
+const load=()=>module??=import('./chat.js?v=kgrv-22-test-4').catch(e=>{module=null;throw e})
 const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
 idle(()=>load().catch(()=>{}))
 
