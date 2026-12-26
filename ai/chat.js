@@ -1,13 +1,13 @@
 import {signal} from '../signals.js'
 import {icon,esc,toast,confirmBox} from '../core.js'
 import {assistants,mark,modelFor,models,levels} from './models.js'
-import * as db from './store.js?v=kgrv-22-test-4'
-import * as api from './api.js?v=kgrv-22-test-4'
-import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-22-test-4'
-import {action,layout} from './shell.js?v=kgrv-22-test-4'
+import * as db from './store.js?v=kgrv-22-test-5'
+import * as api from './api.js?v=kgrv-22-test-5'
+import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-22-test-5'
+import {action,layout} from './shell.js?v=kgrv-22-test-5'
 import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js'
 import {copy} from './clipboard.js'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-22-test-4'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-22-test-5'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -460,7 +460,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js?v=kgrv-22-test-4').then(({render})=>{
+  import('./render.js?v=kgrv-22-test-5').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0
