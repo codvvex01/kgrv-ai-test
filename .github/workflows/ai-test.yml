@@ -39,9 +39,9 @@ jobs:
                 await page.locator('#cal').waitFor()
                 await page.evaluate(()=>document.fonts.ready)
                 await page.waitForTimeout(400)
-                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-4')
-                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kgrv-ai-test/home.js?v=kgrv-22-test-4'))))
-                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kgrv-ai-test/ai/chat.css?v=kgrv-22-test-4'))))
+                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-5')
+                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kgrv-ai-test/home.js?v=kgrv-22-test-5'))))
+                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kgrv-ai-test/ai/chat.css?v=kgrv-22-test-5'))))
                 const labels=await page.locator('.home header .row button').evaluateAll(bs=>bs.map(b=>b.ariaLabel))
                 console.log(mode,labels,errors)
                 await page.screenshot({path:mode+'.png'})
@@ -77,7 +77,7 @@ jobs:
                 assert.equal(await page.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.scope)),url)
                 const keys=await page.evaluate(()=>caches.keys())
                 console.log(mode,'cache',keys)
-                assert(keys.includes('kgrv-ai-test:'+url+':kgrv-22-test-4'))
+                assert(keys.includes('kgrv-ai-test:'+url+':kgrv-22-test-5'))
                 if(mode==='reload'){
                   await page.locator('[data-tab="4"]').click()
                   await page.locator('.preferences').waitFor()
@@ -140,7 +140,7 @@ jobs:
               await test.goto(url)
               await test.locator('#cal').waitFor()
               const old=await snapshot()
-              await test.evaluate(async()=> (await import('./ai/store.js?v=kgrv-22-test-4')).setToken('mock-only'))
+              await test.evaluate(async()=> (await import('./ai/store.js?v=kgrv-22-test-5')).setToken('mock-only'))
               for(const [i,key] of ['claude','chatgpt'].entries()){
                 await click('[data-ai='+key+']')
                 await test.locator('.aiComposer textarea').waitFor()
@@ -220,7 +220,7 @@ jobs:
               const click=sel=>p.locator(sel).click()
               await p.goto('https://codvvex01.github.io/kgrv-ai-test/')
               await p.locator('#cal').waitFor()
-              assert.equal(await p.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-4')
+              assert.equal(await p.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-5')
               await click('[data-tab="4"]')
               await click('#colors')
               await click('[data-index="9"]')
@@ -260,7 +260,10 @@ jobs:
               const shell=p.locator('.nav-shell')
               const clip=()=>shell.evaluate(n=>getComputedStyle(n).clipPath)
               const start=await clip()
-              assert(start.includes('evenodd'))
+              assert.equal(start,'none')
+              const blur=await shell.evaluate(n=>getComputedStyle(n,'::before').backdropFilter || getComputedStyle(n,'::before').webkitBackdropFilter)
+              console.log(engine,'panel',blur)
+              assert(blur.includes('blur('))
               const rail=p.locator('.nav-rail')
               const rect=await rail.boundingBox()
               const point=(t)=>[rect.x+rect.width*(.1+.2*t),rect.y+rect.height/2]
@@ -272,7 +275,7 @@ jobs:
               await p.waitForTimeout(220)
               await p.mouse.move(...point(.56),{steps:40})
               await p.waitForTimeout(120)
-              assert.notEqual(await clip(),start)
+              assert.equal(await clip(),start)
               assert.deepEqual(await rail.boundingBox(),rect)
               const lensBox=await p.locator('.nav-lens').boundingBox()
               assert(Math.abs(lensBox.x+lensBox.width/2-point(.56)[0])<1.5)
@@ -283,13 +286,22 @@ jobs:
                 grid.style='position:fixed;inset:auto 0 0;height:145px;z-index:15;background:repeating-linear-gradient(90deg,transparent 0 7px,#082b4f 7px 9px),repeating-linear-gradient(0deg,#e1f4ff 0 7px,#137cc2 7px 9px)'
                 document.body.append(grid)
               })
+              await p.screenshot({path:engine+'-page.png',clip:{x:0,y:585,width:375,height:113}})
+              await p.evaluate(()=>{const t=document.createElement('div')
+                t.id='optical-target'
+                t.style='position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,#badffb 8px 9px),repeating-linear-gradient(0deg,#081d37 0 8px,#4091eb 8px 9px)'
+                document.querySelector('.nav-shell').append(t)
+              })
               await p.screenshot({path:engine+'-grid.png',clip:{x:0,y:585,width:375,height:113}})
-              await p.evaluate(()=>document.querySelector('#lens-test').remove())
+              await p.mouse.move(...point(1.42),{steps:7})
+              await p.waitForTimeout(100)
+              await p.screenshot({path:engine+'-fast.png',clip:{x:0,y:585,width:375,height:113}})
+              await p.evaluate(()=>{document.querySelector('#lens-test').remove();document.querySelector('#optical-target').remove()})
               await p.mouse.up()
               await p.locator('[data-tab="1"][aria-current]').waitFor()
               await click('[data-tab="0"]')
               await p.locator('#cal').waitFor()
-              console.log(engine,'clear lens, moving aperture, slow drag and selection OK')
+              console.log(engine,'clear lens, continuous diffuser, slow and fast drag and selection OK')
               await p.reload()
               await p.locator('#cal').waitFor()
               assert.equal(await p.evaluate(()=>document.documentElement.style.getPropertyValue('--p-accent')),'#000000')
@@ -303,4 +315,128 @@ jobs:
         with:
           name: colors-${{ matrix.engine }}
           path: '*.png'
+          retention-days: 2
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Run published dock in Android System WebView on API 35
+        shell: bash
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          img='system-images;android-35;google_apis;x86_64'
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'emulator' "$img" >sdk.log || { tail sdk.log; exit 1; }
+          echo no | avdmanager create avd -f -n clean -k "$img" --device pixel_5
+          emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 >emulator.log 2>&1 &
+          cat > AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.kgrv.preview">
+            <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <application android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:hardwareAccelerated="true">
+              <activity android:name=".Check" android:exported="true"/>
+            </application>
+          </manifest>
+          XML
+          cat > Check.java <<'JAVA'
+          package test.kgrv.preview;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          import android.util.Log;
+          public class Check extends Activity {
+            WebView web;
+            public void onCreate(Bundle b) {
+              super.onCreate(b);
+              web = new WebView(this);
+              setContentView(web);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              web.getSettings().setUseWideViewPort(true);
+              web.setWebViewClient(new WebViewClient() {
+                public void onPageFinished(WebView v,String url) {
+                  v.postDelayed(new Runnable(){public void run(){report();}},2200);
+                }
+              });
+              Log.i("KgrvTest",web.getSettings().getUserAgentString());
+              web.loadUrl("https://codvvex01.github.io/kgrv-ai-test/");
+            }
+            public boolean onKeyUp(int k, android.view.KeyEvent event) {
+              if(k==30){
+                web.evaluateJavascript("(()=>{const t=document.createElement('div'); t.style='position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,#badffb 8px 9px),repeating-linear-gradient(0deg,#081d37 0 8px,#4091eb 8px 9px)'; document.querySelector('.nav-shell').append(t)})()",null);
+                return true;
+              }
+              return super.onKeyUp(k,event);
+            }
+            void report(){
+              String code="(()=>{const n=document.querySelector('.nav-lens'),s=document.querySelector('.nav-shell'),b=document.querySelector('[data-tab=\"0\"]'); if(!n||!b)return 'missing'; const r=b.getBoundingClientRect(),d=devicePixelRatio; return [Math.round((r.x+r.width/2)*d),Math.round((r.y+r.height/2)*d),Math.round(r.width*d),getComputedStyle(n).backdropFilter,getComputedStyle(s,'::before').backdropFilter,document.querySelector('script[type=module]').src].join(' ')})()";
+              web.evaluateJavascript(code,new ValueCallback<String>() {
+                public void onReceiveValue(String v){ Log.i("KgrvTest","READY "+v); }
+              });
+            }
+          }
+          JAVA
+          platform="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir classes
+          javac -source 8 -target 8 -classpath "$platform" -d classes Check.java
+          d8 --lib "$platform" --min-api 29 classes/test/kgrv/preview/*.class
+          aapt2 link -I "$platform" --manifest AndroidManifest.xml -o unsigned.apk
+          zip -q -0 unsigned.apk classes.dex
+          zipalign -f 4 unsigned.apk aligned.apk
+          keytool -genkeypair -keystore local.jks -storepass android -keypass android -alias debug -dname CN=Test -keyalg RSA -validity 1
+          apksigner sign --ks local.jks --ks-pass pass:android --out test.apk aligned.apk
+          timeout 150 adb wait-for-device || { tail -30 emulator.log; exit 1; }
+          timeout 210 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell wm size 780x1430
+          adb shell wm density 320
+          adb install test.apk
+          adb shell am start -n test.kgrv.preview/.Check
+          for _ in {1..50};do
+            log=$(adb logcat -d -s KgrvTest:I)
+            if grep -q READY <<<"$log";then break;fi
+            sleep 1
+          done
+          echo "$log"
+          adb exec-out screencap -p > android-home.png
+          grep -q 'kgrv-22-test-5' <<<"$log"
+          read -r x y step other <<<"$(echo "$log" | sed -n 's/.*READY "\([0-9].*\)"/\1/p'|tail -1)"
+          adb shell input tap "$((x+step))" "$y"
+          sleep 1
+          adb exec-out screencap -p > android-training.png
+          adb shell input swipe "$((x+step))" "$y" "$((x+step*4))" "$y" 3500 &
+          gesture=$!
+          sleep 1
+          adb exec-out screencap -p > android-slow.png
+          wait "$gesture"
+          sleep 1
+          adb exec-out screencap -p > android-profile.png
+          adb shell input swipe "$((x+step*4))" "$y" "$x" "$y" 240
+          sleep 1
+          adb exec-out screencap -p > android-return.png
+          adb shell input keyevent 30
+          sleep .5
+          adb exec-out screencap -p > android-grid.png
+          adb shell screenrecord --time-limit 9 --bit-rate 6000000 /sdcard/lens.mp4 &
+          recorder=$!
+          sleep 1
+          adb shell input swipe "$x" "$y" "$((x+step*4))" "$y" 3400 &
+          swipe=$!
+          sleep 1.6
+          adb exec-out screencap -p > android-grid-drag.png
+          wait "$swipe"
+          sleep .6
+          adb shell input swipe "$((x+step*4))" "$y" "$x" "$y" 320
+          sleep .7
+          adb shell input swipe "$x" "$y" "$((x+step*3))" "$y" 810
+          wait "$recorder" || true
+          adb pull /sdcard/lens.mp4 android-optics.mp4 || true
+          adb emu kill
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-ui
+          path: 'android-*.*'
           retention-days: 2
