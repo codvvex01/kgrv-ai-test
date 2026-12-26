@@ -1,4 +1,4 @@
-import {installMap} from './optics.js?v=kgrv-22-test-5';
+import {installMap} from './optics.js?v=kgrv-22-test-6';
 
 const tabs = [
   ['Главная', 'M13.55 2 3.8 13.25h6.92L9.8 22l10.4-12H13z'],
@@ -37,6 +37,7 @@ export function initNav(element,onChange) {
     <div aria-hidden="true" class="nav-lens"><canvas></canvas></div>
     ${tabs.map(([title,path],i)=>`<button type="button" data-tab="${i}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg><span>${title}</span></button>`).join('')}
   </div>`;
+  element.toggleAttribute('data-glass-fallback',!mapsAvailable);
   const rail=element.querySelector('.nav-rail');
   const lens=rail.querySelector('.nav-lens');
   const buttons=[...rail.querySelectorAll('button')];
@@ -200,7 +201,7 @@ export function initNav(element,onChange) {
     if(!optics && !loading && quality!=='low') {
       loading=true;
       try {
-        const {glass}=await import('./glass.js?v=kgrv-22-test-5');
+        const {glass}=await import('./glass.js?v=kgrv-22-test-6');
         optics=glass(lens,schedule);
       } catch {
         // The CSS rim and refraction maps do not depend on WebGL.
