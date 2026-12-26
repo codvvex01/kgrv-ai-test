@@ -1,8 +1,8 @@
 import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js'
 import {assistants,models,modelFor,levels} from './models.js'
-import {active} from './api.js?v=kgrv-22-test-1'
-import {sharedData,permissions,changed} from './workout.js?v=kgrv-22-test-1'
-import * as db from './store.js?v=kgrv-22-test-1'
+import {active} from './api.js?v=kgrv-22-test-2'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-22-test-2'
+import * as db from './store.js?v=kgrv-22-test-2'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){

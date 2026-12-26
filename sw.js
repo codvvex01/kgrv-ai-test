@@ -1,4 +1,4 @@
-const VERSION='kgrv-22-test-1'
+const VERSION='kgrv-22-test-2'
 const FILES=[
   "themes.js","palette.css","signals.js","studio.js","studio.css","picker.js",
   "ai/api.js",

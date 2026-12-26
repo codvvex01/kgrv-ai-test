@@ -66,7 +66,7 @@
  .home header .row{gap:6px}
 }
 
-.testBadge,.testWarning{font-weight:650;font-size:12px;letter-spacing:.025em;color:#ff9969}
-.testBadge{padding:4px 6px;border:1px solid #ff996949;border-radius:20px}
+.testBadge,.testWarning{font-weight:650;font-size:12px;letter-spacing:.025em;color:var(--ui-action,#ff9969)}
+.testBadge{padding:4px 6px;border:1px solid var(--p-border,#ff996949);border-radius:20px}
 .aiName .testWarning{display:block;font-size:11px;line-height:1.2}
 @media(max-width:365px){.homeIdentity .brand{gap:4px;letter-spacing:.04em}.testBadge{padding:3px 4px;font-size:11px}}
