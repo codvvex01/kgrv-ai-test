@@ -4,7 +4,7 @@ import {today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.j
 import {seed} from './catalog.js'
 import {initNav} from './nav.js'
 import {apply} from './appearance.js'
-import {home} from './home.js?v=kgrv-22-test-2'
+import {home} from './home.js?v=kgrv-22-test-3'
 import {renderProgress} from './stats.js'
 import {tick} from './tools.js'
 // Fail before opening storage or registering a worker if copied outside the test site.
@@ -48,7 +48,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js'),null,()=>import('./diary.js'),()=>import('./profile.js?v=kgrv-22-test-2')]
+const sections=[null,()=>import('./training.js'),null,()=>import('./diary.js'),()=>import('./profile.js?v=kgrv-22-test-3')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))

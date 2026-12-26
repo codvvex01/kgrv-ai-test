@@ -2,7 +2,7 @@ import {signal} from '../signals.js'
 import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js'
 import {description} from '../catalog.js'
 import {validProgram,weekdays,noun} from '../editor.js'
-import {preferences,proposalStatus} from './store.js?v=kgrv-22-test-2'
+import {preferences,proposalStatus} from './store.js?v=kgrv-22-test-3'
 import {check,planChange,PlanError} from './commands.js'
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
