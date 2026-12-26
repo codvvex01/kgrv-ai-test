@@ -368,14 +368,21 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell pm list packages | grep -E 'chrome|webview'
           npm install --no-fund --no-audit --ignore-scripts playwright-core@1.58.2
+          adb shell am set-debug-app --persistent com.android.chrome
+          adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-background-networking --disable-sync' > /data/local/tmp/chrome-command-line"
+          adb shell am start -a android.intent.action.VIEW -d http://127.0.0.1:8754/kgrv-ai-test/ -p com.android.chrome
+          adb forward tcp:9222 localabstract:chrome_devtools_remote
+          sleep 12
+          adb exec-out screencap -p > android-start.png
+          curl -fsS --max-time 10 --retry 3 --retry-all-errors http://127.0.0.1:9222/json/version
           cat > check.cjs <<'JS'
-          const {_android}=require('playwright-core')
+          const {chromium}=require('playwright-core')
           const assert=require('node:assert/strict')
           ;(async()=>{
-            const [device]=await _android.devices({omitDriverInstall:true})
-            console.log(device.model(),device.serial())
-            const ctx=await device.launchBrowser({pkg:'com.android.chrome',args:['--disable-background-networking','--disable-sync']})
-            const page=await ctx.newPage()
+            const browser=await chromium.connectOverCDP('http://127.0.0.1:9222',{timeout:10000})
+            const ctx=browser.contexts()[0]
+            const page=ctx.pages()[0] || await ctx.newPage()
+            console.log('Connected to Chrome',browser.version())
             page.setDefaultTimeout(22000)
             await page.goto('http://127.0.0.1:8754/kgrv-ai-test/')
             await page.waitForSelector('#cal')
@@ -418,11 +425,10 @@ jobs:
             await page.waitForTimeout(600)
             await shot('profile')
             assert.equal((await optics())[3],'4')
-            await ctx.close()
-            await device.close()
+            await browser.close()
           })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})
           JS
-          timeout 160 node check.cjs || { adb logcat -d -s ActivityManager:E chromium:E AndroidRuntime:E | tail -25; tail -12 emulator.log; exit 1; }
+          timeout 65 node check.cjs || { adb exec-out screencap -p > android-end.png; adb logcat -d -s ActivityManager:E chromium:E AndroidRuntime:E | tail -25; tail -12 emulator.log; exit 1; }
           adb emu kill
 
       - uses: actions/upload-artifact@v4
