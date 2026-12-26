@@ -349,11 +349,19 @@ jobs:
           fi
           emulator -list-avds | grep -Fx clean
           emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -memory 3072 >emulator.log 2>&1 &
+          # Test exactly the deployed Pages commit via USB loopback. Guest DNS
+          # is not required and the page is a secure localhost context.
+          git clone --quiet --depth=1 --branch gh-pages https://github.com/codvvex01/kgrv-ai-test.git public/kgrv-ai-test
+          test "$(git -C public/kgrv-ai-test rev-parse HEAD)" = acc1a07c80f0f398ac58f96091183d1d2e0d9234
+          for file in nav.js nav.css glass.js palette.css optics.js;do
+            curl -fsS --retry 2 "https://codvvex01.github.io/kgrv-ai-test/$file?v=kgrv-22-test-6" | cmp - "public/kgrv-ai-test/$file"
+          done
+          python3 -m http.server 8754 --bind 127.0.0.1 --directory public >server.log 2>&1 &
           cat > AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.kgrv.preview">
             <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
             <uses-permission android:name="android.permission.INTERNET"/>
-            <application android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:hardwareAccelerated="true">
+            <application android:usesCleartextTraffic="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:hardwareAccelerated="true">
               <activity android:name=".Check" android:exported="true"/>
             </application>
           </manifest>
@@ -379,7 +387,7 @@ jobs:
                 }
               });
               Log.i("KgrvTest",web.getSettings().getUserAgentString());
-              web.loadUrl("https://codvvex01.github.io/kgrv-ai-test/");
+              web.loadUrl("http://127.0.0.1:8754/kgrv-ai-test/");
             }
             public boolean onKeyUp(int k, android.view.KeyEvent event) {
               if(k==30){
@@ -412,7 +420,9 @@ jobs:
           adb shell input keyevent 82
           adb shell wm size 780x1430
           adb shell wm density 320
+          adb reverse tcp:8754 tcp:8754
           adb install test.apk
+          sleep 3
           adb shell am start -n test.kgrv.preview/.Check
           for _ in {1..50};do
             log=$(adb logcat -d -s KgrvTest:I)
