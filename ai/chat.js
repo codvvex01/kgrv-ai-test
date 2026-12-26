@@ -1,39 +1,31 @@
 import {icon,esc,toast,confirmBox} from '../core.js'
 import {assistants,mark,modelFor,models,levels} from './models.js'
-import * as db from './store.js'
-import * as api from './api.js'
-import {prompt} from './workout.js'
+import * as db from './store.js?v=kgrv-ai-2-test-1'
+import * as api from './api.js?v=kgrv-ai-2-test-1'
+import {prompt} from './workout.js?v=kgrv-ai-2-test-1'
+import {action,layout} from './shell.js?v=kgrv-ai-2-test-1'
+import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js'
 import {copy} from './clipboard.js'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,action,localError} from './panels.js'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-ai-2-test-1'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const pageSize=20
-let current
-
-export async function openAssistant(key){
- if(current||!Object.hasOwn(assistants,key))return
- const view=current=new Workspace(key)
- try{await view.start()}catch(e){view.close();throw e}
+export async function start(key,dialog){
+ const view=new Workspace(key,dialog)
+ try{await view.start()}catch(e){
+  if(dialog.open){
+   view.close()
+   toast('Не удалось открыть хранилище чатов. Проверьте доступ к данным сайта.')
+  }
+ }
 }
 
 class Workspace{
- constructor(key){
+ constructor(key,dialog){
   this.key=key
   this.name=assistants[key]
-  this.dialog=document.createElement('dialog')
-  this.dialog.id='aiSpace'
-  this.dialog.dataset.assistant=key
-  this.dialog.setAttribute('aria-label',this.name)
-  this.dialog.innerHTML=`<div class="aiShell">
-   <header class="aiHeader">
-    ${action('back','back','Вернуться в kgrv','circle')}
-    <div class="aiName grow">${mark(key)}<div>${this.name}<small class="testWarning">Тест</small></div></div>
-    ${action('history','history','История чатов')}
-    ${action('new','plus','Новый чат')}
-    ${action('settings','settings','Настройки')}
-   </header>
-   <div class="aiBody"></div></div>`
+  this.dialog=dialog
   this.$=s=>this.dialog.querySelector(s)
   this.body=this.$('.aiBody')
   this.access=emptyAccess()
@@ -42,13 +34,10 @@ class Workspace{
   this.follow=true
   this.dirty=false
   this.copies=new WeakMap()
+  this.pendingRender=[]
  }
  async start(){
-  this.prefs=await db.preferences(this.key)
-  this.hasSession=!!await db.token()
   const d=this.dialog
-  document.body.append(d)
-  d.showModal()
   d.oncancel=e=>{e.preventDefault();this.close()}
   d.onclick=event=>{
    const b=event.target.closest('button[data-action]')
@@ -62,26 +51,39 @@ class Workspace{
    d.style.top=viewport.offsetTop+'px'
    if(this.follow)this.bottom()
   }
+  const queueFit=()=>{
+   if(!this.fitFrame)this.fitFrame=requestAnimationFrame(()=>{this.fitFrame=0;fit()})
+  }
   fit()
-  viewport?.addEventListener('resize',fit,opts)
-  viewport?.addEventListener('scroll',fit,opts)
+  viewport?.addEventListener('resize',queueFit,opts)
+  viewport?.addEventListener('scroll',queueFit,opts)
   window.addEventListener('offline',()=>{this.task?.abort();this.sync()},opts)
   window.addEventListener('online',()=>{
    this.sync()
-   if(this.chat&&this.hasSession&&!this.task)this.refresh()
+   if(this.chat&&this.hasSession&&!this.task&&!this.checking)this.refresh()
   },opts)
   window.addEventListener('pagehide',()=>this.flush().catch(localError),opts)
   document.addEventListener('visibilitychange',()=>{
    if(document.hidden)this.flush().catch(localError)
    else this.sync()
   },opts)
-  if(!navigator.onLine&&this.hasSession)return this.resume()
-  if(this.hasSession)return this.connect()
-  this.gate()
+  const {prefs,bearer}=await db.startup(this.key)
+  if(!d.open)return
+  this.prefs=prefs
+  this.hasSession=!!bearer
+  if(!bearer)return this.gate()
+  // The local chat is usable while the server is checking access.
+  const check=navigator.onLine?this.refresh(bearer):null
+  await this.resume()
+  const reason=await check
+  if(reason&&d.open&&!this.interacted&&!this.dirty)this.gate(reason)
  }
  close(){
-  if(current!==this)return
+  cancelAnimationFrame(this.fitFrame)
+  cancelAnimationFrame(this.resizeFrame)
+  cancelAnimationFrame(this.renderFrame)
   this.flush().catch(localError)
+  this.processing?.abort()
   this.events.abort()
   this.refreshTask?.abort()
   this.task?.abort()
@@ -90,23 +92,29 @@ class Workspace{
   if(notice)document.body.append(notice)
   this.dialog.close()
   this.dialog.remove()
-  current=null
  }
  async handle(act,button){
   if(act==='back')return this.close()
+  this.interacted=true
   if(act==='stop')return this.task?.abort()
   if(act==='bottom')return this.bottom(true)
   if(act==='older')return this.older()
   if(act==='copy')return copy(this.copies.get(button.closest('article')))
-  if(this.task)return
+  if(this.task||this.processing)return
   switch(act){
+   case 'attach':return pick(this)
    case 'local':return this.resume()
    case 'connect':return this.connect()
    case 'settings':
     await this.flush()
     this.prefs=await db.preferences(this.key)
     this.sync()
-    if(this.dialog.open)settings(this)
+    if(this.dialog.open){
+     this.panel=settings(this)
+     if(this.usageChanged&&navigator.onLine&&!this.checking){
+      await this.refresh(null,true)
+     }
+    }
     return
    case 'model':return chooseModel(this)
    case 'effort':return chooseEffort(this)
@@ -123,29 +131,46 @@ class Workspace{
    case 'edit':case 'retry':case 'again':return this.branch(act,+button.closest('article').dataset.index)
   }
  }
- async refresh(statusOnly=false){
-  // Reconnect reloads model capabilities. A completion changes only usage.
-  this.refreshTask?.abort()
+ async refresh(bearer,statusOnly=false){
+  if(this.refreshTask)return
   const controller=this.refreshTask=new AbortController()
-  const timer=setTimeout(()=>controller.abort(),10000)
+  const timer=setTimeout(()=>controller.abort(),15000)
+  this.checking=!statusOnly
+  this.sync()
   try{
    const next=statusOnly
-    ?{status:await api.readStatus(controller.signal),models:this.access.models}
-    :await api.checkAccess(controller.signal)
+    ?{...this.access,status:await api.readStatus(controller.signal)}
+    :await api.checkAccess(controller.signal,bearer)
    if(controller.signal.aborted)return
    this.setAccess(next)
+   this.usageChanged=false
    this.hasSession=!!next.status
+   if(!api.active(next.status))return 'Подписка истекла или отозвана.'
   }catch(e){
-   if(!controller.signal.aborted&&e.status===401){
-    this.setAccess(emptyAccess());this.hasSession=false
+   if(!controller.signal.aborted&&(e.status===401||e.status===403)){
+    this.setAccess(emptyAccess())
+    if(e.status===401)this.hasSession=false
+    return api.errorText(e)
    }
   }finally{
    clearTimeout(timer)
-   if(!controller.signal.aborted&&this.dialog.open)this.sync()
+   if(this.refreshTask===controller){
+    this.refreshTask=null
+    this.checking=false
+    if(this.dialog.open)this.sync()
+    if(this.panel?.isConnected){
+     this.panel.querySelector('[data-subscription]').textContent=subscription(this.access.status)
+     const access=this.panel.querySelector('[data-do=access]')
+     access.disabled=false
+     access.lastChild.textContent=api.active(this.access.status)?'Обновить подписку':'Подключить доступ'
+    }
+   }
   }
  }
  begin(timeout){
   this.refreshTask?.abort()
+  this.refreshTask=null
+  this.checking=false
   const task=this.task=new AbortController()
   this.timeout=setTimeout(()=>{task.timedOut=true;task.abort()},timeout)
   this.dialog.setAttribute('aria-busy','true')
@@ -177,10 +202,11 @@ class Workspace{
   this.body.innerHTML=`<section class="aiGate"><div class="aiOffer">
    <div class="aiEmblem glass">${mark(this.key)}</div>
    <h1>kgrv <span>AI</span></h1>
+   <p>Одна подписка для Claude и ChatGPT.<br>Разбирайте тренировки, следите за прогрессом и составляйте программы.</p>
    <p><strong class="testWarning">Тестовая версия · Рабочий сервер</strong><br>Используйте отдельный тестовый промокод. Активация может израсходовать код, а генерация — лимит подписки.</p>
    <div class="aiPrice between"><div><strong>30 дней</strong><small>Оплата вручную</small></div><b>$10</b></div>
-   <form method="post" autocomplete="off" class="stack">
-    <label>Промокод<input id="promo" type="password" maxlength="256" placeholder="Введите код доступа" autocapitalize="off" spellcheck="false" autocomplete="off" required></label>
+   <form autocomplete="off" class="stack">
+    <label>Промокод<input name="promo" type="password" maxlength="256" placeholder="Введите код доступа" autocapitalize="off" spellcheck="false" autocomplete="off" required></label>
     <button class="btn primary">Активировать ${icon('arrow',18)}</button>
    </form>
    <p class="aiStatus small" role="status">${esc(message)}</p>
@@ -202,7 +228,7 @@ class Workspace{
   this.sync()
  }
  async connect(code){
-  if(this.task)return
+  if(this.task||this.checking)return
   await this.flush()
   if(!this.dialog.open||this.task)return
   if(!navigator.onLine){this.gate(api.offline);return}
@@ -218,7 +244,7 @@ class Workspace{
    message=task.timedOut?'Сервер не ответил. Повторите проверку.':api.errorText(e)
   }finally{this.finish()}
   if(!this.dialog.open)return
-  this.hasSession=!!await db.token()
+  this.hasSession=!!this.access.status||!!await db.token()
   if(!api.active(this.access.status))return this.gate(message)
   await this.resume()
   if(code)toast(subscription(this.access.status))
@@ -234,8 +260,8 @@ class Workspace{
   finally{this.finish()}
  }
  async resume(){
-  const rows=(await db.list(this.key)).filter(c=>!c.archived).sort((a,b)=>b.updated-a.updated)
-  await this.showChat(rows[0]||db.newChat(this.key,this.prefs))
+  const latest=await db.latest(this.key)
+  await this.showChat(latest||db.newChat(this.key,this.prefs))
  }
  async select(model,effort){
   this.chat.model=model;this.chat.effort=effort
@@ -261,29 +287,28 @@ class Workspace{
  async showChat(chat){
   await this.flush()
   if(!this.dialog.open)return
+  this.$('.aiFileMenu')?.hideMenu?.()
   const page=++this.page
   this.chat=chat
   this.$('.aiName').title=db.titleOf(chat)
   this.follow=true
-  this.body.innerHTML=`<div class="aiChoices">
-   <button class="glass" data-action="model"></button>
-   <button class="glass" data-action="effort" hidden></button></div>
-   <div class="aiScroll"><div class="aiMessages"></div></div>
-   <div class="aiFooter">
-    ${action('bottom','down','К последнему сообщению','circle aiJump')}
-    <div class="aiConnection small" role="status"></div>
-    <div class="aiComposer glass"><textarea rows="1" maxlength="${db.draftLimit}" aria-label="Сообщение" placeholder="Написать ${this.name}…"></textarea>
-    ${action('send','up','Отправить','circle')}${action('stop','stop','Остановить генерацию','circle')}</div>
-    <button data-action="settings" class="aiPrivacy"></button>
-   </div>`
+  if(page!==1)this.body.innerHTML=layout(this.name)
   const input=this.$('textarea'),scroll=this.$('.aiScroll')
+  input.maxLength=db.draftLimit
+  input.disabled=false
+  input.onfocus=()=>{this.interacted=true}
   input.value=chat.draft
   input.oninput=()=>{
    chat.draft=input.value
    this.dirty=true
    clearTimeout(this.debounce)
    this.debounce=setTimeout(()=>this.flush().catch(localError),220)
-   this.resize();this.sync()
+   this.interacted=true
+   this.syncSend()
+   if(!this.resizeFrame)this.resizeFrame=requestAnimationFrame(()=>{
+    this.resizeFrame=0
+    if(input.isConnected)this.resize()
+   })
   }
   input.onblur=()=>this.flush().catch(localError)
   input.onkeydown=e=>{
@@ -294,16 +319,20 @@ class Workspace{
   }
   scroll.onscroll=()=>{
    this.follow=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<70
-   this.$('.aiJump').hidden=this.follow
+   if(scroll.isConnected)this.$('.aiJump').hidden=this.follow
   }
-  this.resize();this.sync()
+  showFiles(this)
+  if(chat.draft)this.resize()
+  this.sync()
   const box=this.$('.aiMessages')
   this.first=Math.max(0,chat.count-pageSize)
   if(chat.count){
-   const rows=await db.messages(chat,this.first)
-   if(this.page!==page)return
-   if(this.first)box.append(this.moreButton())
-   rows.forEach((row,i)=>box.append(this.article(row,this.first+i)))
+   const rows=await db.messages(chat,this.first,chat.count-1)
+   if(this.page!==page||!box.isConnected)return
+   const fragment=document.createDocumentFragment()
+   if(this.first)fragment.append(this.moreButton())
+   rows.forEach((row,i)=>fragment.append(this.article(row,this.first+i)))
+   box.prepend(fragment)
   }else{
    const suggestions=[
     ['bar','Составить программу','Составь программу тренировок. Сначала уточни мои цели, опыт и доступное оборудование.'],
@@ -315,7 +344,7 @@ class Workspace{
     ${suggestions.map(([glyph,title,text])=>`<button data-action="suggest" data-prompt="${text}">${icon(glyph,19)} ${title} ${icon('arrowUpRight',15)}</button>`).join('')}
    </section>`
   }
-  this.bottom()
+  if(chat.count)this.bottom()
  }
  resize(){
   const input=this.$('textarea')
@@ -324,8 +353,9 @@ class Workspace{
   if(this.follow)this.bottom()
  }
  sync(){
-  const busy=!!this.task
-  for(const b of this.dialog.querySelectorAll('.aiHeader button:not([data-action=back]),.aiChoices button,.aiPrivacy,[data-action=connect],[data-action=local]'))b.disabled=busy
+  const busy=!!this.task||!!this.processing
+  if(!this.chat&&!this.$('form'))return
+  for(const b of this.dialog.querySelectorAll('.aiHeader button:not([data-action=back]),.aiChoices button,[data-action=connect],[data-action=local]'))b.disabled=busy
   const form=this.$('form')
   if(form){
    form.querySelector('button').disabled=busy||!navigator.onLine
@@ -335,29 +365,34 @@ class Workspace{
    else if(line.textContent===api.offline)line.textContent=''
    return
   }
-  if(!this.chat)return
   const {model,effort}=this.chat,{status,models:allowed}=this.access
   const valid=api.active(status)
   const options=valid&&allowed.get(model)
   const pick=this.$('[data-action=model]'),level=this.$('[data-action=effort]')
+  pick.disabled=level.disabled=busy||!!this.checking
   pick.innerHTML=(modelFor(this.key,model)?.[1]||'Выберите модель')+' '+icon('down',14)
   level.hidden=!options?.length
   level.innerHTML=(levels[effort]||'Мышление')+' '+icon('down',14)
   const line=this.$('.aiConnection')
   if(!navigator.onLine)line.textContent=api.offline
+  else if(this.checking)line.textContent='Проверяем доступ…'
   else if(!valid)line.innerHTML=`<button data-action="connect" ${busy?'disabled':''}>${status?'Подписка неактивна':'Проверить доступ'} · kgrv AI ${icon('right',14)}</button>`
   else if(!models[this.key].some(([id])=>allowed.has(id)))line.textContent='Для этого ассистента нет доступных моделей.'
   else if(model&&!options)line.textContent='Эта модель недоступна. Выберите другую.'
   else if(effort&&!options?.includes(effort))line.textContent='Уровень недоступен. Выберите модель или уровень заново.'
   else line.textContent=''
-  this.$('[data-action=stop]').hidden=!busy
-  const send=this.$('[data-action=send]')
-  send.hidden=busy
-  send.disabled=!this.chat.draft.trim()||!navigator.onLine||!valid||!!(model&&!options)
-  const enabled=[this.prefs.training&&'тренировки',this.prefs.enabled&&'память'].filter(Boolean)
-  const privacy=this.$('.aiPrivacy')
-  privacy.textContent=enabled.length?'Передаются чат и '+enabled.join(', ')+' · triklz27.ru':'Только переписка · triklz27.ru'
+  this.$('[data-action=stop]').hidden=!this.task
+  this.$('[data-action=send]').hidden=!!this.task
+  refreshFiles(this)
+  this.syncSend()
   this.$('.aiJump').hidden=this.follow
+ }
+ syncSend(){
+  const {model,effort,draft,files=[]}=this.chat
+  const allowed=this.access.models.get(model)
+  this.$('[data-action=send]').disabled=!!this.task||!!this.checking||!navigator.onLine||
+   !api.active(this.access.status)||!!this.processing||(!draft.trim()&&!files.length)||
+   !!(model&&files.some(f=>f.image)&&!this.access.vision?.has(model))||!!(model&&!allowed)||!!(effort&&!allowed?.includes(effort))
  }
  bottom(smooth=false){
   const scroll=this.$('.aiScroll')
@@ -398,17 +433,41 @@ class Workspace{
    ${user&&index===this.chat.count-1?'<button data-action="retry">Повторить отправку</button>':''}</div>`
   const text=el.querySelector('.aiText')
   text.textContent=row.content
-  if(!user&&!row.interrupted)import('./render.js').then(({render})=>{
-   if(!el.isConnected)return
-   const scroll=this.$('.aiScroll'),height=scroll.scrollHeight
-   const above=el.getBoundingClientRect().bottom<scroll.getBoundingClientRect().top
-   render(text,row.content)
-   if(this.follow)this.bottom()
-   else if(above)scroll.scrollTop+=scroll.scrollHeight-height
-  }).catch(()=>{/* Plain text remains readable offline. */})
+  if(user)attachHistory(this,el,row.files)
+  if(!user&&!row.interrupted)this.formatLater(text,row.content)
   return el
  }
-
+ // Show plain text immediately. Format recent replies first and yield
+ // between batches instead of forcing a layout for every message.
+ formatLater(node,content){
+  this.pendingRender.push({node,content})
+  if(this.renderFrame||this.loadingRenderer)return
+  this.loadingRenderer=true
+  import('./render.js?v=kgrv-ai-2-test-1').then(({render})=>{
+   this.loadingRenderer=false
+   const batch=()=>{
+    this.renderFrame=0
+    const scroll=this.$('.aiScroll')
+    if(!this.dialog.open||!scroll){this.pendingRender.length=0;return}
+    const edge=!this.follow&&scroll.getBoundingClientRect().top
+    const anchor=!this.follow&&[...scroll.querySelectorAll('article')].find(el=>
+     el.getBoundingClientRect().bottom>=edge)
+    const top=anchor&&anchor.getBoundingClientRect().top
+    const deadline=performance.now()+5
+    do{
+     const item=this.pendingRender.pop()
+     if(item.node.isConnected)render(item.node,item.content)
+    }while(this.pendingRender.length&&performance.now()<deadline)
+    if(this.follow)this.bottom()
+    else if(anchor)scroll.scrollTop+=anchor.getBoundingClientRect().top-top
+    if(this.pendingRender.length)this.renderFrame=requestAnimationFrame(batch)
+   }
+   if(this.dialog.open)this.renderFrame=requestAnimationFrame(batch)
+  }).catch(()=>{
+   this.loadingRenderer=false
+   this.pendingRender.length=0
+  })
+ }
  async branch(act,index){
   const chat=this.chat
   if(act==='retry'&&index===chat.count-1)return this.send(true)
@@ -423,20 +482,22 @@ class Workspace{
   next.count=rows.length
   next.last=rows.at(-1)?.time||0
   next.draft=source.content
-  await db.saveChat(next,rows.map((row,i)=>[i,row]))
+  next.files=source.files||[]
+  await db.saveChat(next,rows.map((row,i)=>[i,row]),{source:chat})
   await this.showChat(next)
   if(edit)this.$('textarea').focus()
   else await this.send()
  }
  async send(retry=false){
-  if(this.task)return
+  if(this.task||this.checking)return
   const chat=this.chat,{model,effort}=chat
   if(!navigator.onLine)return toast(api.offline)
   if(!api.active(this.access.status))return this.connect()
   if(!model)return chooseModel(this)
   try{api.validateSelection(this.access,this.key,model,effort)}
   catch(e){return toast(api.errorText(e))}
-  const content=chat.draft.trim()
+  const files=chat.files||[]
+  const content=chat.draft.trim()||(files.length?'Проанализируй вложения.':'')
   if(!retry&&!content)return
   const task=this.begin(150000)
   const input=this.$('textarea'),box=this.$('.aiMessages')
@@ -456,22 +517,25 @@ class Workspace{
   try{
    input.readOnly=true
    await this.flush()
+   const previous=await db.messages(chat,Math.max(0,chat.count-18))
+   const question=retry?previous.pop():{role:'user',content,time:Date.now(),model,files}
+   if(question?.role!=='user')return
+   const payload=await prepareMessage(this,question,task.signal)
+   if(!payload||task.signal.aborted)return
    const saved=await db.preferences(this.key)
    if(['enabled','training','memory'].some(k=>JSON.stringify(saved[k])!==JSON.stringify(this.prefs[k]))){
     this.prefs=saved
     return toast('Настройки передачи данных изменились. Проверьте их перед отправкой.')
    }
-   const previous=await db.messages(chat,Math.max(0,chat.count-18))
-   const question=retry?previous.pop():{role:'user',content,time:Date.now(),model}
-   if(question?.role!=='user')return
-   const messages=api.context(prompt(this.prefs),previous,question.content)
+   const messages=api.context(prompt(this.prefs),previous,payload.text)
    if(task.signal.aborted)return
    const now=question.time
    if(!retry){
-    const changes={...chat,count:chat.count+1,draft:'',last:now,title:chat.title||content.replace(/\s+/g,' ').slice(0,65)}
+    const changes={...chat,count:chat.count+1,draft:'',files:[],last:now,title:chat.title||(chat.draft.trim()||files[0]?.name||content).replace(/\s+/g,' ').slice(0,65)}
     await db.saveChat(changes,[[chat.count,question]])
     Object.assign(chat,changes)
     input.value=''
+    showFiles(this)
     this.resize()
     box.querySelector('.aiStart')?.remove()
     box.append(this.article(question,chat.count-1))
@@ -482,8 +546,9 @@ class Workspace{
    pending=document.createElement('article')
    pending.className='aiReply waiting'
    pending.innerHTML=`<div class="aiByline">${mark(this.key)}${modelFor(this.key,model)[1]}</div><div class="aiText"></div><span role="status">Готовлю ответ…</span>`
+   if(question.files?.length)pending.querySelector('[role=status]').textContent='Отправляю вложения…'
    box.append(pending);this.bottom()
-   await api.generate({key:this.key,model,effort,messages,signal:task.signal,append,onAccess:a=>this.setAccess(a)})
+   await api.generate({key:this.key,model,effort,messages,images:payload.images,signal:task.signal,append,onAccess:a=>this.setAccess(a)})
   }catch(e){
    if(e.status===401||e.status===403){this.setAccess(emptyAccess());this.hasSession=!!await db.token()}
    if(e.name==='QuotaExceededError'||e.message==='conflict')localError(e)
@@ -522,7 +587,7 @@ class Workspace{
    }
    if(this.follow)this.bottom()
    this.finish()
-   if(!error&&answer&&this.dialog.open)this.refresh(true)
+   if(answer)this.usageChanged=true
   }
  }
 }

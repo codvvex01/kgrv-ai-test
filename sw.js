@@ -1,6 +1,9 @@
-const VERSION='cfda556-test-1'
+const VERSION='kgrv-ai-2-test-1'
 const FILES=[
   "ai/api.js",
+  "ai/attachments.js",
+  "ai/files.js",
+  "ai/documents.js",
   "ai/chat.css",
   "ai/chat.js",
   "ai/claude.svg",
@@ -9,6 +12,7 @@ const FILES=[
   "ai/openai.svg",
   "ai/panels.js",
   "ai/render.js",
+  "ai/shell.js",
   "ai/store.js",
   "ai/vendor/text.js",
   "ai/workout.js",
@@ -16,6 +20,7 @@ const FILES=[
   "OFL.txt",
   "alert.wav",
   "app.js",
+  "appearance.js",
   "apple-touch-icon.png",
   "backup.js",
   "bar.svg",
@@ -56,15 +61,27 @@ const FILES=[
   "training.js",
   "trend.svg"
 ]
-// cache logic
+// Cache document parsers only on first use. Saved previews never depend on these.
+const parsers=['ai/vendor/pdf.js','ai/vendor/pdf.worker.js','ai/vendor/office.js']
 const ROOT=self.registration.scope
 if(ROOT!==new URL('/kgrv-ai-test/',self.location.origin).href)throw Error('Неверная область тестового кэша')
 const PREFIX='kgrv-ai-test:'+ROOT+':'
 const CACHE=PREFIX+VERSION
-// Only activate after old controlled clients close, including any running session.
-self.addEventListener('install',event=>event.waitUntil(
- caches.open(CACHE).then(cache=>cache.addAll(FILES.map(f=>new Request(new URL(f,ROOT),{cache:'reload'}))))
-))
+// A new CacheStorage name alone does not invalidate shared HTTP caches.
+// Keep the request and lookup keys identical for the lifetime of a release.
+function asset(path){
+ const url=new URL(path,ROOT)
+ if(/\.(html|js|css)$/.test(path))url.searchParams.set('v',VERSION)
+ return url.href
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE)
+ await cache.addAll(FILES.map(f=>new Request(asset(f),{cache:'reload'})))
+ const index=await cache.match(asset('index.html'))
+ if(!(await index.text()).includes('./app.js?v='+VERSION+'"'))throw Error('Несовместимая версия страницы')
+ // Take over on the next navigation without reloading any active workout.
+ await self.skipWaiting()
+})()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key)
  await self.clients.claim()
@@ -73,10 +90,15 @@ self.addEventListener('fetch',event=>{
  const req=event.request
  if(req.method!=='GET'||req.headers.has('Authorization')||req.cache==='no-store'||!req.url.startsWith(ROOT))return
  const path=req.url.slice(ROOT.length).split('?')[0]||'index.html'
- if(!FILES.includes(path))return
+ if(!FILES.includes(path)&&!parsers.includes(path))return
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE)
-  const hit=await cache.match(new URL(path,ROOT).href)
+  const hit=await cache.match(asset(path))
+  if(!hit&&parsers.includes(path)){
+   const response=await fetch(asset(path),{cache:'reload',redirect:'error'})
+   if(response.ok)await cache.put(asset(path),response.clone()).catch(()=>{})
+   return response
+  }
   if(!hit)return fetch(req)
   const range=req.headers.get('Range')?.match(/^bytes=(\d+)-(\d*)$/)
   if(range){

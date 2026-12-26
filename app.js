@@ -1,7 +1,8 @@
 import {today,state,initDB,closeSheet,toast,esc,confirmBox} from './core.js'
 import {seed} from './catalog.js'
 import {initNav} from './nav.js'
-import {home} from './home.js'
+import {apply} from './appearance.js'
+import {home} from './home.js?v=kgrv-ai-2-test-1'
 import {renderProgress} from './stats.js'
 import {tick} from './tools.js'
 // Fail before opening storage or registering a worker if copied outside the test site.
@@ -45,7 +46,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js'),null,()=>import('./diary.js'),()=>import('./profile.js')]
+const sections=[null,()=>import('./training.js'),null,()=>import('./diary.js'),()=>import('./profile.js?v=kgrv-ai-2-test-1')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))
@@ -66,11 +67,6 @@ function prepareArt(){
  }
 }
 let select,cleanup,seq=0
-export function apply(){
- const s=state.settings,r=document.documentElement
- for(const k of ['glass','opacity','motion'])r.style.setProperty('--'+k,s[k])
- r.style.fontSize=s.font+'px';r.dataset.quality=s.quality
-}
 async function route(i,view){
  const token=++seq
  closeSheet();cleanup?.();cleanup=null;select(i)
@@ -106,5 +102,5 @@ try{
  window.addEventListener('focus',checkDate)
  const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
  idle(()=>{for(const i of [1,3,4])load(i).catch(()=>{});prepareArt()})
- if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('sw.js',testRoot),{scope:testRoot.href}).catch(()=>toast('Не удалось включить офлайн-режим'))
+ if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('sw.js',testRoot),{scope:testRoot.href,updateViaCache:'none'}).catch(()=>toast('Не удалось включить офлайн-режим'))
 }catch(e){console.error(e);host.innerHTML='<h1>kgrv</h1><p class="empty">Не удалось открыть локальное хранилище. Проверьте доступ к данным сайта и свободное место.<br>'+esc(e.message)+'</p><button class="btn full">Повторить</button>';host.querySelector('button').onclick=()=>location.reload()}
