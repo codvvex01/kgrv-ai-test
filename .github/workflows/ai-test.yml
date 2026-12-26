@@ -331,13 +331,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
-      - name: Run published dock in Chrome for Android API 36
+      - name: Run published dock in Chrome for Android API 34
         shell: bash
         run: |
           set -eu
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/35.0.0:$PATH"
           sudo setfacl -m "u:$USER:rw" /dev/kvm
-          img='system-images;android-36;google_apis_playstore;x86_64'
+          img='system-images;android-34;google_apis;x86_64'
           sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'emulator' "$img" >sdk.log || { tail sdk.log; exit 1; }
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
@@ -345,7 +345,7 @@ jobs:
           echo no | avdmanager create avd -f -n clean -k "$img" --device pixel_5 -p "$ANDROID_AVD_HOME/clean.avd"
           test -s "$ANDROID_AVD_HOME/clean.avd/config.ini"
           if ! test -s "$ANDROID_AVD_HOME/clean.ini"; then
-            printf 'avd.ini.encoding=UTF-8\npath=%s/clean.avd\ntarget=android-36\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/clean.ini"
+            printf 'avd.ini.encoding=UTF-8\npath=%s/clean.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/clean.ini"
           fi
           emulator -list-avds | grep -Fx clean
           emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -cores 2 -memory 3072 >emulator.log 2>&1 &
@@ -368,11 +368,19 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell pm list packages | grep -E 'chrome|webview'
           npm install --no-fund --no-audit --ignore-scripts playwright-core@1.58.2
+          sleep 12
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
           adb shell am set-debug-app --persistent com.android.chrome
           adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-background-networking --disable-sync' > /data/local/tmp/chrome-command-line"
           adb shell am start -a android.intent.action.VIEW -d http://127.0.0.1:8754/kgrv-ai-test/ -p com.android.chrome
           adb forward tcp:9222 localabstract:chrome_devtools_remote
-          sleep 12
+          for _ in {1..18}; do
+            sleep 4
+            if curl -fsS --max-time 4 http://127.0.0.1:9222/json/version;then break;fi
+          done
+          adb shell dumpsys window | grep mCurrentFocus || true
+          adb logcat -d -s AndroidRuntime:E chromium:E | tail -10
           adb exec-out screencap -p > android-start.png
           curl -fsS --max-time 10 --retry 3 --retry-all-errors http://127.0.0.1:9222/json/version
           cat > check.cjs <<'JS'
@@ -428,7 +436,7 @@ jobs:
             await browser.close()
           })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})
           JS
-          timeout 65 node check.cjs || { adb exec-out screencap -p > android-end.png; adb logcat -d -s ActivityManager:E chromium:E AndroidRuntime:E | tail -25; tail -12 emulator.log; exit 1; }
+          timeout 92 node check.cjs || { adb exec-out screencap -p > android-end.png; adb logcat -d -s ActivityManager:E chromium:E AndroidRuntime:E | tail -25; tail -12 emulator.log; exit 1; }
           adb emu kill
 
       - uses: actions/upload-artifact@v4
