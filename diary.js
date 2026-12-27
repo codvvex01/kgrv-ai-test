@@ -1,4 +1,4 @@
-import {state, save, saveMedia, media, id, today, esc, icon, confirmBox, sheet, closeSheet, download} from './core.js'
+import {state, save, saveMedia, media, id, today, esc, icon, confirmBox, sheet, closeSheet, download} from './core.js?v=kgrv-30-test-1'
 // Decode locally. Drawing to a fresh canvas drops camera metadata (including GPS).
 export async function resizePhoto(file, max=2048) {
   if (!file?.size || (file.type && !/^image\/(?:png|jpeg|webp|heic|heif|avif|gif|bmp)$/i.test(file.type))) {
@@ -55,7 +55,7 @@ const builtins = Object.entries({
   mass:'Масса тела',height:'Рост',chest:'Грудь',shoulders:'Плечи',biceps:'Бицепс',
   forearm:'Предплечье',waist:'Талия',thigh:'Бедро',calves:'Икры'
 }).map(([id,name]) => ({id, name, unit:id==='mass' ? 'кг' : 'см'}))
-const metrics = () => [...builtins, ...state.metrics]
+export const metrics = () => [...builtins, ...state.metrics]
 const pounds = m => m.id==='mass' && state.settings.unit==='фунт'
 const unit = m => pounds(m) ? 'фунт' : esc(m.unit)
 const factor = m => pounds(m) ? 1/0.45359237 : 1
@@ -70,7 +70,8 @@ export function cleanupDiary() {
   host=null
 }
 
-export function renderDiary(root) {
+export function renderDiary(root,view) {
+  if(view==='photos'||view==='measure')photos=view==='photos'
   cleanupDiary()
   host=root
   host.classList.add('diary')
@@ -86,6 +87,7 @@ export function renderDiary(root) {
   const box=host.querySelector('.dj-main')
   if (photos) gallery(box)
   else measurements(box)
+  if(view==='measure')editMeasure()
 }
 
 function empty(symbol,title,text) {
@@ -303,7 +305,7 @@ function gallery(box) {
     return `${start?`${i?'</div>':''}<h3>${dateLabel(photo.date)}</h3><div class="dj-grid">`:''}
       <button class="dj-tile" data-index="${i}" aria-label="Открыть фото №${i+1}, ${esc(photo.angle)}, ${dateLabel(photo.date)}">
         <img alt="${esc(photo.angle)}" decoding="async">
-        <span>${esc(photo.angle)}</span></button>`
+        <span>${esc(photo.category||photo.angle)}</span></button>`
   }).join('')+(list.length?'</div>':'')
   box.innerHTML=`
     ${!list.length?empty('camera','Фотодневник','Сравнивайте снимки по датам и ракурсам. Фото остаются на устройстве.'):''}
@@ -363,6 +365,7 @@ function editPhoto(entry,original,thumb) {
   const form=sheet(`<form class="stack dj-form">
     ${common(entry,entry?'Изменить фото':'Новое фото')}
     <img class="dj-preview" alt="Предпросмотр снимка">
+    <label>Категория<input name="category" maxlength="60" value="${esc(entry?.category||'')}"></label>
     <label>Ракурс<select name="angle">${angles.map(a=>`<option ${a===entry?.angle?'selected':''}>${a}</option>`).join('')}</select></label>
     ${actions(entry)}</form>`,()=>{ if (img) {loads.delete(img);release(img)} }).querySelector('.dj-form')
   img=form.querySelector('img')
@@ -372,7 +375,7 @@ function editPhoto(entry,original,thumb) {
   form.onsubmit=e=>{
     e.preventDefault()
     const f=new FormData(form), key=entry?.id||id()
-    const next={id:key,thumb:entry?.thumb||key+'-small',angle:f.get('angle'),date:f.get('date'),note:String(f.get('note')).trim()}
+    const next={id:key,category:f.get('category'),thumb:entry?.thumb||key+'-small',angle:f.get('angle'),date:f.get('date'),note:String(f.get('note')).trim()}
     const list=entry?state.photos.map(x=>x.id===key?next:x):[...state.photos,next]
     const files=entry?null:{put:[[key,original],[next.thumb,thumb]],del:[]}
     commit(form,{photos:list},files,!!entry)
@@ -514,6 +517,15 @@ function compare(list) {
     })
     pair.classList.toggle('dj-overlay',!!i)
   })
+  const adjust=document.createElement('details')
+  adjust.innerHTML='<summary>Выравнивание и масштаб</summary>'+['До','После'].map((l,i)=>`<div class="gNumbers">${['Масштаб','По горизонтали','По вертикали'].map((k,j)=>`<label>${l} · ${k}<input data-photo="${i}" type="range" min="${j?-60:100}" max="${j?60:300}" value="${j?0:100}"></label>`).join('')}</div>`).join('')
+  modal.querySelector('.dj-choice').after(adjust)
+  adjust.oninput=e=>{
+   const i=e.target.dataset.photo
+   const [scale,x,y]=[...adjust.querySelectorAll('[data-photo="'+i+'"]')].map(n=>n.valueAsNumber)
+   imgs[i].style.objectPosition=(50+x)+'% '+(50+y)+'%'
+   imgs[i].style.transform=`translate(${x/2}%,${y/2}%) scale(${scale/100})`
+  }
   const slider=pair.querySelector('input')
   slider.oninput=()=>pair.style.setProperty('--dj-x',slider.value+'%')
 }

@@ -1,19 +1,15 @@
-import {initSound} from './signals.js'
-import {applyTheme} from './themes.js'
-import {today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js'
-import {seed} from './catalog.js'
-import {initNav} from './nav.js?v=kgrv-22-test-6'
-import {apply} from './appearance.js'
-import {home} from './home.js?v=kgrv-22-test-6'
-import {renderProgress} from './stats.js'
-import {tick} from './tools.js'
-// Fail before opening storage or registering a worker if copied outside the test site.
+import {eventsFor} from './schedule.js?v=kgrv-30-test-1'
+import {initSound} from './signals.js?v=kgrv-30-test-1'
+import {applyTheme} from './themes.js?v=kgrv-30-test-1'
+import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-30-test-1'
+import {seed} from './catalog.js?v=kgrv-30-test-1'
+import {initNav} from './nav.js?v=kgrv-30-test-1'
+import {apply} from './appearance.js?v=kgrv-30-test-1'
+import {home} from './home.js?v=kgrv-30-test-1'
+import {renderProgress} from './stats.js?v=kgrv-30-test-1'
+import {tick} from './tools.js?v=kgrv-30-test-1'
 const testRoot=new URL('/kgrv-ai-test/',location.origin)
-if(new URL('./',import.meta.url).href!==testRoot.href||
-   ![testRoot.pathname,testRoot.pathname+'index.html'].includes(location.pathname)){
- document.querySelector('#content').textContent='Откройте тестовую версию по адресу /kgrv-ai-test/.'
- throw Error('Неверный путь тестовой версии')
-}
+if(new URL('./',import.meta.url).href!==testRoot.href||![testRoot.pathname,testRoot.pathname+'index.html'].includes(location.pathname))throw Error('Неверный путь тестовой версии')
 const pane=document.querySelector('#app'),host=document.querySelector('#content')
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const viewport=window.visualViewport
@@ -43,12 +39,12 @@ function checkDate(){
  clearTimeout(rollover)
  if(document.hidden)return
  const page=host.querySelector('.home')
- if(page && page.dataset.dateLocal!==today())home(page.parentElement)
+ if(page && page.dataset.dateLocal!==today())navigate(0,undefined,true)
  const midnight=new Date()
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js'),null,()=>import('./diary.js'),()=>import('./profile.js?v=kgrv-22-test-6')]
+const sections=[null,()=>import('./training.js?v=kgrv-30-test-1'),null,()=>import('./diary.js?v=kgrv-30-test-1'),()=>import('./profile.js?v=kgrv-30-test-1')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))
@@ -68,10 +64,32 @@ function prepareArt(){
   img.decode?.().catch(()=>{})
  }
 }
-let select,cleanup,seq=0
-async function route(i,view){
+const names=['home','training','progress','diary','profile','food','life','overview']
+const tab=[0,1,1,3,4,2,3,0]
+const positions=new Map()
+function readRoute(){
+ const [name,query]=location.hash.slice(1).split('?')
+ const i=names.indexOf(name)
+ const target=i>=0?i:/^[0-4]$/.test(name)?Number(name):name==='sport'?1:name==='nutrition'?5:name==='photos'?3:0
+ const params=new URLSearchParams(query)
+ const mode=params.get('view')
+ return [target,name==='photos'?'photos':['programs','history','photos'].includes(mode)?mode:params.has('date')?{date:params.get('date')}:undefined]
+}
+let select,cleanup,seq=0,active=-1
+function navigate(i,view,replace=false){
+ const screen=names[i]
+ if(!screen)return
+ const suffix=view?.date?'?date='+encodeURIComponent(view.date):['history','programs','photos'].includes(view)?'?view='+view:''
+ if(!replace&&active>=0)history.replaceState({...history.state,top:pane.scrollTop},'')
+ const dest='#'+screen+suffix
+ history[replace||location.hash===dest?'replaceState':'pushState']({screen,view},'',dest)
+ try{sessionStorage.setItem('kgrv:'+location.pathname,dest)}catch{}
+ return route(i,view)
+}
+async function route(i,view,restore){
  const token=++seq
- closeSheet();cleanup?.();cleanup=null;select(i)
+ if(active>=0)positions.set(active,pane.scrollTop)
+ closeSheet();cleanup?.();cleanup=null;select(tab[i]);active=i
  const root=document.createElement('div')
  let draw
  try{
@@ -80,12 +98,18 @@ async function route(i,view){
   if(i===2)draw=renderProgress
   if(i===3){const diary=await load(i);draw=diary.renderDiary;if(token===seq)cleanup=diary.cleanupDiary}
   if(i===4)draw=(await load(i)).profile
+  if(i===5)draw=(await import('./food.js?v=kgrv-30-test-1')).food
+  if(i===6)draw=(await import('./life.js?v=kgrv-30-test-1')).life
+  if(i===7)draw=(await import('./overview.js?v=kgrv-30-test-1')).overview
   if(token!==seq)return
-  applyTheme(undefined,['home','training','progress','diary','profile'][i])
+  applyTheme(undefined,['home','training','progress','diary','profile','home','diary','progress'][i])
   pane.scrollTop=0;host.replaceChildren(root)
-  draw(root,view)
+  const off=draw(root,view)
+  if(typeof off==='function')cleanup=off
+  pane.scrollTop=restore??(view?0:positions.get(i)||0)
+  if(i===3&&view==='photos')pane.scrollTop=0
   if(i!==1&&!motion.matches&&state.settings.motion)root.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:220*state.settings.motion,easing:'ease-out'})
- }catch(e){console.error(e);toast('Не удалось открыть раздел. Проверьте подключение и повторите.')}
+ }catch(e){toast('Не удалось открыть раздел. Проверьте подключение и повторите.')}
 }
 try{
  await initDB(seed)
@@ -95,11 +119,44 @@ try{
    select(1)
    if(!await confirmBox('Выйти из редактора? Неподтверждённые изменения будут потеряны.','Выйти'))return
   }
-  route(i)
+  navigate([0,1,5,6,4][i])
  })
- window.addEventListener('forgego',e=>route(e.detail.index,e.detail.view))
+ window.addEventListener('forgego',e=>navigate(e.detail.index,e.detail.view))
  tick()
- await route(state.session?1:0)
+ let minute=''
+ const remind=()=>{
+  if(document.hidden)return
+  const time=new Date().toTimeString().slice(0,5),date=today()
+  if(minute===date+time)return
+  minute=date+time
+  if(eventsFor(date).some(e=>e.row.remind&&!e.status&&e.time===time))toast('Время запланированного действия','success')
+ }
+ setInterval(remind,15000)
+ document.addEventListener('visibilitychange',remind)
+ remind()
+ journal().catch(e=>toast(e.message))
+ let last
+ try{last=sessionStorage.getItem('kgrv:'+location.pathname)}catch{}
+ if(!location.hash&&last&&!state.session)history.replaceState(null,'',last)
+ const [initial,view]=readRoute()
+ await navigate(state.session?1:initial,state.session?undefined:view,true)
+ window.addEventListener('popstate',()=>{
+  const modal=document.querySelector('dialog[open]:last-of-type')||[...document.querySelectorAll('dialog[open]')].at(-1)
+  if(modal||host.querySelector('[data-editor]')){
+   history.pushState({screen:names[active]},'','#'+names[active])
+   if(modal){if(modal.id==='sheet')closeSheet();else modal.requestClose?.()||(!modal.requestClose&&modal.close())}
+   else select(1)
+   return
+  }
+  const [i,v]=readRoute()
+  route(i,v,history.state?.top)
+  try{sessionStorage.setItem('kgrv:'+location.pathname,location.hash)}catch{}
+ })
+ const net=document.createElement('span')
+ net.className='netState';net.textContent='Без сети';net.setAttribute('role','status')
+ document.body.append(net)
+ const connectivity=()=>net.hidden=navigator.onLine
+ addEventListener('online',connectivity);addEventListener('offline',connectivity);connectivity()
  checkDate()
  document.addEventListener('visibilitychange',checkDate)
  window.addEventListener('pageshow',checkDate)
@@ -107,4 +164,4 @@ try{
  const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
  idle(()=>{for(const i of [1,3,4])load(i).catch(()=>{});prepareArt()})
  if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('sw.js',testRoot),{scope:testRoot.href,updateViaCache:'none'}).catch(()=>toast('Не удалось включить офлайн-режим'))
-}catch(e){console.error(e);host.innerHTML='<h1>kgrv</h1><p class="empty">Не удалось открыть локальное хранилище. Проверьте доступ к данным сайта и свободное место.<br>'+esc(e.message)+'</p><button class="btn full">Повторить</button>';host.querySelector('button').onclick=()=>location.reload()}
+}catch(e){host.innerHTML='<h1>kgrv</h1><p class="empty">Не удалось открыть локальное хранилище. Проверьте доступ к данным сайта и свободное место.<br>'+esc(e.message)+'</p><button class="btn full">Повторить</button>';host.querySelector('button').onclick=()=>location.reload()}

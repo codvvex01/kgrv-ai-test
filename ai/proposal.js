@@ -1,9 +1,9 @@
-import {signal} from '../signals.js'
-import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js'
-import {description} from '../catalog.js'
-import {validProgram,weekdays,noun} from '../editor.js'
-import {preferences,proposalStatus} from './store.js?v=kgrv-22-test-6'
-import {check,planChange,PlanError} from './commands.js'
+import {signal} from '../signals.js?v=kgrv-30-test-1'
+import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js?v=kgrv-30-test-1'
+import {description} from '../catalog.js?v=kgrv-30-test-1'
+import {validProgram,weekdays,noun} from '../editor.js?v=kgrv-30-test-1'
+import {preferences,proposalStatus} from './store.js?v=kgrv-30-test-1'
+import {check,planChange,PlanError} from './commands.js?v=kgrv-30-test-1'
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const labels={edit:'Изменение программы',rebuild:'Переработка программы',create:'Новая программа',copy:'Копия программы',deload:'Облегчённая неделя'}

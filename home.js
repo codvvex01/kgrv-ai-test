@@ -1,9 +1,12 @@
-import {state,today,dateLabel,esc,icon,go} from './core.js'
-import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './calendar.js'
-import {exerciseCount,setCount} from './editor.js'
-import {volume,latestRecord,fmt} from './stats.js'
-import {timer,stopwatch,plates} from './tools.js'
-import {openAssistant} from './ai/shell.js?v=kgrv-22-test-6'
+import {eventsFor,exception} from './schedule.js?v=kgrv-30-test-1'
+import {installMap} from './optics.js?v=kgrv-30-test-1'
+import {data,button,actions,put} from './daily.js?v=kgrv-30-test-1'
+import {state,today,dateLabel,esc,icon,go} from './core.js?v=kgrv-30-test-1'
+import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './calendar.js?v=kgrv-30-test-1'
+import {exerciseCount,setCount} from './editor.js?v=kgrv-30-test-1'
+import {volume,latestRecord,fmt} from './stats.js?v=kgrv-30-test-1'
+import {timer,stopwatch,plates} from './tools.js?v=kgrv-30-test-1'
+import {openAssistant} from './ai/shell.js?v=kgrv-30-test-1'
 const logo=`<svg width="35" height="31" viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 33 12 3h9L10 33zM19 17 31 3h11L27 19l6 14H22l-5-12z"/></svg>`
 const headerDate=new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'long'})
 export function home(host){
@@ -29,12 +32,11 @@ export function home(host){
  const recovery=rest||(!focus&&complete)
  const label=next?(next.date===now?'Сегодня':next.date===add(now,1)?'Завтра':'Следующая')+' · '+dateLabel(next.date):''
  host.innerHTML=`<section class="home" data-date-local="${now}">
- <header class="between"><div class="homeIdentity"><div class="brand">${logo}kgrv<span class="testBadge">Тест</span></div><button id="date">${date}</button></div><div class="row"><button class="circle" aria-label="Календарь" id="cal">${icon('calendar',19)}</button>
- <button class="circle aiLaunch" data-ai="claude" aria-label="Claude"><img src="./ai/claude.svg" width="23" height="23" alt=""></button>
- <button class="circle aiLaunch" data-ai="chatgpt" aria-label="ChatGPT"><img src="./ai/openai.svg" width="22" height="22" alt=""></button></div></header>
+ <header class="between"><div class="homeIdentity"><div class="brand">${logo}kgrv</div><button id="date">${date}</button></div><div class="row"><button class="circle" aria-label="Календарь" id="cal">${icon('calendar',19)}</button>
+ <button class="glass intelligence" data-ai="unified" aria-label="kgrv intelligence"><b>kgrv</b> intelligence</button></div></header>
  <div class="between greeting wrap"><h1>${greeting}${state.profile.name?', '+esc(state.profile.name):''}!</h1>${status}</div>
  <div class="week">${week(start,7,now)}</div>
- <div class="dashboard"><div class="focusCol">
+ <div class="dashboard"><div class="focusCol" ${data().hidden.includes('sport')?'hidden':''}>
  <article class="hero${recovery?' recovery':''}">
  <img class="heroArt" fetchpriority="high" decoding="async" src="./${recovery?'recovery':'chrome'}.webp" alt="">
  <div class="eyebrow">${recovery?icon(rest?'moon':'check',17):'<i></i>'}${tag}</div>
@@ -45,14 +47,36 @@ export function home(host){
  </article>
  ${s?`<button class="row full resumeSession" id="resume"><span class="resumeIcon">${icon('play',18)}</span><span class="grow"><small>${s.pausedAt?'На паузе':'Незавершённая тренировка'}</small><strong>Продолжить · ${esc(s.name)}</strong></span>${icon('right',17)}</button>`:''}
  ${next?`<button class="row full following" id="next"><span class="miniPlate"><img decoding="async" src="./forge.webp" alt=""></span><div class="grow"><div class="muted small">${label}</div><h3>${esc(next.day.name)}</h3></div>${icon('right',17)}</button>`:''}</div>
- <aside><div class="shortcuts glass">${[['hourglass','Таймер'],['timer','Секундомер'],['plates','Блины']].map(([key,v])=>`<button class="quick">${icon(key,25)}${v}</button>`).join('')}</div>
+ <aside><div id="dayBrief"></div><div class="shortcuts glass">${[['hourglass','Таймер'],['timer','Секундомер'],['plates','Блины']].map(([key,v])=>`<button class="quick">${icon(key,25)}${v}</button>`).join('')}</div>
  <button class="between full statTitle" id="stats"><h2>За неделю</h2>${icon('arrowUpRight',20)}</button>
  <div class="sums"><div class="weekRing" aria-label="По плану выполнено ${days.filter(x=>x.done).length} из ${days.length}"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="#432014" stroke-width="8"/><circle cx="40" cy="40" r="34" fill="none" stroke="var(--accent)" stroke-width="8" pathLength="100" stroke-dasharray="${progress*100} 100" transform="rotate(-90 40 40)"/></svg>${icon('bolt',26)}</div>
  ${nums.map(([label,n])=>`<div><b>${n}</b><span>${label}</span></div>`).join('')}</div>
  <button class="row full latest" id="latest">${icon('cup',25)}<div class="grow"><div class="small muted">Последний рекорд</div>${esc(record||'Пока нет рекордов')}</div>${icon('right',18)}</button></aside></div></section>`
  const on=(sel,fn)=>host.querySelectorAll(sel).forEach((b,i)=>b.onclick=()=>fn(b,i))
  on('#date,#cal',()=>calendar());on('[data-date]',b=>calendar(b.dataset.date,false))
- on('[data-ai]',b=>openAssistant(b.dataset.ai))
+ on('[data-ai]',()=>openAssistant('claude',true))
+ const detach=installMap(host.querySelector('.intelligence'),'intelligence-lens',3,5,1.1)
  on('#resume',()=>go(1));on('#begin',()=>today()===now?begin(item):home(host));on('#next',()=>calendar(next.date,false))
- on('.quick',(_,i)=>[timer,stopwatch,plates][i]());on('#stats,#latest',()=>go(2))
+ on('.quick',(_,i)=>[timer,stopwatch,plates][i]());on('#stats',()=>go(7));on('#latest',()=>go(2))
+ const update=()=>brief(host,now)
+ update()
+ document.addEventListener('dailychange',update)
+ return ()=>{detach();document.removeEventListener('dailychange',update)}
+}
+
+function brief(host,date){
+ const d=data(),box=host.querySelector('#dayBrief')
+ if(!box)return
+ const list=d.rows.filter(r=>r.date===date)
+ const food=list.filter(r=>r.kind==='meal'),health=list.find(r=>r.kind==='health')
+ const sum=(rows,k)=>fmt(rows.reduce((a,r)=>a+r[k],0))
+ const card=(key,label,value)=>d.hidden.includes(key)?'':button(key,'<span>'+label+'</span><b>'+esc(value)+'</b>','miniDaily')
+ const tasks=eventsFor(date),pending=tasks.find(e=>!e.status)
+ box.innerHTML='<div class="dailyTiles">'+card('meal','Питание',food.length?sum(food,'kcal')+' ккал':'+ Записать еду')+
+ (d.water?card('water','Вода',list.some(r=>r.kind==='water')?sum(list.filter(r=>r.kind==='water'),'ml')+' мл':'+ Добавить'):'')+
+ card('task','Распорядок',tasks.length?tasks.filter(e=>e.status===1).length+' из '+tasks.length+' готово':'Открыть день')+
+ (pending&&!d.hidden.includes('task')?button('done','<span>Отметить готовым</span><b>○ '+esc(pending.title)+'</b>','miniDaily'):'')+
+ (health?card('health','Восстановление',health.hours?fmt(health.hours)+' ч сна':health.mood?'Самочувствие '+health.mood+'/5':'Запись за день'):'')+
+ '</div><div class="between">'+button('measure','+ Замер','accentLink')+button('all','Общий прогресс '+icon('arrowUpRight',16),'accentLink')+'</div>'
+ actions(box,{done:()=>put(exception(pending,{status:1}),pending.row),meal:()=>go(5,{action:'meal'}),water:()=>go(5,{action:'water'}),task:()=>go(6),health:()=>go(6,{action:'health'}),measure:()=>go(3,'measure'),all:()=>go(7)})
 }

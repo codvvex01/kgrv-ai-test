@@ -1,10 +1,10 @@
-import {signal} from './signals.js'
-import {records} from './stats.js'
-import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js'
-import { startRest, tick } from './tools.js'
-import { description, target, weighted, loadLabel, makeSet } from './catalog.js'
-import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js'
-import { history, showEntry, details, completed, duration } from './history.js'
+import {signal} from './signals.js?v=kgrv-30-test-1'
+import {records} from './stats.js?v=kgrv-30-test-1'
+import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-30-test-1'
+import { startRest, tick } from './tools.js?v=kgrv-30-test-1'
+import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-30-test-1'
+import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-30-test-1'
+import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-30-test-1'
 
 const entries=s=>s.exercises.flatMap((e,j)=>e.sets.map((set,k)=>({e,set,j,k})))
 const pending=x=>!x.set.done && !x.set.skipped
@@ -52,6 +52,7 @@ function main(){
   const all=p?.days.flatMap(d=>d.exercises)||[]
   screen(({b,i})=>
     `<header class="between tr-head"><h1>Тренировки</h1>${i('История',()=>history(main),'history')}</header>
+    <div class="grid2">${b('Прогресс',()=>go(2),'btn')}${b('Дневник',()=>go(3),'btn')}</div>
     ${state.session?b('Продолжить тренировку',session,'btn primary','play'):''}
     <div class="tr-schedule">
       <section class="stack">

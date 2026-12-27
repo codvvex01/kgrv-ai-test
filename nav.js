@@ -1,10 +1,10 @@
-import {installMap} from './optics.js?v=kgrv-22-test-6';
+import {installMap} from './optics.js?v=kgrv-30-test-1';
 
 const tabs = [
   ['Главная', 'M13.55 2 3.8 13.25h6.92L9.8 22l10.4-12H13z'],
-  ['Тренировки', 'M1.5 10v4m21-4v4M3.5 7v10M20.5 7v10M7 4.5q1 0 1 1v13q0 1-1 1h-.5q-1 0-1-1v-13q0-1 1-1ZM17 4.5q-1 0-1 1v13q0 1 1 1h.5q1 0 1-1v-13q0-1-1-1ZM8 12h8'],
-  ['Прогресс', 'M3.5 20v-4.25M9.2 20v-8.5M14.8 20V7.25M20.5 20V3'],
-  ['Дневник', 'M19.5 21H7a2.5 2.5 0 0 1 0-5h12.5V4.5A1.5 1.5 0 0 0 18 3H7a2.5 2.5 0 0 0-2.5 2.5v13M18.5 16v5M9 7.5h6'],
+  ['Спорт', 'M1.5 10v4m21-4v4M3.5 7v10M20.5 7v10M7 4.5q1 0 1 1v13q0 1-1 1h-.5q-1 0-1-1v-13q0-1 1-1ZM17 4.5q-1 0-1 1v13q0 1 1 1h.5q1 0 1-1v-13q0-1-1-1ZM8 12h8'],
+  ['Питание', 'M4 3v6a3 3 0 0 0 6 0V3M7 3v18M19 21V3c-3 2-4 5-4 10h4'],
+  ['Жизнь', 'M12 21S2 14 2 8a5.4 5.4 0 0 1 10-2.6A5.4 5.4 0 0 1 22 8c0 6-10 13-10 13ZM5 12h4l2-4 2 7 2-3h4'],
   ['Профиль', 'M16.15 7a4.15 4.15 0 1 1-8.3 0 4.15 4.15 0 0 1 8.3 0ZM3.75 21c0-4.65 3.45-7 8.25-7s8.25 2.35 8.25 7']
 ];
 
@@ -201,7 +201,7 @@ export function initNav(element,onChange) {
     if(!optics && !loading && quality!=='low') {
       loading=true;
       try {
-        const {glass}=await import('./glass.js?v=kgrv-22-test-6');
+        const {glass}=await import('./glass.js?v=kgrv-30-test-1');
         optics=glass(lens,schedule);
       } catch {
         // The CSS rim and refraction maps do not depend on WebGL.

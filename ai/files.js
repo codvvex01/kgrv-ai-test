@@ -1,4 +1,4 @@
-import {id} from '../core.js'
+import {id} from '../core.js?v=kgrv-30-test-1'
 
 const office='application/vnd.openxmlformats-officedocument.'
 const mime={
@@ -86,7 +86,7 @@ export async function photo(file,signal){
 }
 function extract(file,ext,signal,image=false){
  return new Promise((ok,no)=>{
-  const worker=new Worker(new URL('./documents.js',import.meta.url),{type:'module'})
+  const worker=new Worker(new URL('./documents.js?v=kgrv-30-test-1',import.meta.url),{type:'module'})
   const stop=()=>finish('Обработка прервана.')
   const timer=setTimeout(()=>finish('Превышено время обработки. Проверьте файл.'),20000)
   function finish(error,text){
@@ -103,9 +103,9 @@ function extract(file,ext,signal,image=false){
  })
 }
 async function pdf(file,signal){
- const {getDocument,GlobalWorkerOptions}=await import('./vendor/pdf.js')
+ const {getDocument,GlobalWorkerOptions}=await import('./vendor/pdf.js?v=kgrv-30-test-1')
  signal.throwIfAborted()
- GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.js',import.meta.url).href
+ GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.js?v=kgrv-30-test-1',import.meta.url).href
  const data=await file.arrayBuffer()
  signal.throwIfAborted()
  const task=getDocument({data,isEvalSupported:false,useWasm:false,

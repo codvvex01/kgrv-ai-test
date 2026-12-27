@@ -1,5 +1,5 @@
-import {applyTheme,validLook} from './themes.js'
-import {state} from './core.js'
+import {applyTheme,validLook} from './themes.js?v=kgrv-30-test-1'
+import {state} from './core.js?v=kgrv-30-test-1'
 
 export function apply(){
  const s=state.settings,r=document.documentElement

@@ -1,7 +1,8 @@
-import {validLook} from './themes.js'
-import {validAudio,inspectSound,fileLimit} from './signals.js'
-import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js'
-import {validProgram,validExercise} from './editor.js'
+import {safeTree,validateDaily} from './validation.js?v=kgrv-30-test-1'
+import {validLook} from './themes.js?v=kgrv-30-test-1'
+import {validAudio,inspectSound,fileLimit} from './signals.js?v=kgrv-30-test-1'
+import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js?v=kgrv-30-test-1'
+import {validProgram,validExercise} from './editor.js?v=kgrv-30-test-1'
 const lists=['programs','history','custom','moves','measurements','photos','metrics']
 const str=x=>typeof x==='string',num=x=>Number.isFinite(x)&&x>=0
 const date=x=>str(x)&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x
@@ -9,6 +10,7 @@ const uid=x=>str(x)&&/^[a-zA-Z0-9_-]+$/.test(x)
 function check(v){if(!v)throw Error('Повреждены данные или формат файла не поддерживается')}
 const session=x=>str(x.name)&&uid(x.id)&&date(x.date)&&num(x.started)&&num(x.duration)&&Array.isArray(x.exercises)&&x.exercises.every(validExercise)
 function validate(v){
+ validateDaily(v.daily)
  check(v.schema===1&&date(v.created)&&str(v.profile.name)&&(!v.profile.avatar||uid(v.profile.avatar)))
  for(const k of lists){
   const a=v[k]
@@ -32,7 +34,7 @@ function validate(v){
  check(!v.activeId||v.programs.some(p=>p.id===v.activeId))
 }
 const audioKeys=v=>(v.settings.audio?.files||[]).map(f=>f.id)
-const keys=v=>[...audioKeys(v),v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])].filter(Boolean)
+const keys=v=>[...audioKeys(v),...(v.daily?.rows||[]).flatMap(r=>r.images||[]),v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])].filter(Boolean)
 async function digest(payload){
  const data=new TextEncoder().encode(JSON.stringify(payload))
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('')
@@ -51,16 +53,22 @@ export async function exportBackup(full){
  try{
   const data=structuredClone(state),files=[]
   if(!full){data.profile.avatar=null;data.photos=[]}
+  if(data.daily){
+   data.daily.operations=[]
+   if(!full)for(const r of data.daily.rows)delete r.images
+  }
   validate(data)
   for(const k of keys(data)){const b=await media(k);check(b);files.push([k,await encode(b)])}
-  const payload={version:1,format:'KGRV_AI_TEST',full,data,files}
+  const payload={version:2,format:'KGRV_AI_TEST',schemaVersion:3,manifest:{records:data.daily?.rows.length||0,media:files.length,created:today()},full,data,files}
   download('kgrv-'+today()+(full?'-full':'')+'.json',new Blob([JSON.stringify({payload,sha256:await digest(payload)})],{type:'application/json'}))
- }catch(e){console.error(e);toast('Не удалось создать копию. Проверьте данные и доступную память.')}
+ }catch(e){toast('Не удалось создать копию. Проверьте данные и доступную память.')}
 }
 export async function inspect(text){
+ check(text.length<=150*1024*1024)
  const {payload,sha256}=JSON.parse(text,(k,v)=>{check(!['__proto__','constructor','prototype'].includes(k));return v})
- check(payload?.version===1&&payload.format==='KGRV_AI_TEST'&&await digest(payload)===sha256)
- const {data,files}=payload;validate(data)
+ safeTree(payload)
+ check((payload?.version===1||payload?.version===2&&payload.schemaVersion===3&&payload.manifest?.records===(payload.data.daily?.rows.length||0)&&payload.manifest?.media===payload.files.length)&&payload.format==='KGRV_AI_TEST'&&await digest(payload)===sha256)
+ const {data,files}=payload;validate(data);data.daily??=null
  const needed=keys(data),put=[]
  check(new Set(needed).size===needed.length&&files.length===needed.length)
  const images=new Map(files)
@@ -86,6 +94,16 @@ function merge(data,put){
   }
  }
  if(!next.session&&data.session&&!next.history.some(h=>h.id===data.session.id))next.session=data.session
+ if(data.daily){
+  if(!next.daily)next.daily=data.daily
+  else{
+   const ids=new Set(next.daily.rows.map(r=>r.id))
+   const days=new Set(next.daily.rows.filter(r=>r.kind==='health').map(r=>r.date))
+   const known=new Set(keys(next))
+   for(const r of data.daily.rows)if(!ids.has(r.id)&&!(r.kind==='health'&&days.has(r.date))&&!r.images?.some(k=>known.has(k)))next.daily.rows.push(r)
+   next.daily.groups=[...new Set([...next.daily.groups,...data.daily.groups])].slice(0,20)
+  }
+ }
  const existing=new Set(keys(state))
  return {next,put:put.filter(([k])=>!existing.has(k)&&keys(next).includes(k))}
 }
@@ -98,9 +116,9 @@ async function restore({data,put},mergeOnly=false){
 export async function importBackup(file){
  if(!file)return
  let pack
- try{pack=await inspect(await file.text())}catch{toast('Файл повреждён или имеет неподдерживаемый формат. Данные не изменены.');return}
+ try{check(file.size<=150*1024*1024);pack=await inspect(await file.text())}catch{toast('Файл повреждён или имеет неподдерживаемый формат. Данные не изменены.');return}
  const d=pack.data
- const box=sheet(`<h2>Проверка копии</h2><section class="stack"><p class="success">Контрольная сумма совпала</p><p>Программ — ${d.programs.length}, тренировок — ${d.history.length}, замеров — ${d.measurements.length}, фото — ${d.photos.length}.</p>
+ const box=sheet(`<h2>Проверка копии</h2><section class="stack"><p class="success">Контрольная сумма совпала</p><p>Программ — ${d.programs.length}, тренировок — ${d.history.length}, замеров — ${d.measurements.length}, фото — ${d.photos.length}, записей новых разделов — ${d.daily?.rows.length||0}.</p>
  <p class="muted small">При объединении сохраняются текущие настройки, активная программа и местная версия совпадающих записей.</p>
  <button class="btn primary" id="merge">Объединить</button><button class="btn danger" id="replace">Заменить все данные</button></section>`)
  box.querySelector('#merge').onclick=()=>restore(pack,true)
@@ -121,9 +139,14 @@ export async function rollback(){
   }
  }
  if(data.profile.avatar&&!await media(data.profile.avatar))data.profile.avatar=null
+ for(const r of data.daily?.rows||[])if(r.images){
+  const keep=[]
+  for(const k of r.images)if(await media(k))keep.push(k)
+  r.images=keep
+ }
  await restore({data,put:[]})
 }
 export function wipe(){
- const d=sheet('<h2>Удалить все данные?</h2><form class="stack"><p>Будут удалены программы, история, фото и локальный снимок. Сохраните копию перед удалением.</p><label>Введите УДАЛИТЬ<input autocomplete="off" required pattern="УДАЛИТЬ"></label><button class="btn danger">Удалить навсегда</button></form>')
+ const d=sheet('<h2>Удалить все данные?</h2><form class="stack"><p>Будут удалены программы, история, фото, питание, записи жизни, настройки и локальный снимок. Чаты сохранятся. Сохраните копию перед удалением.</p><label>Введите УДАЛИТЬ<input autocomplete="off" required pattern="УДАЛИТЬ"></label><button class="btn danger">Удалить навсегда</button></form>')
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(!await confirmBox('Восстановить данные без файла будет невозможно. Продолжить?','Удалить'))return;await replaceAll(fresh(),[],true);closeSheet();location.reload()}
 }

@@ -1,0 +1,169 @@
+import {today,go,esc,icon,sheet,media,id,toast,download,closeSheet} from './core.js?v=kgrv-30-test-1'
+import {add} from './calendar.js?v=kgrv-30-test-1'
+import {button,actions,form,number,when,now,rows,data,fmt,dec,field,select,toggle,put,notify,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,isDate,isTime,busyDay,text} from './daily.js?v=kgrv-30-test-1'
+import {keys,nutrients,sources,units,bases,macros,portion,recipe,totals,validFood} from './nutrition.js?v=kgrv-30-test-1'
+
+const inputName=(value='')=>field('name','Название',value,'text','required maxlength="120"')
+const group=g=>select('group','Приём пищи',[...new Set([...data().groups,...(g?[g]:[])])],g)
+const note=n=>field('note','Заметка',n,'text','maxlength="1200"')
+const amounts=(x={})=>`<div class="grid2">${dec('amount','Масса или объём',x.amount??100)}${select('unit','Единица',units,x.unit)}${select('basis','Данные',bases,x.basis)}${dec('count','Порций',x.count??1)}</div>
+ <div class="grid2">${dec('kcal','Энергия',x.input?.kcal)}${select('energy','Единица энергии',['ккал','кДж'],x.energy)}</div>
+ <div class="gNumbers">${keys.slice(1).map(k=>dec(k,nutrients[k]+' · г',x.input?.[k])).join('')}</div>`
+const result=x=>`<strong>${fmt(x.kcal)} ккал</strong><p class="muted small">${macros(x)}</p>`
+const valid=r=>{check(validFood(r));return r}
+const addTemplate=(d,r)=>upsert(d,stamped('template',{...r,images:[]}))
+async function record(r,old,saveAs,files=[]){
+ valid(r)
+ await put(r,old,files,saveAs?d=>addTemplate(d,r):null)
+}
+function watch(f,calc,estimate=false){
+ const out=f.querySelector('output')
+ const run=()=>{try{out.innerHTML=(estimate?'≈ ':'')+result(calc(Object.fromEntries(new FormData(f))))}catch{out.textContent='Уточните количество и пищевую ценность'}}
+ f.addEventListener('input',run);run()
+}
+function water(date,old){
+ const f=form('Вода',when(date,old?.time||busyDay(date))+dec('ml','Объём, мл',old?.ml)+
+ '<div class="gStrip">'+data().quick.map(n=>button('ml',n+' мл')).join('')+'</div>',
+ v=>put(valid(stamped('water',{date:v.date,time:v.time,ml:number(v.ml,10000,1)},old)),old),old)
+ f.querySelectorAll('[data-g=ml]').forEach((b,i)=>b.onclick=()=>f.elements.ml.value=data().quick[i])
+}
+function manual(date,x={},old){
+ if(x.items)return composition(date,x,old)
+ const template=old?.kind==='template'
+ const f=form(template?'Изменить продукт':old?'Изменить запись':'Записать еду',when(date,old?.time||busyDay(date))+group(x.group)+inputName(x.name)+amounts(x)+
+ select('source','Источник',sources,x.source)+note(x.note)+(template?'':toggle('saveAs','Сохранить продукт'))+'<output class="panel"></output>',
+ v=>record(stamped(template?'template':'meal',{...portion(v),date:v.date,time:v.time,group:v.group,source:v.source,note:v.note,images:old?.images||[]},old),old,v.saveAs),old,template?'Сохранить продукт':'Записать')
+ watch(f,portion)
+ if(old){
+  f.insertAdjacentHTML('beforeend',button('copy','Копировать на другую дату'))
+  actions(f,{copy:()=>manual(today(),x)})
+ }
+}
+function part(x={}){
+ const row=document.createElement('fieldset')
+ row.className='stack'
+ row.innerHTML=inputName(x.name)+amounts(x)+(x.assumptions?'<p class="small muted">'+esc(x.assumptions)+'</p>':'')+
+ toggle('scale','Пересчитывать БЖУ и энергию при изменении массы')+button('remove','Убрать ингредиент','danger')
+ const get=k=>row.querySelector('[name="'+k+'"]')
+ let mass=Number(get('amount').value)
+ get('amount').oninput=()=>{
+  const n=Number(get('amount').value.replace(',','.'))
+  if(get('scale').checked&&get('basis').value===bases[1]&&n>0&&mass>0)
+   for(const k of keys)if(get(k).value)get(k).value=String(+get(k).value.replace(',','.')*n/mass)
+  if(n>0)mass=n
+ }
+ row.querySelector('button').onclick=()=>{const f=row.closest('form');row.remove();f.dispatchEvent(new Event('input'))}
+ return row
+}
+export function composition(date,x={},old,images=[],back,remember){
+ const estimate=x.source===sources[2],urls=[]
+ const title=estimate?'Оценка по фотографии':'Свой рецепт'
+ const previews=images.map(blob=>{const url=URL.createObjectURL(blob);urls.push(url);return `<img src="${url}" alt="Блюдо">`}).join('')
+ const body=`<div class="gStrip dishes">${previews}</div><output class="panel"></output>
+ ${x.info?'<div class="small muted">'+esc(x.info)+'</div>':''}
+ ${when(x.chosenDate||date,old?.time||x.chosenTime||busyDay(date))}${group(x.group)}
+ <div class="dishName">${inputName(x.name)}</div>
+ <section class="stack parts"></section>${button('more','+ Ингредиент')}
+ <p class="small muted">Укажите выход и часть блюда в граммах для пропорционального расчёта. Пустые поля означают всё блюдо. В составе указывайте массу в граммах.</p>
+ <div class="grid2">${dec('yieldG','Выход, г',x.yieldG,true)}${dec('portionG','В тарелке, г',x.amount,true)}</div>
+ ${note(x.note)}${old?.kind==='template'?'':toggle('saveAs','Сохранить как рецепт')}
+ ${images.length?toggle('keep','Сохранить фото на устройстве'):''}${back?button('back','Назад к фотографиям'):''}`
+ function calc(){
+  const parts=[...f.querySelectorAll('fieldset')].map(r=>portion(Object.fromEntries([...r.querySelectorAll('[name]')].map(n=>[n.name,n.value]))))
+  check(parts.length&&parts.length<=30&&parts.every(r=>r.unit==='г'),'Добавьте от 1 до 30 ингредиентов в граммах')
+  const weight=f.elements.yieldG.value||parts.reduce((a,r)=>a+r.amount*r.count,0)
+  return recipe(parts,weight,f.elements.portionG.value||weight)
+ }
+ const f=form(title,body,async v=>{
+  const files=v.keep?images.map(b=>['meal-'+id(),b]):[]
+  const row=stamped(old?.kind==='template'?'template':'meal',{...calc(),name:f.querySelector('.dishName input').value.trim(),date:v.date,time:v.time,group:v.group,note:v.note,source:x.source||sources[0],images:old?.images||files.map(([key])=>key)},old)
+  await record(row,old,v.saveAs,files)
+  back?.(true)
+ },old,old?.kind==='template'?'Сохранить рецепт':'Записать',()=>urls.forEach(u=>URL.revokeObjectURL(u)))
+ const parts=f.querySelector('.parts')
+ for(const item of x.items||[{}])parts.append(part(item))
+ for(const k of old?.images||[])media(k).then(blob=>{
+  if(!blob||!f.isConnected)return
+  const i=new Image();i.src=URL.createObjectURL(blob);urls.push(i.src);i.alt='Блюдо';f.querySelector('.dishes').append(i)
+ })
+ actions(f,{more:()=>{if(parts.children.length<30)parts.append(part());f.dispatchEvent(new Event('input'))},back:()=>back(false)})
+ if(old){
+  f.insertAdjacentHTML('beforeend',button('copy','Копировать на другую дату'))
+  actions(f,{copy:()=>composition(today(),x)})
+ }
+ if(remember)f.addEventListener('input',()=>{
+  const v=Object.fromEntries(new FormData(f))
+  const items=[...parts.children].map(r=>{
+   const item=Object.fromEntries([...r.querySelectorAll('[name]')].map(n=>[n.name,n.value]))
+   return {...item,input:{...item},assumptions:r.querySelector('p')?.textContent}
+  })
+  remember({...x,items,chosenTime:v.time,chosenDate:v.date,name:f.querySelector('.dishName input').value,amount:v.portionG,yieldG:v.yieldG,note:v.note,group:v.group})
+ })
+ watch(f,calc,estimate)
+}
+function library(date){
+ const el=sheet('<h2>Продукты и рецепты</h2><section class="stack">'+button('recipe','+ Свой рецепт')+'<input type="search" placeholder="Поиск по названию" aria-label="Поиск продуктов"><div class="matches"></div></section>')
+ actions(el,{recipe:()=>composition(date)})
+ const search=el.querySelector('input'),out=el.querySelector('.matches')
+ function draw(limit=30){
+  const found=[...rows('template'),...rows('meal').reverse()].filter(x=>x.name.toLowerCase().includes(search.value.trim().toLowerCase()))
+  out.innerHTML=found.slice(0,limit).map((x,i)=>`<div class="line between"><button data-use="${i}" class="grow">${esc(x.name)}<br><small class="muted">${x.kind==='meal'?'Недавнее':x.items?'Рецепт':'Продукт'} · ${fmt(x.kcal)} ккал</small></button>${x.kind==='template'?button('edit','Изменить','accentLink'):''}</div>`).join('')||'<p class="empty">Сохраните продукт при записи еды</p>'
+  if(found.length>limit){out.insertAdjacentHTML('beforeend',button('more','Ещё'));actions(out,{more:()=>draw(limit+30)})}
+  out.querySelectorAll('[data-use]').forEach(b=>{
+   const x=found[b.dataset.use]
+   b.onclick=()=>manual(date,x)
+   if(b.nextElementSibling)b.nextElementSibling.onclick=()=>manual(x.date,x,x)
+  })
+ }
+ search.oninput=()=>draw();draw()
+}
+function copyMeal(records){
+ form('Копировать приём пищи',field('date','На дату',today(),'date','required')+group(records[0].group)+
+ '<p class="small muted">'+records.map(r=>esc(r.name)).join(' · ')+' · без снимков</p>',
+ async v=>{
+  check(isDate(v.date))
+  const copies=records.map(r=>valid(stamped('meal',{...r,images:[],date:v.date,group:v.group})))
+  const rev=await change(d=>copies.forEach(row=>upsert(d,row)))
+  closeSheet()
+  notify('Скопировано · '+copies.length,()=>change(d=>{d.rows=d.rows.filter(r=>!copies.some(c=>c.id===r.id))},rev))
+ },null,'Копировать')
+}
+function options(){
+ const f=form('Параметры питания',toggle('water','Учитывать воду',data().water)+
+ field('quick','Быстрые объёмы в мл через пробел',data().quick.join(' '))+
+ '<h3>Группы еды</h3><section class="stack groups"></section>'+button('newGroup','Добавить группу')+
+ '<p class="small muted">Изменения названий применяются к новым записям. Старая история сохранится.</p>',
+ async v=>{
+  const groups=[...f.querySelectorAll('[name=group]')].map(n=>n.value.trim()).filter(Boolean)
+  const quick=v.quick.trim().split(/\s+/).map(n=>number(n,10000,1))
+  check(groups.length&&groups.length<=20&&groups.every(g=>text(g,40))&&new Set(groups).size===groups.length&&quick.length<=6)
+  await change(d=>Object.assign(d,{groups,quick,water:!!v.water}));closeSheet()
+ },null,'Сохранить')
+ const append=g=>f.querySelector('.groups').insertAdjacentHTML('beforeend',field('group','Название',g,'text','maxlength="40"'))
+ data().groups.forEach(append);actions(f,{newGroup:()=>append('')})
+}
+function entry(r,i){
+ const water=r.kind==='water'
+ return `<button class="line between full" data-entry="${i}"><span class="grow">${esc(water?'Вода':r.name)}<small class="muted">${r.time} · ${water?'мл':fmt(r.amount*r.count)+' '+r.unit+' · '+esc(r.source)}</small></span><strong>${water?fmt(r.ml)+' мл':(r.source===sources[2]?'≈ ':'')+fmt(r.kcal)+' ккал'}</strong></button>`
+}
+export function food(host,view){
+ return dayView(host,view,(d,v)=>{
+  const meals=rows('meal',d),drinks=rows('water',d),all=[...meals,...drinks].sort((a,b)=>a.time.localeCompare(b.time))
+  const sum=totals(meals)
+  const groups=[...new Set([...data().groups,...meals.map(x=>x.group)])]
+  host.innerHTML=`<section class="gen"><header class="between"><h1>Питание</h1>${button('settings',icon('settings')+'<span class="sr">Параметры питания</span>','circle')}</header>${dateBar(d)}
+  <article class="panel stack intake"><span class="eyebrow">Записано за день</span>
+  ${meals.length?`<div class="big">${fmt(sum.kcal)} <small>ккал</small></div><div class="gNumbers">${keys.slice(1).map(k=>`<div><span class="gLabel">${nutrients[k]}</span><b>${fmt(sum[k])} г</b></div>`).join('')}</div>`:'<h2>Нет данных</h2>'}
+  ${data().water?button('water','Вода · '+(drinks.length?fmt(drinks.reduce((a,r)=>a+r.ml,0))+' мл':'добавить')+' ＋','btn full'):''}</article>
+  <div class="grid2">${button('meal','Добавить вручную','btn primary')+button('photo',icon('camera',18)+' Анализ фото')}</div>
+  <div class="between">${button('library','Продукты и рецепты','accentLink')+button('stats','Статистика','accentLink')}</div>
+  <div>${groups.map(g=>`<section class="mealGroup"><div class="between"><h3>${esc(g)}</h3>${meals.some(x=>x.group===g)?button('copyGroup','Копировать','accentLink'):''}${button('group','＋','circle')}</div>${all.map((r,i)=>r.group===g?entry(r,i):'').join('')}</section>`).join('')}
+  ${data().water?all.map((r,i)=>r.kind==='water'?entry(r,i):'').join(''):''}</div></section>`
+  const map={settings:options,water:()=>water(d),meal:()=>manual(d),photo:async()=> (await import('./vision.js?v=kgrv-30-test-1')).analyze(d),library:()=>library(d),stats:()=>go(7,{date:d})}
+  actions(host,map)
+  host.querySelectorAll('[data-g=group]').forEach((b,i)=>{b.ariaLabel='Добавить · '+groups[i];b.onclick=()=>manual(d,{group:groups[i]})})
+  host.querySelectorAll('[data-g=copyGroup]').forEach(b=>b.onclick=()=>copyMeal(meals.filter(r=>r.group===b.parentNode.querySelector('h3').textContent)))
+  host.querySelectorAll('[data-entry]').forEach(b=>b.onclick=()=>{const r=all[b.dataset.entry];r.kind==='water'?water(d,r):manual(d,r,r)})
+  if(v?.action&&Object.hasOwn(map,v.action))map[v.action]()
+ })
+}

@@ -1,0 +1,52 @@
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.gen{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.gen :is(button,input,select),.dailyForm button{min-height:44px}
+.gen button:focus-visible,.dailyForm :focus-visible{outline:2px solid var(--ui-action,var(--accent))}
+.gen :is(h1,h2,h3),.miniDaily b{overflow-wrap:anywhere}
+.gen .panel,.miniDaily,#dailyUndo{background:var(--p-card,color-mix(in srgb,currentColor 5%,transparent));border:1px solid var(--p-border,var(--line));border-radius:24px}
+.gen .panel{padding:18px}
+.dailyTiles{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+.miniDaily{display:grid;text-align:left;gap:6px;padding:14px;align-content:center;border-radius:20px;min-height:76px}
+.miniDaily span,.gLabel{color:var(--muted);font-size:.77rem;font-weight:510}
+.miniDaily b{letter-spacing:-.04em;font-size:1.04rem}
+.accentLink,.gen .accent{color:var(--ui-action,var(--accent));font-weight:620;font-size:.88rem}
+.gen .big{font-size:clamp(2rem,10vw,3.8rem);letter-spacing:-.065em;font-weight:710;line-height:1.05;color:var(--p-number,inherit)}
+.gen .line{text-align:left}
+.dayBar input[type=date]{text-align:center;max-width:220px}
+.dailyForm{margin-top:16px}
+.dailyForm fieldset{margin:0;border:1px solid var(--line);border-radius:18px;min-width:0;padding:14px}
+.dailyForm input,.dailyForm select{max-width:100%;min-width:0}
+.gStrip{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.gStrip button{flex:none;padding-inline:16px;font-size:.825rem}
+.gStrip button[aria-pressed=true]{border:1px solid var(--ui-action,var(--accent));font-weight:720}
+.gNumbers{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.gNumbers b{font-size:1.15rem;display:block;margin-top:3px;letter-spacing:-.04em}
+#dailyUndo,.netState{position:fixed;z-index:90;bottom:calc(100px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90vw,390px);background:var(--p-modal,Canvas);color:var(--p-text,CanvasText);box-shadow:0 12px 40px var(--p-shadow,transparent)}
+#dailyUndo{padding:6px 9px 6px 20px}
+.netState{pointer-events:none;bottom:env(safe-area-inset-bottom);font-size:10px;width:auto;padding:2px 6px;border-radius:10px}
+@media(min-width:740px){.gen{max-width:780px;margin:auto}.dailyTiles{grid-template-columns:1fr 1fr}}
+@media(max-width:360px){.dailyForm .grid2{grid-template-columns:1fr}.gen .btn{padding-inline:12px}.miniDaily{padding:12px}}
+.intelligence{font-size:16px;font-weight:410;padding:0 15px;white-space:nowrap;letter-spacing:-.043em;background:transparent;backdrop-filter:var(--map,none);border:1px solid var(--p-glassBorder,var(--line));box-shadow:inset 0 1px 2px var(--line),inset 0 -2px 3px var(--line)}
+.intelligence b{font-weight:770}
+.home header .row{gap:7px}
+.home header{gap:7px}
+#aiSpace .aiName{letter-spacing:-.04em;font-size:1rem}
+@media(max-width:374px){.home .brand{gap:3px;letter-spacing:.04em}.home .brand svg{width:26px}.intelligence{padding-inline:9px;font-size:14px}.homeIdentity #date{font-size:11px}}
+@media(max-width:345px){.intelligence{font-size:13px;padding-inline:7px}.home header,.home header .row{gap:4px}.home .brand{font-size:16px}.home .brand svg{width:22px}#aiSpace .aiName{font-size:13px}}
+
+.dishes:empty{display:none}.dishes>div{flex:0 0 154px;text-align:center}.dishes img{width:154px;height:118px;object-fit:contain;border-radius:16px}.dishes button{font-size:.8rem;margin-inline:6px;color:var(--ui-action,var(--accent))}
+.mealGroup{border-top:1px solid var(--line);padding-block:12px}
+.gen .line small{display:block;margin-top:5px}
+.intake{background-image:radial-gradient(ellipse at 108% -40%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 65%)!important}
+.intake .big small{font-size:1.15rem;letter-spacing:-.03em}
+.dailyForm output{font-size:1.16rem}
+
+.agenda [data-edit]{text-align:left;display:grid;gap:4px}.agenda [aria-pressed=true]{color:var(--p-success,var(--green))}.agenda .line p{white-space:pre-wrap}
+.days:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.days label.between{flex-direction:column;gap:5px}
+.gen summary{min-height:44px;cursor:pointer;padding:12px 0}
+.bars{height:74px;display:flex;gap:3px;align-items:end;margin:12px auto}
+.bars i{background:var(--p-chart,var(--accent));flex:1;max-width:36px;border-radius:6px 6px 1px 1px}
+.trend p{padding:5px 0;font-size:.88rem}
+.gDot{box-shadow:inset 0 -2px var(--ui-action,var(--accent))}
+

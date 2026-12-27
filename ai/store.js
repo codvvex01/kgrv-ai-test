@@ -1,5 +1,5 @@
-import {id} from '../core.js'
-import {modelFor,levels} from './models.js'
+import {id} from '../core.js?v=kgrv-30-test-1'
+import {modelFor,levels} from './models.js?v=kgrv-30-test-1'
 
 let connection
 export const maxAnswer=200_000
@@ -28,6 +28,7 @@ async function open(){
   if(oldVersion<3)db.createObjectStore('files')
   if(oldVersion<2)req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
  }
+ req.onblocked=()=>import("../core.js?v=kgrv-30-test-1").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
  const db=await result(req)
  db.onversionchange=()=>{db.close();connection=null}
  return db
@@ -81,13 +82,13 @@ let queue=Promise.resolve()
 const fileKeys=chat=>IDBKeyRange.bound([chat.id],[chat.id,[]])
 export const attachment=(chat,file)=>read('files',s=>s.get([chat.id,file.id]))
 export const preview=row=>(row?.content?.trim()||row?.files?.map(f=>f.name).join(', ')||'').slice(0,120)
-function change(chat,rows,{add=[],drop=[],source}={}){
+function change(chat,rows,{add=[],drop=[],source,switchFrom}={}){
  const snapshot=structuredClone(chat),batch=rows&&structuredClone(rows)
  const job=queue.then(()=>transaction(['chats','messages','files'],'readwrite',(chats,items,files,t)=>{
   const check=chats.get(chat.id)
   check.onsuccess=()=>{
    if((check.result?.rev||0)!==chat.rev){t.abort();return}
-   if(check.result&&check.result.key!==chat.key){t.abort();return}
+   if(check.result&&check.result.key!==(switchFrom||chat.key)){t.abort();return}
    for(const f of add)files.add(f,[chat.id,f.id])
    for(const f of drop)files.delete([chat.id,f.id])
    if(source){
@@ -120,11 +121,11 @@ export function saveChat(chat,rows,changes){
 export async function removeChats(key,selection){
  await queue
  return transaction(['chats','messages','files'],'readwrite',(chats,items,files,t)=>{
-  for(const {id,rev} of selection){
+  for(const {id,rev,key:owner} of selection){
    const req=chats.get(id)
    req.onsuccess=()=>{
     const c=req.result
-    if(!c||c.key!==key||c.rev!==rev){t.abort();return}
+    if(!c||c.key!==(key||owner)||c.rev!==rev){t.abort();return}
     items.delete(range(c));files.delete(fileKeys(c));chats.delete(id)
    }
   }
@@ -137,7 +138,7 @@ export async function historySelection(key){
   const req=chats.index('assistant').openCursor(key)
   req.onsuccess=()=>{
    const cur=req.result
-   if(cur){const {id,rev}=cur.value;selected.push({id,rev});cur.continue()}
+   if(cur){const {id,rev}=cur.value;selected.push({id,rev,key});cur.continue()}
   }
  })
  return selected
@@ -197,7 +198,7 @@ function clean(key,c,rows){
  check(Array.isArray(rows))
  const messages=rows.map(({role,content,time,model,interrupted})=>{
   check(['user','assistant'].includes(role)&&text(content,role==='user'?draftLimit:maxAnswer)&&date(time))
-  check(model===undefined||model===''||modelFor(key,model))
+  check(model===undefined||model===''||modelFor('claude',model)||modelFor('chatgpt',model))
   return {role,content,time,model:model||'',interrupted:interrupted===true}
  })
  return {title:c.title,draft:c.draft,model:c.model,effort:c.effort,created:c.created,updated:c.updated,
@@ -266,4 +267,51 @@ export async function proposalStatus(chat,index,command,status){
   }
  })
  return value
+}
+
+// Merge two bounded index cursors; only advance each family past consumed rows.
+export async function together(filter,archive,query,ascending,current,after={}){
+ const families=filter?[filter]:['claude','chatgpt']
+ const pages=await Promise.all(families.map(k=>historyPage(k,archive,query,ascending,current,after?.[k])))
+ const items=pages.flatMap(p=>p.rows).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||
+  (ascending?1:-1)*(a.updated-b.updated||indexedDB.cmp(a.id,b.id)))
+ const rows=items.slice(0,40),mark={...after}
+ for(const row of rows)mark[row.key]=row
+ return {rows,next:items.length>40||pages.some(p=>p.next)?mark:null}
+}
+export async function auditThreads(){
+ await transaction(['chats','messages','files','prefs'],'readwrite',(chats,messages,files,prefs,t)=>{
+  const marker=prefs.get('migration:genesis:1')
+  marker.onsuccess=()=>{
+   if(marker.result)return
+   const count=chats.count(),total=messages.count()
+   let n=0,refs=0,seen=0
+   function verify(chat,row){
+    for(const f of row.files||[]){
+     refs++
+     const check=files.getKey([chat.id,f.id])
+     check.onsuccess=()=>{if(!check.result)t.abort()}
+    }
+   }
+   const scan=chats.openCursor()
+   scan.onsuccess=()=>{
+    const c=scan.result
+    if(!c){
+     if(n!==count.result||seen!==total.result)return t.abort()
+     prefs.put({n,refs,seen,at:Date.now()},'migration:genesis:1')
+     return
+    }
+    const chat=c.value
+    n++;verify(chat,chat)
+    let i=0
+    const list=messages.openCursor(range(chat))
+    list.onsuccess=()=>{
+     const r=list.result
+     if(!r){if(i!==chat.count)return t.abort();c.continue();return}
+     if(r.key[1]!==i++)return t.abort()
+     verify(chat,r.value);seen++;r.continue()
+    }
+   }
+  }
+ })
 }

@@ -1,4 +1,5 @@
-import {state,save,today,iso,dateLabel,id,esc,icon,sheet,closeSheet,go,toast} from './core.js'
+import {eventsFor,states} from './schedule.js?v=kgrv-30-test-1'
+import {state,save,today,iso,dateLabel,id,esc,icon,sheet,closeSheet,go,toast} from './core.js?v=kgrv-30-test-1'
 export const weekday=d=>new Date(d+'T12:00').getDay()||7
 export const add=(date,n)=>{let d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return iso(d)}
 export const program=()=>state.programs.find(p=>p.id===state.activeId&&!p.archived)
@@ -30,29 +31,40 @@ export async function begin(item){
  if(state.session)return go(1)
  if(!item)return go(1,'programs')
  if(!item.day.exercises.length)return go(1,'programs')
- const {startWorkout}=await import('./training.js')
+ const {startWorkout}=await import('./training.js?v=kgrv-30-test-1')
  closeSheet();await startWorkout(item.day,item.date,program().id)
 }
-export function calendar(date=today(),month=true){
+export function calendar(date=today(),month=true,filter='Все'){
  const first=month?date.slice(0,8)+'01':date,start=add(first,1-weekday(first))
  const list=plan(date),finished=doneAt(date)
  const moved=state.moves.filter(m=>m.from===date&&program()?.days.some(d=>d.id===m.day))
  const early=list.filter(i=>i.done).flatMap(i=>state.history.filter(h=>h.scheduled===date&&h.date!==date&&h.dayId===i.day.id))
+ const agenda=eventsFor(date).filter(x=>filter==='Все'||filter==='Уход'===(x.row.type==='Уход'))
  const d=sheet(`<h2>Календарь</h2><section class="stack schedule">
  <div class="tabs"><button class="${month?'':'active'}">Неделя</button><button class="${month?'active':''}">Месяц</button></div>
  <div class="between"><button class="circle" aria-label="Назад">${icon('chevronLeft')}</button><h3 style="text-transform:capitalize">${new Date(date+'T12:00').toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}</h3><button class="circle" aria-label="Вперёд">${icon('right')}</button></div>
  <div class="week monthly">${week(start,month?42:7,date,month)}</div>
+ <div class="gStrip">${['Все','Спорт','Распорядок','Уход'].map(f=>`<button class="btn" aria-pressed="${filter===f}" data-kind="${f}">${f}</button>`).join('')}</div>
  <div class="between selectedDate"><h2>${dateLabel(date)}</h2><button id="now" class="muted">Сегодня</button></div>
- ${!list.length&&!finished.length?`<p class="row muted">${icon('moon',18)} День отдыха</p>`:''}
+ ${filter==='Спорт'?'':agenda.map((x,i)=>`<button class="between line" data-event="${i}"><span>${esc(x.title)} · ${x.time||'Без времени'}</span><small>${states[x.status]}</small></button>`).join('')}
+ <section class="stack" ${['Все','Спорт'].includes(filter)?'':'hidden'}>
+ ${!list.length&&!finished.length?`<p class="row muted">${icon('moon',18)} День отдыха от тренировок</p>`:''}
  ${early.map(s=>`<button class="between success" data-hist>${esc(s.name)} · Выполнено ${dateLabel(s.date)} ${icon('check')}</button>`).join('')}
  ${finished.map(s=>`<button class="between success" data-hist>${esc(s.name)} · Выполнено ${icon('check')}</button>`).join('')}
  ${moved.map(m=>`<p class="muted">${esc(program().days.find(d=>d.id===m.day).name)} · перенесено на ${dateLabel(m.to)}</p>`).join('')}
  ${list.map((i,n)=>i.done?'':`<section class="stack line"><h3>${esc(i.day.name)}</h3><span class="muted small">${date<today()&&date>=state.created?'Пропущено':i.move?'Перенесено с '+dateLabel(i.from):'По плану'}</span><div class="grid2"><button data-begin="${n}" class="btn primary">${state.session?'Продолжить':'Начать'}</button><button class="btn" data-move="${n}">Перенести</button></div></section>`).join('')}
- </section>`)
- d.querySelectorAll('.tabs button').forEach((b,i)=>b.onclick=()=>calendar(date,!!i))
- d.querySelectorAll('.between .circle').forEach((b,i)=>b.onclick=()=>{const v=i?1:-1;const t=new Date(first+'T12:00');t.setMonth(t.getMonth()+v);calendar(month?iso(t):add(date,v*7),month)})
- d.querySelector('#now').onclick=()=>calendar(today(),month)
- d.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>calendar(b.dataset.date,month))
+ </section></section>`)
+ for(const b of d.querySelectorAll('[data-kind]'))b.onclick=()=>calendar(date,month,b.dataset.kind)
+ for(const b of d.querySelectorAll('[data-event]'))b.onclick=async()=>{const {instance}=await import('./life.js?v=kgrv-30-test-1');instance(agenda[b.dataset.event])}
+ const tasks=(state.daily?.rows||[]).filter(r=>r.kind==='task')
+ for(const b of d.querySelectorAll('[data-date]')){
+  if(filter!=='Все'&&filter!=='Спорт')b.querySelector('i').hidden=true
+  if(filter!=='Спорт'&&eventsFor(b.dataset.date,tasks).some(x=>filter==='Все'||(filter==='Уход')===(x.row.type==='Уход')))b.classList.add('gDot')
+ }
+ d.querySelectorAll('.tabs button').forEach((b,i)=>b.onclick=()=>calendar(date,!!i,filter))
+ d.querySelectorAll('.between .circle').forEach((b,i)=>b.onclick=()=>{const v=i?1:-1;const t=new Date(first+'T12:00');t.setMonth(t.getMonth()+v);calendar(month?iso(t):add(date,v*7),month,filter)})
+ d.querySelector('#now').onclick=()=>calendar(today(),month,filter)
+ d.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>calendar(b.dataset.date,month,filter))
  d.querySelectorAll('[data-begin]').forEach(b=>b.onclick=()=>begin(list[b.dataset.begin]))
  d.querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>go(1,'history'))
  d.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{

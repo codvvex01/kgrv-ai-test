@@ -1,5 +1,5 @@
-import {signal} from './signals.js'
-import {icon} from './icons.js'
+import {signal} from './signals.js?v=kgrv-30-test-1'
+import {icon} from './icons.js?v=kgrv-30-test-1'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -38,7 +38,7 @@ export function confirmBox(message,okText='Подтвердить'){
  d.returnValue='';d.showModal()
  return new Promise(r=>d.onclose=()=>r(d.returnValue==='ok'))
 }
-export function fresh(){return {schema:1,created:today(),profile:{name:'',avatar:null},settings:{unit:'кг',step:2.5,autoRest:true,autofill:true,warmup:true,sound:true,vibrate:true,quality:'auto',glass:.9,motion:.9,opacity:.6,font:16},programs:[],activeId:'',history:[],session:null,custom:[],moves:[],measurements:[],photos:[],metrics:[],rest:null,watch:{elapsed:0,start:0,laps:[]},plates:{target:100,bar:20,stock:[[25,2],[20,4],[15,2],[10,2],[5,2],[2.5,2],[1.25,2]]}}}
+export function fresh(){return {daily:null,schema:1,created:today(),profile:{name:'',avatar:null},settings:{unit:'кг',step:2.5,autoRest:true,autofill:true,warmup:true,sound:true,vibrate:true,quality:'auto',glass:.9,motion:.9,opacity:.6,font:16},programs:[],activeId:'',history:[],session:null,custom:[],moves:[],measurements:[],photos:[],metrics:[],rest:null,watch:{elapsed:0,start:0,laps:[]},plates:{target:100,bar:20,stock:[[25,2],[20,4],[15,2],[10,2],[5,2],[2.5,2],[1.25,2]]}}}
 export const state=fresh()
 let db,revision=0,queue=Promise.resolve()
 function result(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
@@ -72,6 +72,12 @@ export function commitProgram(expected,patch,receipt){
  committing=pending
  return pending.finally(()=>{committing=null})
 }
+export function commitDaily(expected,daily,{put=[],del=[]}={}){
+ if(committing||revision!==expected)throw Error('Данные изменились. Откройте запись заново.')
+ const job=saveMedia({put,del,plan:{expected,daily}})
+ committing=job
+ return job.finally(()=>{committing=null})
+}
 export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
  // A timer may save while a proposal is being committed. Snapshot it afterwards.
  if(committing)return committing.catch(()=>{}).then(()=>saveMedia({put,del,wipe},important))
@@ -84,6 +90,12 @@ export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
   req.onsuccess=()=>{
    const old=req.result
    if((old?.rev||0)!==revision||plan&&revision!==plan.expected){conflict=true;t.abort();return}
+   if(plan?.daily){
+    data.put({rev:revision+1,value:{...old.value,daily:plan.daily}},'current')
+    for(const [k,b] of filesToWrite)files.put(b,k)
+    for(const k of del)files.delete(k)
+    return
+   }
    if(plan){
     const {programs,activeId,moves}=plan.patch
     data.put(plan.receipt,planKey)
@@ -98,7 +110,7 @@ export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
     // Retain media of current and previous snapshots only. Explicit photo
     // deletion still removes both sizes immediately in this transaction.
     data.put(old.value,'previous')
-    const retained=new Set([value,old.value].flatMap(v=>[v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb]),...(v.settings.audio?.files||[]).map(f=>f.id)]))
+    const retained=new Set([value,old.value].flatMap(v=>[v.profile.avatar,...(v.daily?.rows||[]).flatMap(r=>r.images||[]),...v.photos.flatMap(p=>[p.id,p.thumb]),...(v.settings.audio?.files||[]).map(f=>f.id)]))
     const all=files.getAllKeys()
     all.onsuccess=()=>{for(const key of all.result)if(!retained.has(key))files.delete(key)}
    }
@@ -106,7 +118,7 @@ export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
    for(const k of del)files.delete(k)
    for(const [k,b] of filesToWrite)files.put(b,k)
   }
-  t.oncomplete=()=>{revision++;if(plan)Object.assign(state,plan.patch);resolve()}
+  t.oncomplete=()=>{revision++;if(plan?.daily)state.daily=plan.daily;else if(plan)Object.assign(state,plan.patch);resolve()}
   t.onabort=()=>reject(conflict?Error('Данные изменились в другой вкладке. Перезагрузите страницу.'):t.error||Error('Не удалось сохранить'))
  })}).catch(e=>{
   toast(e.name==='QuotaExceededError'?'Нет места. Изменения не сохранены. Освободите память и повторите.':e.message.startsWith('Данные')?e.message:'Ошибка сохранения. Сделайте резервную копию.')
@@ -121,4 +133,19 @@ export async function replaceAll(next,put=[],wipe=false){
  try{
   await saveMedia({put,wipe},!wipe)
  }catch(e){Object.assign(state,prev);throw e}
+}
+
+export async function journal(){
+ const key='migration:genesis:1'
+ if(await read(key))return
+ const refs=[state.profile.avatar,...state.photos.flatMap(p=>[p.id,p.thumb]),...(state.settings.audio?.files||[]).map(r=>r.id)].filter(Boolean)
+ const t=db.transaction(['data','media'],'readwrite')
+ const saved=new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(Error('Не удалось проверить хранилище. Сохраните копию в профиле.'))})
+ const files=t.objectStore('media')
+ for(const k of refs){
+  const q=files.getKey(k)
+  q.onsuccess=()=>{if(q.result===undefined)t.abort()}
+ }
+ t.objectStore('data').put({rev:revision,refs:refs.length,programs:state.programs.length,history:state.history.length,at:Date.now()},key)
+ await saved
 }

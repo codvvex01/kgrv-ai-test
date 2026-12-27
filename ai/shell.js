@@ -1,6 +1,6 @@
-import {assistantTheme} from '../themes.js'
-import {icon,toast} from '../core.js'
-import {assistants,mark} from './models.js'
+import {assistantTheme} from '../themes.js?v=kgrv-30-test-1'
+import {icon,toast} from '../core.js?v=kgrv-30-test-1'
+import {assistants,mark} from './models.js?v=kgrv-30-test-1'
 
 export const action=(act,glyph,title,cls='')=>`<button type="button" class="${cls}" data-action="${act}" aria-label="${title}" title="${title}">${icon(glyph,20)}</button>`
 
@@ -21,25 +21,25 @@ export function layout(name){
   </div>`
 }
 let module
-const load=()=>module??=import('./chat.js?v=kgrv-22-test-6').catch(e=>{module=null;throw e})
+const load=()=>module??=import('./chat.js?v=kgrv-30-test-1').catch(e=>{module=null;throw e})
 const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
 idle(()=>load().catch(()=>{}))
 
-export async function openAssistant(key){
+export async function openAssistant(key='claude',unified=false,privacy=false){
  if(document.getElementById('aiSpace')||!Object.hasOwn(assistants,key))return
  const d=document.createElement('dialog')
  d.id='aiSpace'
- d.dataset.assistant=key
- d.setAttribute('aria-label',assistants[key])
+ d.dataset.assistant=key;d.unified=unified;d.privacy=privacy
+ d.setAttribute('aria-label','kgrv intelligence')
  d.innerHTML=`<div class="aiShell">
   <header class="aiHeader">
    ${action('back','back','Вернуться в kgrv','circle')}
-   <div class="aiName grow">${mark(key)}<div>${assistants[key]}<small class="testWarning">Тест</small></div></div>
+   <div class="aiName grow">kgrv intelligence</div>
    ${action('history','history','История чатов')}
    ${action('new','plus','Новый чат')}
    ${action('settings','settings','Настройки')}
   </header>
-  <div class="aiBody">${layout(assistants[key])}</div></div>`
+  <div class="aiBody">${layout('kgrv intelligence')}</div></div>`
  for(const b of d.querySelectorAll('.aiHeader button:not([data-action=back]),[data-action=send],[data-action=attach]'))b.disabled=true
  d.querySelector('.aiJump').hidden=true
  d.querySelector('[data-action=stop]').hidden=true

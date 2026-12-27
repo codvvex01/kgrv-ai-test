@@ -1,7 +1,8 @@
-const VERSION='kgrv-22-test-6'
+const VERSION='kgrv-30-test-1'
 const FILES=[
+  "validation.js","life.js","schedule.js","overview.js","daily.js","genesis.css","food.js","nutrition.js","vision.js",
   "themes.js","palette.css","signals.js","studio.js","studio.css","picker.js",
-  "ai/api.js",
+  "ai/api.js","ai/daily.js",
   "ai/attachments.js",
   "ai/files.js",
   "ai/documents.js",
@@ -92,7 +93,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
  const req=event.request
  if(req.method!=='GET'||req.headers.has('Authorization')||req.cache==='no-store'||!req.url.startsWith(ROOT))return
- const path=req.url.slice(ROOT.length).split('?')[0]||'index.html'
+ const path=req.url.slice(ROOT.length).split(/[?#]/)[0]||'index.html'
  if(!FILES.includes(path)&&!parsers.includes(path))return
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE)
