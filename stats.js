@@ -1,6 +1,6 @@
-import {pickers,fillRange} from './controls.js?v=kgrv-30-test-3'
-import {state,today,iso,esc,icon,go} from './core.js?v=kgrv-30-test-3'
-import {add} from './calendar.js?v=kgrv-30-test-3'
+import {pickers,fillRange} from './controls.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {state,today,iso,esc,icon,go} from './core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {add} from './calendar.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
 const decimal=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2})
 export const fmt=n=>decimal.format(n)
 const kg=(e,s)=>Number(s.weight)*(e.unit==='фунт'?.45359237:1)*(e.factor||1)

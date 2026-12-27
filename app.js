@@ -1,13 +1,14 @@
-import {eventsFor} from './schedule.js?v=kgrv-30-test-3'
-import {initSound} from './signals.js?v=kgrv-30-test-3'
-import {applyTheme} from './themes.js?v=kgrv-30-test-3'
-import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-30-test-3'
-import {seed} from './catalog.js?v=kgrv-30-test-3'
-import {initNav} from './nav.js?v=kgrv-30-test-3'
-import {apply} from './appearance.js?v=kgrv-30-test-3'
-import {home} from './home.js?v=kgrv-30-test-3'
-import {renderProgress} from './stats.js?v=kgrv-30-test-3'
-import {tick} from './tools.js?v=kgrv-30-test-3'
+import {watchUpdates} from './update.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {eventsFor} from './schedule.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {initSound} from './signals.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {applyTheme} from './themes.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {seed} from './catalog.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {initNav} from './nav.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {apply} from './appearance.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {home} from './home.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {renderProgress} from './stats.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {tick} from './tools.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
 const testRoot=new URL('/kgrv-ai-test/',location.origin)
 if(new URL('./',import.meta.url).href!==testRoot.href||![testRoot.pathname,testRoot.pathname+'index.html'].includes(location.pathname))throw Error('Неверный путь тестовой версии')
 const pane=document.querySelector('#app'),host=document.querySelector('#content')
@@ -56,7 +57,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js?v=kgrv-30-test-3'),null,()=>import('./diary.js?v=kgrv-30-test-3'),()=>import('./profile.js?v=kgrv-30-test-3')]
+const sections=[null,()=>import('./training.js?v=kgrv-30-test-4-0d0806a002ef1b4e'),null,()=>import('./diary.js?v=kgrv-30-test-4-0d0806a002ef1b4e'),()=>import('./profile.js?v=kgrv-30-test-4-0d0806a002ef1b4e')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))
@@ -110,9 +111,9 @@ async function route(i,view,restore){
   if(i===2)draw=renderProgress
   if(i===3){const diary=await load(i);draw=diary.renderDiary;if(token===seq)cleanup=diary.cleanupDiary}
   if(i===4)draw=(await load(i)).profile
-  if(i===5)draw=(await import('./food.js?v=kgrv-30-test-3')).food
-  if(i===6)draw=(await import('./life.js?v=kgrv-30-test-3')).life
-  if(i===7)draw=(await import('./overview.js?v=kgrv-30-test-3')).overview
+  if(i===5)draw=(await import('./food.js?v=kgrv-30-test-4-0d0806a002ef1b4e')).food
+  if(i===6)draw=(await import('./life.js?v=kgrv-30-test-4-0d0806a002ef1b4e')).life
+  if(i===7)draw=(await import('./overview.js?v=kgrv-30-test-4-0d0806a002ef1b4e')).overview
   if(token!==seq)return
   applyTheme(undefined,['home','training','progress','diary','profile','home','diary','progress'][i])
   pane.scrollTop=0;host.replaceChildren(root)
@@ -175,5 +176,5 @@ try{
  window.addEventListener('focus',checkDate)
  const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
  idle(()=>{for(const i of [1,3,4])load(i).catch(()=>{});prepareArt()})
- if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('sw.js',testRoot),{scope:testRoot.href,updateViaCache:'none'}).catch(()=>toast('Не удалось включить офлайн-режим'))
+ watchUpdates(state)
 }catch(e){host.innerHTML='<h1>kgrv</h1><p class="empty">Не удалось открыть локальное хранилище. Проверьте доступ к данным сайта и свободное место.<br>'+esc(e.message)+'</p><button class="btn full">Повторить</button>';host.querySelector('button').onclick=()=>location.reload()}

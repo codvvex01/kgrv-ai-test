@@ -1,9 +1,9 @@
-import {id,state,esc,today,confirmBox,programRevision} from '../core.js?v=kgrv-30-test-3'
-import {add} from '../calendar.js?v=kgrv-30-test-3'
-import {rows,data,fmt,stamped,upsert,change,text,isTime,isDate,requireValue as check,guard} from '../daily.js?v=kgrv-30-test-3'
-import {eventsFor,defaultTask,validLife} from '../schedule.js?v=kgrv-30-test-3'
-import {totals,keys,portion,validFood,sources} from '../nutrition.js?v=kgrv-30-test-3'
-import {preferences,proposalStatus} from './store.js?v=kgrv-30-test-3'
+import {id,state,esc,today,confirmBox,programRevision} from '../core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {add} from '../calendar.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {rows,data,fmt,stamped,upsert,change,text,isTime,isDate,requireValue as check,guard} from '../daily.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {eventsFor,defaultTask,validLife} from '../schedule.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {totals,keys,portion,validFood,sources} from '../nutrition.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {preferences,proposalStatus} from './store.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
 
 export const grants={
  foodRead:'Питание и вода',sleepRead:'Сон и самочувствие',taskRead:'Привычки и распорядок',careRead:'Уход',photoRead:'Фотодневник · только даты и категории',

@@ -1,12 +1,12 @@
-import {eventsFor,exception} from './schedule.js?v=kgrv-30-test-3'
-import {installMap} from './optics.js?v=kgrv-30-test-3'
-import {data,button,actions,put} from './daily.js?v=kgrv-30-test-3'
-import {state,today,dateLabel,esc,icon,go} from './core.js?v=kgrv-30-test-3'
-import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './calendar.js?v=kgrv-30-test-3'
-import {exerciseCount,setCount} from './editor.js?v=kgrv-30-test-3'
-import {volume,latestRecord,fmt} from './stats.js?v=kgrv-30-test-3'
-import {timer,stopwatch,plates} from './tools.js?v=kgrv-30-test-3'
-import {openAssistant} from './ai/shell.js?v=kgrv-30-test-3'
+import {eventsFor,exception} from './schedule.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {installMap} from './optics.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {data,button,actions,put} from './daily.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {state,today,dateLabel,esc,icon,go} from './core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './calendar.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {exerciseCount,setCount} from './editor.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {volume,latestRecord,fmt} from './stats.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {timer,stopwatch,plates} from './tools.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {openAssistant} from './ai/shell.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
 // Completed sessions are replaced, never edited in place by the history editor.
 const records=new WeakMap()
 function currentRecord(rows){

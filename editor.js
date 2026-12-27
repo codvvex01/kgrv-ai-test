@@ -1,5 +1,5 @@
-import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-30-test-3'
-import { exercise, catalog, modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-30-test-3'
+import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import { exercise, catalog, modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
 
 export const weekdays = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье']
 export const clone = obj=>JSON.parse(JSON.stringify(obj))
