@@ -1,15 +1,15 @@
-import {extend,receiveDay,mountDaily} from './daily.js?v=kgrv-30-test-2'
-import {assistantTheme} from '../themes.js?v=kgrv-30-test-2'
-import {signal} from '../signals.js?v=kgrv-30-test-2'
-import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-30-test-2'
-import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-30-test-2'
-import * as db from './store.js?v=kgrv-30-test-2'
-import * as api from './api.js?v=kgrv-30-test-2'
-import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-30-test-2'
-import {action,layout} from './shell.js?v=kgrv-30-test-2'
-import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-30-test-2'
-import {copy} from './clipboard.js?v=kgrv-30-test-2'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-30-test-2'
+import {extend,receiveDay,mountDaily} from './daily.js?v=kgrv-30-test-3'
+import {assistantTheme} from '../themes.js?v=kgrv-30-test-3'
+import {signal} from '../signals.js?v=kgrv-30-test-3'
+import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-30-test-3'
+import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-30-test-3'
+import * as db from './store.js?v=kgrv-30-test-3'
+import * as api from './api.js?v=kgrv-30-test-3'
+import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-30-test-3'
+import {action,layout} from './shell.js?v=kgrv-30-test-3'
+import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-30-test-3'
+import {copy} from './clipboard.js?v=kgrv-30-test-3'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-30-test-3'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -475,7 +475,7 @@ class Workspace{
   if(!user&&!row.interrupted){
    if(row.proposal?.daily){mountDaily(text,row.proposal,this.chat,index).catch(()=>text.textContent='Предложение недоступно.')}else if(row.proposal){
     const chat=this.chat
-    import('./proposal.js?v=kgrv-30-test-2').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
+    import('./proposal.js?v=kgrv-30-test-3').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
      if(text.isConnected&&this.follow)this.bottom()
     }).catch(()=>{text.textContent='Предложение недоступно. Запросите новое.'})
    }else this.formatLater(text,row.content)
@@ -488,7 +488,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js?v=kgrv-30-test-2').then(({render})=>{
+  import('./render.js?v=kgrv-30-test-3').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0

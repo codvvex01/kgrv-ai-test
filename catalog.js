@@ -35,7 +35,7 @@ const template = [
   ]]
 ]
 
-import { id } from './core.js?v=kgrv-30-test-2'
+import { id } from './core.js?v=kgrv-30-test-3'
 
 export const modes = { weight:'Вес', body:'Свой вес', extra:'Свой вес + груз', time:'Время', distance:'Дистанция' }
 export const target = e => ({time:'сек',distance:'м'}[e.mode] || 'повт.')

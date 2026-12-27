@@ -1,4 +1,4 @@
-import {installMap} from './optics.js?v=kgrv-30-test-2';
+import {installMap} from './optics.js?v=kgrv-30-test-3';
 
 const tabs = [
   ['Главная', 'M13.55 2 3.8 13.25h6.92L9.8 22l10.4-12H13z'],
@@ -78,6 +78,10 @@ export function initNav(element,onChange) {
     const sx=1+wide+amount*elastic.x;
     const sy=1+amount*((drag?.held ? .06:drag ? .035:0)-elastic.x*.48);
     lens.style.transform=`translate3d(${100*x}%,0,0) scale(${sx},${sy})`;
+    if(resizePending){
+      resizePending=false;
+      optics?.resize(quality,lensWidth,lensHeight);
+    }
     optics?.render(x,!!drag,dt);
   }
   function select(index) {
@@ -178,10 +182,12 @@ export function initNav(element,onChange) {
     else schedule();
   });
   const root=document.documentElement;
-  let lensWidth=0,lensHeight=0;
+  let lensWidth=0,lensHeight=0,resizePending=false;
   new ResizeObserver(([entry])=>{
     lensWidth=entry.contentRect.width;lensHeight=entry.contentRect.height;
-    optics?.resize(quality,lensWidth,lensHeight);schedule();
+    // WebKit can deliver a second rail size during this same observer pass.
+    // Write the canvas backing size only in the existing animation frame.
+    resizePending=true;schedule();
   }).observe(lens);
   async function settings(){
     amount=motionQuery.matches ? 0 : Number(getComputedStyle(root).getPropertyValue('--motion').trim() || 1);
@@ -201,7 +207,7 @@ export function initNav(element,onChange) {
     if(!optics && !loading && quality!=='low') {
       loading=true;
       try {
-        const {glass}=await import('./glass.js?v=kgrv-30-test-2');
+        const {glass}=await import('./glass.js?v=kgrv-30-test-3');
         optics=glass(lens,schedule);
       } catch {
         // The CSS rim and refraction maps do not depend on WebGL.

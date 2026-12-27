@@ -1,9 +1,9 @@
-import {grants} from './daily.js?v=kgrv-30-test-2'
-import {state,today,id,programRevision} from '../core.js?v=kgrv-30-test-2'
-import {program,add} from '../calendar.js?v=kgrv-30-test-2'
-import {volume} from '../stats.js?v=kgrv-30-test-2'
-import {bytes,ApiError} from './api.js?v=kgrv-30-test-2'
-import {memoryFields} from './store.js?v=kgrv-30-test-2'
+import {grants} from './daily.js?v=kgrv-30-test-3'
+import {state,today,id,programRevision} from '../core.js?v=kgrv-30-test-3'
+import {program,add} from '../calendar.js?v=kgrv-30-test-3'
+import {volume} from '../stats.js?v=kgrv-30-test-3'
+import {bytes,ApiError} from './api.js?v=kgrv-30-test-3'
+import {memoryFields} from './store.js?v=kgrv-30-test-3'
 
 export const permissions={
  training:'Тренировочные программы и расписание',
@@ -248,7 +248,7 @@ export async function receiveProposal(scope,answer,key){
   return null
  }
  try{
-  const {planChange,check}=await import('./commands.js?v=kgrv-30-test-2')
+  const {planChange,check}=await import('./commands.js?v=kgrv-30-test-3')
   check(scope.rev===programRevision(),'Данные изменились во время ответа. Повторите запрос.')
   let command
   if(match){

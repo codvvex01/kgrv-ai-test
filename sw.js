@@ -1,4 +1,4 @@
-const VERSION='kgrv-30-test-2'
+const VERSION='kgrv-30-test-3'
 const FILES=[
   "backup-codec.js","validation.js","life.js","schedule.js","overview.js","daily.js","genesis.css","food.js","nutrition.js","vision.js",
   "themes.js","palette.css","signals.js","studio.js","studio.css","picker.js",

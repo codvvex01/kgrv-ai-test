@@ -1,5 +1,5 @@
-import {signal} from './signals.js?v=kgrv-30-test-2'
-import {icon} from './icons.js?v=kgrv-30-test-2'
+import {signal} from './signals.js?v=kgrv-30-test-3'
+import {icon} from './icons.js?v=kgrv-30-test-3'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
