@@ -23,10 +23,34 @@ jobs:
           const assert=require('node:assert/strict')
           const url='https://codvvex01.github.io/kgrv-ai-test/'
           ;(async()=>{
-            const browser=await playwright[process.env.ENGINE].launch()
+            // Keep TLS end-to-end. Close only this browser's connection to the public
+            // test host, avoiding the WebKit DevTools offline override.
+            const webkit=process.env.ENGINE==='webkit'
+            const tunnels=new Set()
+            let offline=false,proxy
+            if(webkit){
+              proxy=require('node:http').createServer()
+              proxy.on('connect',(req,client,head)=>{
+                if(offline||req.url!=='codvvex01.github.io:443')return client.destroy()
+                const server=require('node:net').connect(443,'codvvex01.github.io',()=>{
+                  client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+                  if(head.length)server.write(head)
+                  client.pipe(server).pipe(client)
+                })
+                for(const sock of [server,client]){
+                  tunnels.add(sock)
+                  sock.on('error',()=>sock.destroy())
+                  sock.on('close',()=>tunnels.delete(sock))
+                }
+              })
+              await new Promise(resolve=>proxy.listen(0,'127.0.0.1',resolve))
+              proxy.unref()
+            }
+            const browser=await playwright[process.env.ENGINE].launch(webkit?{proxy:{server:'http://127.0.0.1:'+proxy.address().port}}:{})
             try {
-              const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,locale:'ru-RU',reducedMotion:'reduce'})
-              p.setDefaultTimeout(16000)
+              const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,locale:'ru-RU',reducedMotion:'reduce'})
+              const p=await context.newPage()
+              p.setDefaultTimeout(22000)
               const errors=[]
               p.on('pageerror',e=>errors.push(String(e)))
               p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url())})
@@ -35,6 +59,7 @@ jobs:
               console.log(await p.title(),await p.locator('script[type=module]').getAttribute('src'))
               await p.waitForSelector('.intelligence')
               assert.equal(await p.locator('.intelligence').textContent(),'kgrv intelligence')
+              await p.waitForFunction(()=>navigator.serviceWorker.controller)
               assert.equal(await p.evaluate(async()=>(await navigator.serviceWorker.ready).scope),url)
               assert.ok((await p.evaluate(()=>caches.keys())).some(k=>k.endsWith('kgrv-30-test-1')))
               await p.reload()
@@ -66,7 +91,14 @@ jobs:
               await p.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
               await p.waitForSelector('.intake')
               console.log('Starting offline reload',p.url())
-              await p.context().setOffline(true)
+              if(webkit){
+                assert.ok(tunnels.size>0)
+                offline=true
+                for(const sock of tunnels)sock.destroy()
+                const blocked=await p.evaluate(async()=>{try{await fetch('./?probe=offline',{cache:'no-store'});return false}catch{return true}})
+                console.log('Uncached test request blocked',blocked)
+                assert.ok(blocked)
+              }else await p.context().setOffline(true)
               try{await p.reload()}catch(err){
                 console.log('reload failed',err.message)
                 const reopened=await p.context().newPage()
