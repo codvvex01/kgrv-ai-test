@@ -1,456 +1,73 @@
-name: Check published AI test app
+name: Genesis public test PWA
 on:
   push:
-    branches: [checks/colors-22]
+    branches: [checks/genesis]
 permissions: {}
 jobs:
-  browser:
-    if: "!contains(github.event.head_commit.message, '[android]')"
+  public:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Open the public site in a new Chrome profile
-        run: |
-          npm install --no-fund --no-audit --ignore-scripts playwright-core@1.58.2
-          node <<'JS'
-          const {chromium}=require('playwright-core')
-          const assert=require('node:assert/strict')
-          const url='https://codvvex01.github.io/kgrv-ai-test/'
-          ;(async()=>{
-            const browser=await chromium.launch({channel:'chrome'})
-            try{
-              const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
-              page.setDefaultTimeout(12000)
-              const errors=[]
-              page.on('pageerror',e=>errors.push(e.message))
-              page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-              page.on('response',r=>{
-                if(!r.ok()||/\/(index.html|home.js|app.js|home.css|sw.js|ai\/.*)?(\?.*)?$/.test(r.url()))
-                  console.log(r.status(),r.url(),r.headers()['last-modified'],r.headers()['age'],r.fromServiceWorker()?'SW':'network')
-              })
-              for(const path of ['','home.js','sw.js']){
-                const r=await page.request.get(url+path)
-                const src=await r.text()
-                console.log(path||'index',r.status(),r.headers()['last-modified'],r.headers()['age'],src.match(/<script [^>]+>|data-ai="\w+"|const VERSION=.*/g))
-              }
-              for(const mode of ['fresh','reload','offline']){
-                if(mode==='offline')await page.context().setOffline(true)
-                if(mode==='fresh')await page.goto(url)
-                else await page.reload()
-                await page.locator('#cal').waitFor()
-                await page.evaluate(()=>document.fonts.ready)
-                await page.waitForTimeout(400)
-                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-6')
-                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kgrv-ai-test/home.js?v=kgrv-22-test-6'))))
-                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kgrv-ai-test/ai/chat.css?v=kgrv-22-test-6'))))
-                const labels=await page.locator('.home header .row button').evaluateAll(bs=>bs.map(b=>b.ariaLabel))
-                console.log(mode,labels,errors)
-                await page.screenshot({path:mode+'.png'})
-                assert.deepEqual(labels,['Календарь','Claude','ChatGPT'])
-                for(const name of ['Claude','ChatGPT']){
-                  const b=page.getByRole('button',{name,exact:true})
-                  assert(await b.locator('img').evaluate(i=>i.complete&&i.naturalWidth>0))
-                  await b.click()
-                  await page.locator('#aiSpace[open] [name=promo]').waitFor()
-                  await page.locator('[data-action=local]').click()
-                  await page.locator('[data-action=attach]').click()
-                  const menu=page.locator('.aiFileMenu')
-                  assert.equal(await menu.locator('button').count(),3)
-                  await page.waitForTimeout(300)
-                  await page.screenshot({path:name+'-'+mode+'.png'})
-                  if(mode==='fresh'){
-                    const [picker]=await Promise.all([page.waitForEvent('filechooser'),menu.locator('button').last().click()])
-                    await picker.setFiles({name:'preview.txt',mimeType:'text/plain',buffer:Buffer.from('Текст '+name)})
-                  }else await page.locator('[data-action=attach]').click()
-                  await page.locator('.aiInspect').click()
-                  await page.getByText('Текст '+name,{exact:true}).waitFor()
-                  await page.locator('.aiPreview button').click()
-                  await page.locator('[data-action=history]').click()
-                  await page.locator('[data-do=more]').click()
-                  await page.locator('[data-do=select]').click()
-                  await page.locator('[data-do=remove]:visible').waitFor()
-                  await page.locator('.sheetClose').click()
-                  assert.deepEqual(await page.evaluate(async()=> (await indexedDB.databases()).map(x=>x.name).sort()),['kgrv-ai-test.chats','kgrv-ai-test.training'])
-                  console.log(mode,name,'file preview, database and history OK')
-                  await page.locator('#aiSpace [data-action=back]').click()
-                  console.log(mode,name,'opened and closed')
-                }
-                assert.equal(await page.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.scope)),url)
-                const keys=await page.evaluate(()=>caches.keys())
-                console.log(mode,'cache',keys)
-                assert(keys.includes('kgrv-ai-test:'+url+':kgrv-22-test-6'))
-                if(mode==='reload'){
-                  await page.locator('[data-tab="4"]').click()
-                  await page.locator('.preferences').waitFor()
-                  await page.locator('#colors').click()
-                  await page.locator('[data-index="9"]').click()
-                  assert(await page.evaluate(()=>document.documentElement.hasAttribute('data-light')))
-                  await page.locator('[data-mode="2"]').click()
-                  await page.locator('[data-token=bg]').click()
-                  await page.locator('.paletteTools input').fill('#22223b')
-                  assert.equal(await page.evaluate(()=>document.documentElement.style.getPropertyValue('--p-bg')),'#22223b')
-                  await page.locator('[data-done]').click()
-                  await page.screenshot({path:'themes.png'})
-                  await page.locator('[data-reset]').click()
-                  assert(await page.evaluate(()=>!document.documentElement.hasAttribute('data-paint')))
-                  await page.locator('#studio header button').first().click()
-                  await page.locator('#sounds').click()
-                  await page.locator('summary:has-text("Коллекция")').click()
-                  assert.equal(await page.locator('[data-tone]').count(),13)
-                  await page.locator('[data-tone=Crystal]').click()
-                  await page.waitForTimeout(300)
-                  assert.equal(await page.locator('#studio .advice:visible').count(),0)
-                  await page.screenshot({path:'sounds.png'})
-                  await page.locator('#studio header button').first().click()
-                  console.log('2.2 colour changes, Original, sound library and Web Audio preview OK')
-                  await page.locator('[data-tab="0"]').click()
-                  await page.locator('#cal').waitFor()
-                  assert.equal(await page.locator('[data-ai]').count(),2)
-                }
-              }
-              await page.context().setOffline(false)
-              await page.setViewportSize({width:1366,height:850})
-              await page.reload()
-              await page.locator('.home [data-ai="chatgpt"]').waitFor()
-              assert.equal(await page.locator('[data-ai]:visible').count(),2)
-              await page.waitForTimeout(500)
-              await page.screenshot({path:'desktop.png'})
-              // Real deployed client and IndexedDB with an isolated, simulated SSE server.
-              const demo=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
-              const ids=['claude-fable-5','gpt-6.3-astra']
-              const seen=[]
-              const headers={'Access-Control-Allow-Origin':new URL(url).origin,'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type'}
-              await demo.route('https://kgrv-ai.kagirovvv768.workers.dev/**',async route=>{
-                const req=route.request()
-                if(req.method()==='OPTIONS')return route.fulfill({status:204,headers})
-                const path=new URL(req.url()).pathname
-                if(path==='/v1/status')return route.fulfill({headers,json:{active:true,expires_at:null,requests_today:0,limits:{}}})
-                if(path==='/v1/models')return route.fulfill({headers,json:{object:'list',data:ids.map(id=>({id,efforts:[]}))}})
-                if(path!=='/v1/chat/completions')return route.abort()
-                const msg=req.postDataJSON()
-                seen.push([msg.model,msg.messages[0].content.includes('Сила и объём')])
-                const ticks=String.fromCharCode(96).repeat(3)
-                const content=ticks+'kgrv\n{"target":"active","ops":[{"op":"set","sets":3}]}\n'+ticks
-                return route.fulfill({headers,contentType:'text/event-stream',body:'data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\ndata: [DONE]\n\n'})
-              })
-              const test=await demo.newPage()
-              test.setDefaultTimeout(12000)
-              test.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
-              const click=selector=>test.locator(selector).click()
-              const snapshot=()=>test.evaluate(async()=>JSON.stringify((await import('./core.js')).state))
-              await test.goto(url)
-              await test.locator('#cal').waitFor()
-              const old=await snapshot()
-              await test.evaluate(async()=> (await import('./ai/store.js?v=kgrv-22-test-6')).setToken('mock-only'))
-              for(const [i,key] of ['claude','chatgpt'].entries()){
-                await click('[data-ai='+key+']')
-                await test.locator('.aiComposer textarea').waitFor()
-                await click('.aiHeader [data-action=settings]')
-                for(const name of ['training','changes'])await click('[name='+name+']')
-                await click('[data-do=save]')
-                await click('#confirm [value=ok]')
-                await click('[data-action=model]')
-                await click('[data-id="'+ids[i]+'"]')
-                await test.locator('dialog#sheet[open]').waitFor({state:'detached'})
-                await test.fill('.aiComposer textarea','Измени мою активную тренировочную программу: сделай по три подхода во всех упражнениях')
-                await click('[data-action=send]')
-                await test.locator('[data-apply]').waitFor()
-                assert.equal(await snapshot(),old)
-                await test.screenshot({path:key+'-proposal.png'})
-                await click('[data-preview]')
-                assert.match(await test.locator('.aiPlanDetails').innerText(),/Было/)
-                await click('[data-apply]')
-                await click('#confirm [value=ok]')
-                await test.locator('[data-undo]').waitFor()
-                await click('[data-action=back]')
-                await click('[data-tab="1"]')
-                await test.locator('.tr-totals strong').last().waitFor()
-                assert.equal(await test.locator('.tr-totals strong').last().innerText(),'78')
-                await test.reload()
-                await test.locator('#cal').waitFor()
-                const next=JSON.parse(await snapshot())
-                assert.equal(next.programs.length,1)
-                assert.equal(next.programs[0].id,JSON.parse(old).programs[0].id)
-                assert(next.programs[0].days.every(d=>d.exercises.every(e=>e.sets.length===3)))
-                await click('[data-ai='+key+']')
-                await click('[data-undo]')
-                await click('#confirm [value=ok]')
-                await test.getByText('Предыдущее состояние восстановлено.',{exact:true}).waitFor()
-                assert.equal(await snapshot(),old)
-                await click('[data-action=back]')
-                console.log(key,'mock SSE, preview, confirm, training tab, reload and undo OK')
-              }
-              assert.deepEqual(seen,ids.map(id=>[id,true]))
-              await demo.close()
-              assert.deepEqual(errors,[])
-            }finally{await browser.close()}
-          })().catch(e=>{console.error(e);process.exitCode=1})
-          JS
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pages-ui
-          path: '*.png'
-          retention-days: 2
-
-  engines:
-    if: "!contains(github.event.head_commit.message, '[android]')"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 7
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
+    env:
+      ENGINE: ${{ matrix.engine }}
     steps:
-      - name: Test live theme changes and range controls
-        env:
-          ENGINE: ${{ matrix.engine }}
+      - name: Check published application in clean browser
         run: |
-          npm install --no-fund --no-audit --ignore-scripts playwright@1.58.2 pngjs@7.0.0
+          npm install --no-fund --no-audit --ignore-scripts playwright@1.58.2
           npx playwright install --with-deps "$ENGINE" > install.log || { tail install.log; exit 1; }
           node <<'JS'
           const playwright=require('playwright')
           const assert=require('node:assert/strict')
+          const url='https://codvvex01.github.io/kgrv-ai-test/'
           ;(async()=>{
-            const engine=process.env.ENGINE
-            const browser=await playwright[engine].launch()
-            const p=await browser.newPage({viewport:{width:375,height:698},reducedMotion:'reduce'})
-            const errors=[]
-            p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
-            p.setDefaultTimeout(15000)
-            try{
-              const click=sel=>p.locator(sel).click()
-              await p.goto('https://codvvex01.github.io/kgrv-ai-test/')
-              await p.locator('#cal').waitFor()
-              assert.equal(await p.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-22-test-6')
-              await click('[data-tab="4"]')
-              await click('#colors')
-              await click('[data-index="9"]')
-              await click('[data-token=accent]')
-              await p.fill('.paletteTools input','#000000')
-              await p.screenshot({path:engine+'-picker.png'})
-              await click('[data-done]')
-              await p.screenshot({path:engine+'-editor.png'})
-              const bg=await p.locator('#studio').evaluate(n=>getComputedStyle(n).backgroundColor)
-              console.log(engine,'editor',bg)
-              assert.equal(bg,'rgb(243, 245, 248)')
-              await click('#studio header button:first-child')
-              const range=p.locator('[data-pref=opacity]')
-              await range.scrollIntoViewIfNeeded()
-              await range.focus()
-              await p.keyboard.press('Home')
-              await p.keyboard.press('ArrowRight')
-              assert.equal(Number(await range.inputValue()),.05)
-              await p.keyboard.press('End')
-              assert.equal(Number(await range.inputValue()),1)
-              const box=await range.boundingBox()
-              await p.mouse.click(box.x+box.width*.41,box.y+box.height/2)
-              assert(Math.abs(Number(await range.inputValue())-.41)<.1)
-              await p.screenshot({path:engine+'-profile.png'})
-              await click('#sounds')
-              await p.locator('[data-volume=master]').focus()
-              await p.keyboard.press('ArrowLeft')
-              assert.equal(await p.inputValue('[data-volume=master]'),'99')
-              await p.screenshot({path:engine+'-sound.png'})
-              await click('#studio header button:first-child')
-              await click('[data-tab="0"]')
-              await p.locator('#cal').waitFor()
-              await p.screenshot({path:engine+'-home.png'})
-              const lens=await p.locator('.nav-lens').evaluate(n=>getComputedStyle(n).backgroundColor)
-              console.log(engine,'lens',lens)
-              assert.equal(lens,'rgba(0, 0, 0, 0)')
-              const shell=p.locator('.nav-shell')
-              const clip=()=>shell.evaluate(n=>getComputedStyle(n).clipPath)
-              const start=await clip()
-              assert.equal(start,'none')
-              const blur=await shell.evaluate(n=>getComputedStyle(n,'::before').backdropFilter || getComputedStyle(n,'::before').webkitBackdropFilter)
-              console.log(engine,'panel',blur)
-              assert(blur.includes('blur('))
-              const rail=p.locator('.nav-rail')
-              const rect=await rail.boundingBox()
-              const point=(t)=>[rect.x+rect.width*(.1+.2*t),rect.y+rect.height/2]
-              const filter=await p.locator('.nav-lens').evaluate(n=>getComputedStyle(n).backdropFilter)
-              console.log(engine,'backdrop',filter)
-              if(engine==='chromium')assert(filter.includes('forge-nav-lens'))
-              await p.mouse.move(...point(0))
-              await p.mouse.down()
-              await p.waitForTimeout(220)
-              await p.mouse.move(...point(.56),{steps:40})
-              await p.waitForTimeout(120)
-              assert.equal(await clip(),start)
-              assert.deepEqual(await rail.boundingBox(),rect)
-              const lensBox=await p.locator('.nav-lens').boundingBox()
-              assert(Math.abs(lensBox.x+lensBox.width/2-point(.56)[0])<1.5)
-              await p.screenshot({path:engine+'-drag.png'})
-              await p.evaluate(()=>{
-                const grid=document.createElement('div')
-                grid.id='lens-test'
-                grid.style='position:fixed;inset:auto 0 0;height:145px;z-index:15;background:repeating-linear-gradient(90deg,transparent 0 7px,#082b4f 7px 9px),repeating-linear-gradient(0deg,#e1f4ff 0 7px,#137cc2 7px 9px)'
-                document.body.append(grid)
-              })
-              const probe=await p.screenshot({path:engine+'-page.png',clip:{x:0,y:585,width:375,height:113}})
-              // The upper strip has no labels. Sharp vertical grid lines there
-              // indicate the platform advertised blur but never rendered it.
-              const image=require('pngjs').PNG.sync.read(probe)
-              const samples=[]
-              for(let y=45;y<50;y++)for(let x=138;x<291;x++)samples.push(image.data[(image.width*y+x)*4])
-              const span=Math.max(...samples)-Math.min(...samples)
-              console.log(engine,'background test grid range',span)
-              assert(span<10)
-              await p.evaluate(()=>{const t=document.createElement('div')
-                t.id='optical-target'
-                t.style='position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,#badffb 8px 9px),repeating-linear-gradient(0deg,#081d37 0 8px,#4091eb 8px 9px)'
-                document.querySelector('.nav-shell').append(t)
-              })
-              await p.screenshot({path:engine+'-grid.png',clip:{x:0,y:585,width:375,height:113}})
-              await p.mouse.move(...point(1.42),{steps:7})
-              await p.waitForTimeout(100)
-              await p.screenshot({path:engine+'-fast.png',clip:{x:0,y:585,width:375,height:113}})
-              await p.evaluate(()=>{document.querySelector('#lens-test').remove();document.querySelector('#optical-target').remove()})
-              await p.mouse.up()
-              await p.locator('[data-tab="1"][aria-current]').waitFor()
-              await click('[data-tab="0"]')
-              await p.locator('#cal').waitFor()
-              console.log(engine,'clear lens, continuous diffuser, slow and fast drag and selection OK')
+            const browser=await playwright[process.env.ENGINE].launch()
+            try {
+              const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,locale:'ru-RU',reducedMotion:'reduce'})
+              p.setDefaultTimeout(16000)
+              const errors=[]
+              p.on('pageerror',e=>errors.push(String(e)))
+              p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url())})
+              await p.route('https://*.workers.dev/**',r=>{errors.push('Unexpected Worker request');return r.abort()})
+              await p.goto(url)
+              console.log(await p.title(),await p.locator('script[type=module]').getAttribute('src'))
+              await p.waitForSelector('.intelligence')
+              assert.equal(await p.locator('.intelligence').textContent(),'kgrv intelligence')
+              assert.equal(await p.evaluate(async()=>(await navigator.serviceWorker.ready).scope),url)
+              assert.ok((await p.evaluate(()=>caches.keys())).some(k=>k.endsWith('kgrv-30-test-1')))
+              const tab=i=>p.click('[data-tab="'+i+'"]')
+              for(const width of [320,390,768]){
+                await p.setViewportSize({width,height:780})
+                for(const [i,s] of ['#cal','.tr-days','.intake','.agenda','#content h1'].entries()){
+                  await tab(i)
+                  await p.waitForSelector(s)
+                  if(i===4)await p.getByRole('heading',{name:'Профиль',exact:true}).first().waitFor()
+                  const dims=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,document.querySelector('#app').scrollWidth,location.hash])
+                  console.log(...dims)
+                  assert.ok(dims[1]<=width+1)
+                }
+              }
+              await tab(0)
+              await p.click('.intelligence')
+              await p.click('[data-action=local]')
+              await p.fill('.aiComposer textarea','Проверка')
+              await p.click('[data-action=back]')
+              await tab(2)
+              await p.click('[data-g=water]')
+              await p.fill('#sheet [name=ml]','225')
+              await p.click('.dailyForm [type=submit]')
+              await p.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
+              await p.context().setOffline(true)
               await p.reload()
-              await p.locator('#cal').waitFor()
-              assert.equal(await p.evaluate(()=>document.documentElement.style.getPropertyValue('--p-accent')),'#000000')
+              await p.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
+              await tab(0)
+              await p.click('.intelligence')
+              await p.click('[data-action=local]')
+              await p.waitForFunction(()=>document.querySelector('.aiComposer textarea')?.value==='Проверка')
               assert.deepEqual(errors,[])
-              console.log(engine,'live editor, sliders, navigation and persistence OK')
+              console.log('OK published PWA, navigation, offline journal and chat draft')
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1})
           JS
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: colors-${{ matrix.engine }}
-          path: '*.png'
-          retention-days: 2
-
-  android:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 14
-    steps:
-      - name: Run published dock in Chrome for Android API 34
-        shell: bash
-        run: |
-          set -eu
-          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/35.0.0:$PATH"
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          img='system-images;android-34;google_apis;x86_64'
-          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'emulator' "$img" >sdk.log || { tail sdk.log; exit 1; }
-          export ANDROID_USER_HOME="$HOME/.android"
-          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -f -n clean -k "$img" --device pixel_5 -p "$ANDROID_AVD_HOME/clean.avd"
-          test -s "$ANDROID_AVD_HOME/clean.avd/config.ini"
-          if ! test -s "$ANDROID_AVD_HOME/clean.ini"; then
-            printf 'avd.ini.encoding=UTF-8\npath=%s/clean.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/clean.ini"
-          fi
-          emulator -list-avds | grep -Fx clean
-          emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu software -cores 2 -memory 3072 >emulator.log 2>&1 &
-          # Test exactly the deployed Pages commit via USB loopback. Guest DNS
-          # is not required and the page is a secure localhost context.
-          git clone --quiet --depth=1 --branch gh-pages https://github.com/codvvex01/kgrv-ai-test.git public/kgrv-ai-test
-          test "$(git -C public/kgrv-ai-test rev-parse HEAD)" = acc1a07c80f0f398ac58f96091183d1d2e0d9234
-          for file in nav.js nav.css glass.js palette.css optics.js;do
-            curl -fsS --retry 2 "https://codvvex01.github.io/kgrv-ai-test/$file?v=kgrv-22-test-6" | cmp - "public/kgrv-ai-test/$file"
-          done
-          python3 -m http.server 8754 --bind 127.0.0.1 --directory public >server.log 2>&1 &
-          timeout 85 adb wait-for-device || { tail -40 emulator.log; exit 1; }
-          timeout 185 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done' || { tail -30 emulator.log; exit 1; }
-          adb shell input keyevent 82
-          adb shell wm size 390x720
-          adb shell wm density 160
-          adb reverse tcp:8754 tcp:8754
-          adb shell settings put system screen_off_timeout 600000
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell pm list packages | grep -E 'chrome|webview'
-          npm install --no-fund --no-audit --ignore-scripts playwright-core@1.58.2
-          sleep 12
-          adb shell input keyevent KEYCODE_WAKEUP
-          adb shell wm dismiss-keyguard
-          adb shell am force-stop com.android.chrome
-          adb shell am set-debug-app --persistent com.android.chrome
-          adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-sync' > /data/local/tmp/chrome-command-line"
-          adb forward tcp:9222 localabstract:chrome_devtools_remote
-          for action in launcher view; do
-            if [ "$action" = launcher ]; then
-              adb shell am start -W -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.MAIN -c android.intent.category.LAUNCHER || true
-            else
-              adb shell am start -W -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://127.0.0.1:8754/kgrv-ai-test/ || true
-            fi
-            for _ in {1..6}; do
-              sleep 3
-              if curl -fsS --max-time 3 http://127.0.0.1:9222/json/version;then break;fi
-            done
-            adb shell dumpsys window | grep mCurrentFocus || true
-            adb shell pidof com.android.chrome || true
-            adb exec-out screencap -p > "android-$action.png"
-            if curl -fsS --max-time 4 http://127.0.0.1:9222/json/version;then break;fi
-            adb logcat -d -s ActivityTaskManager AndroidRuntime chromium DEBUG | grep -Ei 'chrome|crash|abort|signal|exception' | tail -25 || true
-          done
-          curl -fsS --max-time 8 http://127.0.0.1:9222/json/version
-          cat > check.cjs <<'JS'
-          const {chromium}=require('playwright-core')
-          const assert=require('node:assert/strict')
-          ;(async()=>{
-            const browser=await chromium.connectOverCDP('http://127.0.0.1:9222',{timeout:10000})
-            const ctx=browser.contexts()[0]
-            const page=await ctx.newPage()
-            console.log('Connected to Chrome',browser.version())
-            page.setDefaultTimeout(22000)
-            await page.goto('http://127.0.0.1:8754/kgrv-ai-test/')
-            await page.waitForSelector('#cal')
-            await page.waitForTimeout(1000)
-            const optics=()=>page.evaluate(()=>{
-              const lens=document.querySelector('.nav-lens')
-              return [navigator.userAgent,getComputedStyle(lens).backdropFilter,getComputedStyle(document.querySelector('.nav-shell'),'::before').backdropFilter,document.querySelector('[aria-current=page]').dataset.tab,lens.getBoundingClientRect().x]
-            })
-            console.log('Android',await optics())
-            const shot=async n=>{await page.screenshot({path:'android-'+n+'.png'});console.log(n,await optics())}
-            await shot('home')
-            const session=await ctx.newCDPSession(page)
-            const rail=await page.locator('.nav-rail').boundingBox()
-            async function touch(phase,i) {
-              await session.send('Input.dispatchTouchEvent',{type:'touch'+phase,touchPoints:phase==='End'?[]:[{x:rail.x+rail.width*(.1+.2*i),y:rail.y+rail.height/2,id:1}]})
-            }
-            await touch('Start',1)
-            await touch('End')
-            await page.waitForSelector('.tr-days')
-            await page.waitForTimeout(700)
-            await shot('training')
-            assert.equal((await optics())[3],'1')
-            await page.evaluate(()=>{
-              const d=document.createElement('div')
-              d.style='position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,#badffb 8px 9px),repeating-linear-gradient(0deg,#081d37 0 8px,#4091eb 8px 9px)'
-              document.querySelector('.nav-shell').append(d)
-            })
-            await touch('Start',1)
-            await page.waitForTimeout(200)
-            for(let i=1;i<=26;i++){
-              await touch('Move',1+i*.04)
-              if(i===9||i===20)await shot('slow-'+i)
-              await page.waitForTimeout(35)
-            }
-            await touch('Move',2.8)
-            await touch('Move',3.65)
-            await shot('fast')
-            await touch('End')
-            await page.waitForSelector('.preferences')
-            await page.waitForTimeout(600)
-            await shot('profile')
-            assert.equal((await optics())[3],'4')
-            await browser.close()
-          })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})
-          JS
-          timeout 92 node check.cjs || { adb exec-out screencap -p > android-end.png; adb logcat -d -s ActivityManager:E chromium:E AndroidRuntime:E | tail -25; tail -12 emulator.log; exit 1; }
-          adb emu kill
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: android-ui
-          path: 'android-*.*'
-          retention-days: 2
