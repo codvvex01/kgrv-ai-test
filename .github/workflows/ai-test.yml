@@ -30,13 +30,18 @@ jobs:
               const errors=[]
               p.on('pageerror',e=>errors.push(String(e)))
               p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url())})
-              await p.route('https://*.workers.dev/**',r=>{errors.push('Unexpected Worker request');return r.abort()})
+              p.on('request',r=>{if(r.url().includes('.workers.dev/'))errors.push('Unexpected Worker request')})
               await p.goto(url)
               console.log(await p.title(),await p.locator('script[type=module]').getAttribute('src'))
               await p.waitForSelector('.intelligence')
               assert.equal(await p.locator('.intelligence').textContent(),'kgrv intelligence')
               assert.equal(await p.evaluate(async()=>(await navigator.serviceWorker.ready).scope),url)
               assert.ok((await p.evaluate(()=>caches.keys())).some(k=>k.endsWith('kgrv-30-test-1')))
+              await p.reload()
+              await p.waitForSelector('.intelligence')
+              const status=await p.evaluate(async()=>[navigator.serviceWorker.controller?.scriptURL,(await caches.keys()).length])
+              console.log('Controller and cache count',status)
+              assert.equal(status[0],url+'sw.js')
               const tab=i=>p.click('[data-tab="'+i+'"]')
               for(const width of [320,390,768]){
                 await p.setViewportSize({width,height:780})
@@ -59,8 +64,17 @@ jobs:
               await p.fill('#sheet [name=ml]','225')
               await p.click('.dailyForm [type=submit]')
               await p.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
+              await p.waitForSelector('.intake')
+              console.log('Starting offline reload',p.url())
               await p.context().setOffline(true)
-              await p.reload()
+              try{await p.reload()}catch(err){
+                console.log('reload failed',err.message)
+                const reopened=await p.context().newPage()
+                await reopened.goto(url+'#food')
+                await reopened.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
+                console.log('Offline navigation works in a new tab')
+                throw err
+              }
               await p.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
               await tab(0)
               await p.click('.intelligence')
