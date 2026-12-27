@@ -348,7 +348,7 @@ jobs:
             printf 'avd.ini.encoding=UTF-8\npath=%s/clean.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/clean.ini"
           fi
           emulator -list-avds | grep -Fx clean
-          emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -cores 2 -memory 3072 >emulator.log 2>&1 &
+          emulator -avd clean -no-window -no-audio -no-snapshot -no-boot-anim -gpu software -cores 2 -memory 3072 >emulator.log 2>&1 &
           # Test exactly the deployed Pages commit via USB loopback. Guest DNS
           # is not required and the page is a secure localhost context.
           git clone --quiet --depth=1 --branch gh-pages https://github.com/codvvex01/kgrv-ai-test.git public/kgrv-ai-test
@@ -371,25 +371,34 @@ jobs:
           sleep 12
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
+          adb shell am force-stop com.android.chrome
           adb shell am set-debug-app --persistent com.android.chrome
-          adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-background-networking --disable-sync' > /data/local/tmp/chrome-command-line"
-          adb shell am start -a android.intent.action.VIEW -d http://127.0.0.1:8754/kgrv-ai-test/ -p com.android.chrome
+          adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-sync' > /data/local/tmp/chrome-command-line"
           adb forward tcp:9222 localabstract:chrome_devtools_remote
-          for _ in {1..18}; do
-            sleep 4
+          for action in launcher view; do
+            if [ "$action" = launcher ]; then
+              adb shell am start -W -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.MAIN -c android.intent.category.LAUNCHER || true
+            else
+              adb shell am start -W -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://127.0.0.1:8754/kgrv-ai-test/ || true
+            fi
+            for _ in {1..6}; do
+              sleep 3
+              if curl -fsS --max-time 3 http://127.0.0.1:9222/json/version;then break;fi
+            done
+            adb shell dumpsys window | grep mCurrentFocus || true
+            adb shell pidof com.android.chrome || true
+            adb exec-out screencap -p > "android-$action.png"
             if curl -fsS --max-time 4 http://127.0.0.1:9222/json/version;then break;fi
+            adb logcat -d -s ActivityTaskManager AndroidRuntime chromium DEBUG | grep -Ei 'chrome|crash|abort|signal|exception' | tail -25 || true
           done
-          adb shell dumpsys window | grep mCurrentFocus || true
-          adb logcat -d -s AndroidRuntime:E chromium:E | tail -10
-          adb exec-out screencap -p > android-start.png
-          curl -fsS --max-time 10 --retry 3 --retry-all-errors http://127.0.0.1:9222/json/version
+          curl -fsS --max-time 8 http://127.0.0.1:9222/json/version
           cat > check.cjs <<'JS'
           const {chromium}=require('playwright-core')
           const assert=require('node:assert/strict')
           ;(async()=>{
             const browser=await chromium.connectOverCDP('http://127.0.0.1:9222',{timeout:10000})
             const ctx=browser.contexts()[0]
-            const page=ctx.pages()[0] || await ctx.newPage()
+            const page=await ctx.newPage()
             console.log('Connected to Chrome',browser.version())
             page.setDefaultTimeout(22000)
             await page.goto('http://127.0.0.1:8754/kgrv-ai-test/')
