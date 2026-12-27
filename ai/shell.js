@@ -1,6 +1,6 @@
-import {assistantTheme} from '../themes.js?v=kgrv-30-test-1'
-import {icon,toast} from '../core.js?v=kgrv-30-test-1'
-import {assistants,mark} from './models.js?v=kgrv-30-test-1'
+import {assistantTheme} from '../themes.js?v=kgrv-30-test-2'
+import {icon,toast} from '../core.js?v=kgrv-30-test-2'
+import {assistants,mark} from './models.js?v=kgrv-30-test-2'
 
 export const action=(act,glyph,title,cls='')=>`<button type="button" class="${cls}" data-action="${act}" aria-label="${title}" title="${title}">${icon(glyph,20)}</button>`
 
@@ -16,12 +16,12 @@ export function layout(name){
    <div class="aiProcessing between small" role="status" hidden><span>Обработка…</span><button class="aiLink">Отменить</button></div>
    <div class="aiDraftFiles aiFiles"></div><div class="aiFileNote small" role="status"></div>
    <div class="aiFileMenu glass" hidden></div>
-   <div class="aiComposer glass">${action('attach','plus','Добавить вложение','circle')}<textarea rows="1" disabled aria-label="Сообщение" placeholder="Написать ${name}…"></textarea>
+   <div class="aiComposer glass">${action('attach','plus','Добавить вложение','circle')}<textarea rows="1" disabled aria-label="Сообщение" placeholder="Написать сообщение"></textarea>
    ${action('send','up','Отправить','circle')}${action('stop','stop','Остановить генерацию','circle')}</div>
   </div>`
 }
 let module
-const load=()=>module??=import('./chat.js?v=kgrv-30-test-1').catch(e=>{module=null;throw e})
+const load=()=>module??=import('./chat.js?v=kgrv-30-test-2').catch(e=>{module=null;throw e})
 const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
 idle(()=>load().catch(()=>{}))
 

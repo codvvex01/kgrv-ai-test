@@ -1,5 +1,5 @@
-import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-30-test-1'
-import {add} from './calendar.js?v=kgrv-30-test-1'
+import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-30-test-2'
+import {add} from './calendar.js?v=kgrv-30-test-2'
 
 export const blank=()=>({version:1,rows:[],groups:['Завтрак','Обед','Ужин','Перекус'],water:true,quick:[200,350,500],hidden:[],operations:[]})
 export const data=()=>state.daily||blank()
@@ -50,7 +50,7 @@ export async function put(row,old,files=[],extra){
 export async function remove(row){
  const files=[]
  if(row.images?.length){
-  const {media}=await import('./core.js?v=kgrv-30-test-1')
+  const {media}=await import('./core.js?v=kgrv-30-test-2')
   for(const k of row.images){const blob=await media(k);if(blob)files.push([k,blob])}
  }
  const rev=await change(next=>{
@@ -72,7 +72,7 @@ export function guard(fn){
 export const field=(name,label,value='',type='text',extra='')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`
 export const dec=(key,label,value='',optional=false)=>field(key,label,value,'text','inputmode="decimal" '+(optional?'':'required'))
 export const select=(name,label,values,current)=>`<label>${label}<select name="${name}">${values.map(v=>`<option ${v===current?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`
-export const toggle=(key,label,val=false)=>`<label class="between"><span>${label}</span><input type="checkbox" name="${key}" ${val?'checked':''}></label>`
+export const toggle=(key,label,val=false)=>`<label class="between pref"><span>${label}</span><input role="switch" type="checkbox" name="${key}" ${val?'checked':''}></label>`
 export const when=(date,time=now())=>'<div class="grid2">'+field('date','Дата',date,'date','required')+field('time','Время',time,'time','required')+'</div>'
 export const button=(key,label,cls='btn')=>`<button type="button" class="${cls}" data-g="${key}">${label}</button>`
 export function actions(el,map){

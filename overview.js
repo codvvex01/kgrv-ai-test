@@ -1,10 +1,10 @@
-import {metrics as diaryMetrics} from './diary.js?v=kgrv-30-test-1'
-import {state,today,go,download,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-30-test-1'
-import {add} from './calendar.js?v=kgrv-30-test-1'
-import {rows,data,fmt,actions,button,field,form,isDate,requireValue as check} from './daily.js?v=kgrv-30-test-1'
-import {eventsFor} from './schedule.js?v=kgrv-30-test-1'
-import {totals,keys,nutrients} from './nutrition.js?v=kgrv-30-test-1'
-import {volume} from './stats.js?v=kgrv-30-test-1'
+import {metrics as diaryMetrics} from './diary.js?v=kgrv-30-test-2'
+import {state,today,go,download,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-30-test-2'
+import {add} from './calendar.js?v=kgrv-30-test-2'
+import {rows,data,fmt,actions,button,field,form,isDate,requireValue as check} from './daily.js?v=kgrv-30-test-2'
+import {eventsFor} from './schedule.js?v=kgrv-30-test-2'
+import {totals,keys,nutrients} from './nutrition.js?v=kgrv-30-test-2'
+import {volume} from './stats.js?v=kgrv-30-test-2'
 
 export function series(source,key){
  const sums=new Map()

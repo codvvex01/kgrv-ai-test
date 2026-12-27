@@ -1,13 +1,13 @@
-import {eventsFor} from './schedule.js?v=kgrv-30-test-1'
-import {initSound} from './signals.js?v=kgrv-30-test-1'
-import {applyTheme} from './themes.js?v=kgrv-30-test-1'
-import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-30-test-1'
-import {seed} from './catalog.js?v=kgrv-30-test-1'
-import {initNav} from './nav.js?v=kgrv-30-test-1'
-import {apply} from './appearance.js?v=kgrv-30-test-1'
-import {home} from './home.js?v=kgrv-30-test-1'
-import {renderProgress} from './stats.js?v=kgrv-30-test-1'
-import {tick} from './tools.js?v=kgrv-30-test-1'
+import {eventsFor} from './schedule.js?v=kgrv-30-test-2'
+import {initSound} from './signals.js?v=kgrv-30-test-2'
+import {applyTheme} from './themes.js?v=kgrv-30-test-2'
+import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-30-test-2'
+import {seed} from './catalog.js?v=kgrv-30-test-2'
+import {initNav} from './nav.js?v=kgrv-30-test-2'
+import {apply} from './appearance.js?v=kgrv-30-test-2'
+import {home} from './home.js?v=kgrv-30-test-2'
+import {renderProgress} from './stats.js?v=kgrv-30-test-2'
+import {tick} from './tools.js?v=kgrv-30-test-2'
 const testRoot=new URL('/kgrv-ai-test/',location.origin)
 if(new URL('./',import.meta.url).href!==testRoot.href||![testRoot.pathname,testRoot.pathname+'index.html'].includes(location.pathname))throw Error('Неверный путь тестовой версии')
 const pane=document.querySelector('#app'),host=document.querySelector('#content')
@@ -19,6 +19,17 @@ if(viewport){
  let frame=0,inset=0
  function measure(){
   frame=0
+  const top=viewport.scale===1?viewport.offsetTop:0
+  const root=document.documentElement
+  const h=viewport.scale===1?viewport.height:window.innerHeight
+  const open=document.querySelector('#sheet[open],#confirm[open]')
+  if(open){
+   root.style.setProperty('--sheet-height',h+'px')
+   for(const el of document.querySelectorAll('#sheet[open],#confirm[open]')){
+    el.style.top=top+'px'
+    el.style.bottom=Math.max(0,document.documentElement.clientHeight-top-h)+'px'
+   }
+  }
   const editing=document.activeElement?.matches('input,textarea,[contenteditable=true]')
   const gap=editing && viewport.scale===1?document.documentElement.clientHeight-viewport.height-viewport.offsetTop:0
   const next=gap>100?Math.round(gap):0
@@ -31,6 +42,7 @@ if(viewport){
  viewport.addEventListener('resize',queue)
  viewport.addEventListener('scroll',()=>{if(inset)queue()})
  document.addEventListener('focusin',queue)
+ for(const el of document.querySelectorAll('#sheet,#confirm'))new MutationObserver(queue).observe(el,{attributes:true,attributeFilter:['open']})
  document.addEventListener('focusout',queue)
 }
 // Refresh only a visible home screen after local midnight or timezone changes.
@@ -44,7 +56,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js?v=kgrv-30-test-1'),null,()=>import('./diary.js?v=kgrv-30-test-1'),()=>import('./profile.js?v=kgrv-30-test-1')]
+const sections=[null,()=>import('./training.js?v=kgrv-30-test-2'),null,()=>import('./diary.js?v=kgrv-30-test-2'),()=>import('./profile.js?v=kgrv-30-test-2')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))
@@ -98,9 +110,9 @@ async function route(i,view,restore){
   if(i===2)draw=renderProgress
   if(i===3){const diary=await load(i);draw=diary.renderDiary;if(token===seq)cleanup=diary.cleanupDiary}
   if(i===4)draw=(await load(i)).profile
-  if(i===5)draw=(await import('./food.js?v=kgrv-30-test-1')).food
-  if(i===6)draw=(await import('./life.js?v=kgrv-30-test-1')).life
-  if(i===7)draw=(await import('./overview.js?v=kgrv-30-test-1')).overview
+  if(i===5)draw=(await import('./food.js?v=kgrv-30-test-2')).food
+  if(i===6)draw=(await import('./life.js?v=kgrv-30-test-2')).life
+  if(i===7)draw=(await import('./overview.js?v=kgrv-30-test-2')).overview
   if(token!==seq)return
   applyTheme(undefined,['home','training','progress','diary','profile','home','diary','progress'][i])
   pane.scrollTop=0;host.replaceChildren(root)

@@ -34,7 +34,25 @@
 @media(max-width:374px){.home .brand{gap:3px;letter-spacing:.04em}.home .brand svg{width:26px}.intelligence{padding-inline:9px;font-size:14px}.homeIdentity #date{font-size:11px}}
 @media(max-width:345px){.intelligence{font-size:13px;padding-inline:7px}.home header,.home header .row{gap:4px}.home .brand{font-size:16px}.home .brand svg{width:22px}#aiSpace .aiName{font-size:13px}}
 
-.dishes:empty{display:none}.dishes>div{flex:0 0 154px;text-align:center}.dishes img{width:154px;height:118px;object-fit:contain;border-radius:16px}.dishes button{font-size:.8rem;margin-inline:6px;color:var(--ui-action,var(--accent))}
+.dishes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dishes:empty{display:none}.dishes>:only-child{grid-column:1/-1}
+.dishZoom{display:block;width:100%;position:relative}
+.dishZoom svg{position:absolute;bottom:10px;right:10px;background:#0009;color:white;border-radius:50%;box-sizing:content-box;padding:6px}
+.dishZoom img{display:block;width:100%;height:clamp(128px,24dvh,230px);object-fit:contain;border-radius:18px;background:var(--line)}
+.dishes>:only-child img{height:clamp(172px,34dvh,340px)}
+.dishTools{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+.dishTools button{display:grid;place-items:center;min-width:42px;font-size:.85rem;color:var(--ui-action,var(--accent))}
+.dishViewer[open]{margin:auto;width:100%;height:100%;max-height:100%;padding:0;background:#000;border-radius:0;color:white}
+.dishViewer>form{position:absolute;right:14px;top:max(env(safe-area-inset-top),12px);z-index:2;background:#000a;border-radius:50%}
+.dishViewer>div{height:100%;overflow:auto;overscroll-behavior:contain}
+.dishViewer div button,.dishViewer div img{display:block;width:100%;height:100%;object-fit:contain}
+.dishViewer div button.magnify{width:230%;height:230%}
+.mealReview{display:grid;gap:14px;min-width:0}
+.mealReview output{display:block}
+.mealReview output strong{font-size:1.55rem}
+.dailyForm:has(.mealReview) button[type=submit]{position:sticky;bottom:0;z-index:1}
+.dailyForm summary{min-height:44px;cursor:pointer;color:var(--ui-action,var(--accent))}
+@media(min-width:700px){.mealReview:has(img){grid-template-columns:1fr 1.15fr;align-items:center}}
 .mealGroup{border-top:1px solid var(--line);padding-block:12px}
 .gen .line small{display:block;margin-top:5px}
 .intake{background-image:radial-gradient(ellipse at 108% -40%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 65%)!important}

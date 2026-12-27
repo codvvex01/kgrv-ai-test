@@ -1,5 +1,5 @@
-import {signal} from './signals.js?v=kgrv-30-test-1'
-import {icon} from './icons.js?v=kgrv-30-test-1'
+import {signal} from './signals.js?v=kgrv-30-test-2'
+import {icon} from './icons.js?v=kgrv-30-test-2'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -12,7 +12,7 @@ export function download(filename,blob){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='test-'+filename;a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
-let noticeTimer,cleanup
+let noticeTimer,cleanup,focusBeforeSheet
 export function toast(message,kind='error'){
  if(kind==='error'||kind==='success')signal(kind)
  const n=document.querySelector('#notice');n.dataset.kind=kind;n.textContent=message;n.className='visible'
@@ -21,13 +21,26 @@ export function toast(message,kind='error'){
 }
 export function closeSheet(){
  const d=document.querySelector('#sheet')
- if(d.open){if(d.querySelector('#notice'))document.body.append(d.querySelector('#notice'));d.close();cleanup?.();cleanup=null;d.innerHTML=''}
+ if(d.open){if(d.querySelector('#notice'))document.body.append(d.querySelector('#notice'));d.close();cleanup?.();cleanup=null;d.innerHTML=''
+  if(focusBeforeSheet?.isConnected)focusBeforeSheet.focus({preventScroll:true})
+  focusBeforeSheet=null
+ }
 }
 export function sheet(html,onClose){
  closeSheet()
  const d=document.querySelector('#sheet');cleanup=onClose
+ focusBeforeSheet=document.activeElement
+ d.removeAttribute('aria-labelledby')
+ d.className=''
  d.innerHTML='<button class="sheetClose circle" aria-label="Закрыть">'+icon('x',19)+'</button><div class="sheetInner">'+html+'</div>'
- d.querySelector('button').onclick=closeSheet
+ const inner=d.querySelector('.sheetInner')
+ const title=inner.querySelector(':scope > h2:first-child,:scope > form:first-child > h2:first-child')
+ if(title){
+  title.id='sheetTitle'
+  d.setAttribute('aria-labelledby',title.id)
+  d.insertBefore(title,inner)
+ }
+ d.querySelector('.sheetClose').onclick=closeSheet
  d.oncancel=e=>{e.preventDefault();closeSheet()}
  d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)closeSheet()}
  d.showModal();d.scrollTop=0;return d

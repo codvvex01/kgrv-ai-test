@@ -1,8 +1,8 @@
-import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-30-test-1'
-import {assistants,models,modelFor,levels} from './models.js?v=kgrv-30-test-1'
-import {active} from './api.js?v=kgrv-30-test-1'
-import {sharedData,permissions,changed} from './workout.js?v=kgrv-30-test-1'
-import * as db from './store.js?v=kgrv-30-test-1'
+import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-30-test-2'
+import {assistants,models,modelFor,levels} from './models.js?v=kgrv-30-test-2'
+import {active} from './api.js?v=kgrv-30-test-2'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-30-test-2'
+import * as db from './store.js?v=kgrv-30-test-2'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -264,7 +264,7 @@ export function settings(view){
    await commit(next)
   },
   undoPlan:async()=>{
-   const {undoLast}=await import('./proposal.js?v=kgrv-30-test-1')
+   const {undoLast}=await import('./proposal.js?v=kgrv-30-test-2')
    if(await undoLast(key))closeSheet()
   },
   clear:async()=>{if(await confirmBox('Удалить все записи памяти '+assistants[key]+'?', 'Очистить'))await commit({memory:{},enabled:false})},

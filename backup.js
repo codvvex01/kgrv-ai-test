@@ -1,8 +1,8 @@
-import {safeTree,validateDaily} from './validation.js?v=kgrv-30-test-1'
-import {validLook} from './themes.js?v=kgrv-30-test-1'
-import {validAudio,inspectSound,fileLimit} from './signals.js?v=kgrv-30-test-1'
-import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js?v=kgrv-30-test-1'
-import {validProgram,validExercise} from './editor.js?v=kgrv-30-test-1'
+import {safeTree,validateDaily} from './validation.js?v=kgrv-30-test-2'
+import {validLook} from './themes.js?v=kgrv-30-test-2'
+import {validAudio,inspectSound,fileLimit} from './signals.js?v=kgrv-30-test-2'
+import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js?v=kgrv-30-test-2'
+import {validProgram,validExercise} from './editor.js?v=kgrv-30-test-2'
 const lists=['programs','history','custom','moves','measurements','photos','metrics']
 const str=x=>typeof x==='string',num=x=>Number.isFinite(x)&&x>=0
 const date=x=>str(x)&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x
@@ -35,9 +35,18 @@ function validate(v){
 }
 const audioKeys=v=>(v.settings.audio?.files||[]).map(f=>f.id)
 const keys=v=>[...audioKeys(v),...(v.daily?.rows||[]).flatMap(r=>r.images||[]),v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])].filter(Boolean)
-async function digest(payload){
- const data=new TextEncoder().encode(JSON.stringify(payload))
- return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('')
+async function codec(data){
+ if(typeof Worker==='undefined')return (await import('./backup-codec.js?v=kgrv-30-test-2')).archive(data)
+ const worker=new Worker(new URL('./backup-codec.js?v=kgrv-30-test-2',import.meta.url),{type:'module'})
+ let timer
+ try{
+  return await new Promise((ok,no)=>{
+   timer=setTimeout(()=>no(Error('Обработка копии заняла слишком много времени')),90000)
+   worker.onmessage=({data})=>data.invalid?no(Error('Повреждённая резервная копия')):ok(data.result)
+   worker.onerror=worker.onmessageerror=()=>no(Error('Не удалось обработать копию'))
+   worker.postMessage(data)
+  })
+ }finally{clearTimeout(timer);worker.terminate()}
 }
 function encode(blob){
  return new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=no;reader.readAsDataURL(blob)})
@@ -60,14 +69,14 @@ export async function exportBackup(full){
   validate(data)
   for(const k of keys(data)){const b=await media(k);check(b);files.push([k,await encode(b)])}
   const payload={version:2,format:'KGRV_AI_TEST',schemaVersion:3,manifest:{records:data.daily?.rows.length||0,media:files.length,created:today()},full,data,files}
-  download('kgrv-'+today()+(full?'-full':'')+'.json',new Blob([JSON.stringify({payload,sha256:await digest(payload)})],{type:'application/json'}))
+  download('kgrv-'+today()+(full?'-full':'')+'.json',await codec({payload}))
  }catch(e){toast('Не удалось создать копию. Проверьте данные и доступную память.')}
 }
 export async function inspect(text){
  check(text.length<=150*1024*1024)
- const {payload,sha256}=JSON.parse(text,(k,v)=>{check(!['__proto__','constructor','prototype'].includes(k));return v})
+ const payload=await codec({text})
  safeTree(payload)
- check((payload?.version===1||payload?.version===2&&payload.schemaVersion===3&&payload.manifest?.records===(payload.data.daily?.rows.length||0)&&payload.manifest?.media===payload.files.length)&&payload.format==='KGRV_AI_TEST'&&await digest(payload)===sha256)
+ check((payload?.version===1||payload?.version===2&&payload.schemaVersion===3&&payload.manifest?.records===(payload.data.daily?.rows.length||0)&&payload.manifest?.media===payload.files.length)&&payload.format==='KGRV_AI_TEST')
  const {data,files}=payload;validate(data);data.daily??=null
  const needed=keys(data),put=[]
  check(new Set(needed).size===needed.length&&files.length===needed.length)

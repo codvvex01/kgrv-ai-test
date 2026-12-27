@@ -1,4 +1,4 @@
-import {id} from '../core.js?v=kgrv-30-test-1'
+import {id} from '../core.js?v=kgrv-30-test-2'
 
 const office='application/vnd.openxmlformats-officedocument.'
 const mime={
@@ -44,7 +44,7 @@ function checkImage(data,ext){
  }
  invalid()
 }
-export async function photo(file,signal){
+export async function photo(file,signal,edit={}){
  const background=typeof document==='undefined'
  const surface=()=>background?new OffscreenCanvas(1,1):document.createElement('canvas')
  const encode=(canvas,quality)=>background?canvas.convertToBlob({type:'image/jpeg',quality}):
@@ -59,24 +59,31 @@ export async function photo(file,signal){
    await source.decode()
   }
   sizeCheck(source.width,source.height)
+  const turns=edit.turns||0
+  const side=Math.min(source.width,source.height)
+  const width=edit.crop?side:turns%2?source.height:source.width
+  const height=edit.crop?side:turns%2?source.width:source.height
   for(const [max,quality] of [[2048,.9],[1920,.8],[1600,.77],[1280,.74],[1024,.72]]){
    signal.throwIfAborted()
-   const scale=Math.min(1,max/Math.max(source.width,source.height))
-   const w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale))
+   const scale=Math.min(1,max/Math.max(width,height))
+   const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale))
    const canvas=surface()
    canvas.width=w;canvas.height=h
    const ctx=canvas.getContext('2d',{alpha:false})
    ctx.fillStyle='white';ctx.fillRect(0,0,w,h)
    ctx.imageSmoothingQuality='high'
-   ctx.drawImage(source,0,0,w,h)
+   if(turns||edit.crop){
+    ctx.translate(w/2,h/2);ctx.rotate(turns*Math.PI/2);ctx.scale(scale,scale)
+    ctx.drawImage(source,-source.width/2,-source.height/2)
+   }else ctx.drawImage(source,0,0,w,h)
    const jpeg=await encode(canvas,quality)
-   canvas.width=canvas.height=0
+   if(!edit.turns&&!edit.crop)canvas.width=canvas.height=0
    if(!jpeg||jpeg.type!=='image/jpeg')throw Error()
    if(jpeg.size<=768*1024) {
     const thumb=surface()
     const factor=Math.min(1,144/Math.max(w,h))
     thumb.width=Math.max(1,Math.round(w*factor));thumb.height=Math.max(1,Math.round(h*factor))
-    thumb.getContext('2d').drawImage(source,0,0,thumb.width,thumb.height)
+    thumb.getContext('2d').drawImage(turns||edit.crop?canvas:source,0,0,thumb.width,thumb.height)
     return {blob:jpeg,thumb:await encode(thumb,.78)}
    }
   }
@@ -84,13 +91,30 @@ export async function photo(file,signal){
  finally{source?.close?.();if(url)URL.revokeObjectURL(url)}
  fail('Фото не помещается в лимит. Уменьшите разрешение.')
 }
+// Serialise decodes so four camera frames never share peak bitmap memory.
+let decoder,release,queue=Promise.resolve()
 function extract(file,ext,signal,image=false){
+ const pending=queue.then(()=>decodeFile(file,ext,signal,image))
+ queue=pending.catch(()=>{})
+ return pending
+}
+export async function transformPhoto(file,edit,signal){
+ const result=typeof OffscreenCanvas!=='undefined'&&OffscreenCanvas.prototype.convertToBlob&&await extract(file,'jpg',signal,edit)
+ signal.throwIfAborted()
+ return (result||await photo(file,signal,edit)).blob
+}
+function decodeFile(file,ext,signal,image){
+ signal.throwIfAborted()
+ clearTimeout(release)
  return new Promise((ok,no)=>{
-  const worker=new Worker(new URL('./documents.js?v=kgrv-30-test-1',import.meta.url),{type:'module'})
+  const worker=decoder??=new Worker(new URL('./documents.js?v=kgrv-30-test-2',import.meta.url),{type:'module'})
   const stop=()=>finish('Обработка прервана.')
   const timer=setTimeout(()=>finish('Превышено время обработки. Проверьте файл.'),20000)
   function finish(error,text){
-   worker.terminate()
+   worker.onmessage=worker.onerror=null
+   const dispose=()=>{worker.terminate();decoder=null}
+   if(error)dispose()
+   else release=setTimeout(dispose,15000)
    signal.removeEventListener('abort',stop)
    clearTimeout(timer)
    if(error)no(Error(error))
@@ -103,9 +127,9 @@ function extract(file,ext,signal,image=false){
  })
 }
 async function pdf(file,signal){
- const {getDocument,GlobalWorkerOptions}=await import('./vendor/pdf.js?v=kgrv-30-test-1')
+ const {getDocument,GlobalWorkerOptions}=await import('./vendor/pdf.js?v=kgrv-30-test-2')
  signal.throwIfAborted()
- GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.js?v=kgrv-30-test-1',import.meta.url).href
+ GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.js?v=kgrv-30-test-2',import.meta.url).href
  const data=await file.arrayBuffer()
  signal.throwIfAborted()
  const task=getDocument({data,isEvalSupported:false,useWasm:false,

@@ -1,6 +1,6 @@
-const VERSION='kgrv-30-test-1'
+const VERSION='kgrv-30-test-2'
 const FILES=[
-  "validation.js","life.js","schedule.js","overview.js","daily.js","genesis.css","food.js","nutrition.js","vision.js",
+  "backup-codec.js","validation.js","life.js","schedule.js","overview.js","daily.js","genesis.css","food.js","nutrition.js","vision.js",
   "themes.js","palette.css","signals.js","studio.js","studio.css","picker.js",
   "ai/api.js","ai/daily.js",
   "ai/attachments.js",
@@ -83,8 +83,8 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  await cache.addAll(FILES.map(f=>new Request(asset(f),{cache:'reload'})))
  const index=await cache.match(asset('index.html'))
  if(!(await index.text()).includes('./app.js?v='+VERSION+'"'))throw Error('Несовместимая версия страницы')
- // Take over on the next navigation without reloading any active workout.
- await self.skipWaiting()
+ // Let every open workout finish on its original module graph.
+ if(!self.registration.active)await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key)

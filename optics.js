@@ -1,3 +1,4 @@
+const maps=new Map()
 // Thickness and Snell refraction are precomputed only when dimensions change.
 export function installMap(element,id,bezel=9,depth=10,lateral=1){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -12,7 +13,14 @@ export function installMap(element,id,bezel=9,depth=10,lateral=1){
   const w=Math.round(width*ratio),h=Math.round(height*ratio)
   if(!ctx||!w||!h||!element.isConnected)return
   image.setAttribute('width',width);image.setAttribute('height',height)
-  if(w===c.width&&h===c.height&&image.hasAttribute('href'))return
+  const key=[w,h,ratio,bezel,depth,lateral].join(':')
+  if(image.dataset.key===key)return
+  image.dataset.key=key
+  if(maps.has(key)){
+   image.setAttribute('href',maps.get(key))
+   element.style.setProperty('--map','url(#'+id+')')
+   return
+  }
   c.width=w;c.height=h
   const pixels=ctx.createImageData(w,h),r=Math.min(w,h)/2
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -29,7 +37,10 @@ export function installMap(element,id,bezel=9,depth=10,lateral=1){
    pixels.data[i]=128-127*k*dx*lateral;pixels.data[i+1]=128-127*k*dy;pixels.data[i+3]=255
   }
   ctx.putImageData(pixels,0,0)
-  image.setAttribute('href',c.toDataURL())
+  const url=c.toDataURL()
+  if(maps.size>=6)maps.delete(maps.keys().next().value)
+  maps.set(key,url)
+  image.setAttribute('href',url)
   element.style.setProperty('--map','url(#'+id+')')
  }
  const ro=new ResizeObserver(resize);ro.observe(element)

@@ -1,15 +1,15 @@
-import {extend,receiveDay,mountDaily} from './daily.js?v=kgrv-30-test-1'
-import {assistantTheme} from '../themes.js?v=kgrv-30-test-1'
-import {signal} from '../signals.js?v=kgrv-30-test-1'
-import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-30-test-1'
-import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-30-test-1'
-import * as db from './store.js?v=kgrv-30-test-1'
-import * as api from './api.js?v=kgrv-30-test-1'
-import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-30-test-1'
-import {action,layout} from './shell.js?v=kgrv-30-test-1'
-import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-30-test-1'
-import {copy} from './clipboard.js?v=kgrv-30-test-1'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-30-test-1'
+import {extend,receiveDay,mountDaily} from './daily.js?v=kgrv-30-test-2'
+import {assistantTheme} from '../themes.js?v=kgrv-30-test-2'
+import {signal} from '../signals.js?v=kgrv-30-test-2'
+import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-30-test-2'
+import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-30-test-2'
+import * as db from './store.js?v=kgrv-30-test-2'
+import * as api from './api.js?v=kgrv-30-test-2'
+import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-30-test-2'
+import {action,layout} from './shell.js?v=kgrv-30-test-2'
+import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-30-test-2'
+import {copy} from './clipboard.js?v=kgrv-30-test-2'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-30-test-2'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -52,7 +52,8 @@ class Workspace{
    if(!viewport||viewport.scale!==1)return
    d.style.height=viewport.height+'px'
    d.style.top=viewport.offsetTop+'px'
-   if(this.follow)this.bottom()
+   if(this.chat&&this.$('.aiComposer textarea'))this.resize()
+   else if(this.follow)this.bottom()
   }
   const queueFit=()=>{
    if(!this.fitFrame)this.fitFrame=requestAnimationFrame(()=>{this.fitFrame=0;fit()})
@@ -380,8 +381,13 @@ class Workspace{
  }
  resize(){
   const input=this.$('textarea')
-  input.style.height='auto'
-  input.style.height=input.scrollHeight+'px'
+  if(!input.value){
+   input.style.removeProperty('height')
+   input.scrollTop=0
+  }else if(!CSS.supports('field-sizing','content')){
+   input.style.height='auto'
+   input.style.height=input.scrollHeight+'px'
+  }
   if(this.follow)this.bottom()
  }
  sync(){
@@ -469,7 +475,7 @@ class Workspace{
   if(!user&&!row.interrupted){
    if(row.proposal?.daily){mountDaily(text,row.proposal,this.chat,index).catch(()=>text.textContent='Предложение недоступно.')}else if(row.proposal){
     const chat=this.chat
-    import('./proposal.js?v=kgrv-30-test-1').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
+    import('./proposal.js?v=kgrv-30-test-2').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
      if(text.isConnected&&this.follow)this.bottom()
     }).catch(()=>{text.textContent='Предложение недоступно. Запросите новое.'})
    }else this.formatLater(text,row.content)
@@ -482,7 +488,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js?v=kgrv-30-test-1').then(({render})=>{
+  import('./render.js?v=kgrv-30-test-2').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0
@@ -542,12 +548,12 @@ class Workspace{
   if(!retry&&!content)return
   const task=this.begin(150000)
   const input=this.$('textarea'),box=this.$('.aiMessages')
-  let answer='',pending,frame,queued='',error='',sent=false,scope,received
+  let answer='',pending,streamText,frame,queued='',error='',sent=false,scope,received
   const paint=()=>{
    frame=0
    if(!queued||!pending?.isConnected)return
    pending.classList.remove('waiting')
-   pending.querySelector('.aiText').append(document.createTextNode(queued))
+   streamText.appendData(queued)
    queued=''
    if(this.follow)this.bottom()
   }
@@ -597,6 +603,8 @@ class Workspace{
    pending.className='aiReply waiting'
    pending.innerHTML=`<div class="aiByline">${mark(this.key)}${modelFor(this.key,model)[1]}</div><div class="aiText"></div><span role="status">Готовлю ответ…</span>`
    if(question.files?.length)pending.querySelector('[role=status]').textContent='Отправляю вложения…'
+   streamText=document.createTextNode('')
+   pending.querySelector('.aiText').append(streamText)
    box.append(pending);this.bottom()
    if(scope.canEdit)pending.querySelector('[role=status]').textContent='Проверяю программу…'
    await api.generate({key:this.key,model,effort,messages,images:payload.images,signal:task.signal,append,onAccess:a=>this.setAccess(a)})

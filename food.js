@@ -1,7 +1,7 @@
-import {today,go,esc,icon,sheet,media,id,toast,download,closeSheet} from './core.js?v=kgrv-30-test-1'
-import {add} from './calendar.js?v=kgrv-30-test-1'
-import {button,actions,form,number,when,now,rows,data,fmt,dec,field,select,toggle,put,notify,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,isDate,isTime,busyDay,text} from './daily.js?v=kgrv-30-test-1'
-import {keys,nutrients,sources,units,bases,macros,portion,recipe,totals,validFood} from './nutrition.js?v=kgrv-30-test-1'
+import {today,go,esc,icon,sheet,media,id,toast,download,closeSheet} from './core.js?v=kgrv-30-test-2'
+import {add} from './calendar.js?v=kgrv-30-test-2'
+import {button,actions,form,number,when,now,rows,data,fmt,dec,field,select,toggle,put,notify,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,isDate,isTime,busyDay,text} from './daily.js?v=kgrv-30-test-2'
+import {keys,nutrients,sources,units,bases,macros,portion,recipe,totals,validFood} from './nutrition.js?v=kgrv-30-test-2'
 
 const inputName=(value='')=>field('name','Название',value,'text','required maxlength="120"')
 const group=g=>select('group','Приём пищи',[...new Set([...data().groups,...(g?[g]:[])])],g)
@@ -18,7 +18,11 @@ async function record(r,old,saveAs,files=[]){
 }
 function watch(f,calc,estimate=false){
  const out=f.querySelector('output')
- const run=()=>{try{out.innerHTML=(estimate?'≈ ':'')+result(calc(Object.fromEntries(new FormData(f))))}catch{out.textContent='Уточните количество и пищевую ценность'}}
+ const run=()=>{try{
+  const v=calc(Object.fromEntries(new FormData(f)))
+  const basis=f.elements.portionG?.value?'Съедено':v.items?.length===1&&v.items[0].basis===bases[0]&&v.yieldG===100?'На 100 г':'Всё блюдо'
+  out.innerHTML=(estimate?`<p class="small muted">${basis} · ${fmt(v.amount)} г</p>≈ `:'')+result(v)
+ }catch{out.textContent='Уточните количество и пищевую ценность'}}
  f.addEventListener('input',run);run()
 }
 function water(date,old){
@@ -39,18 +43,37 @@ function manual(date,x={},old){
   actions(f,{copy:()=>manual(today(),x)})
  }
 }
+export function zoomDish(container){
+ container.onclick=e=>{
+  const original=e.target.closest('.dishZoom')?.querySelector('img')
+  if(!original)return
+  const d=document.createElement('dialog')
+  d.className='dishViewer'
+  d.ariaLabel='Просмотр фото'
+  d.innerHTML=`<form method="dialog"><button class="circle" aria-label="Закрыть фото">${icon('x')}</button></form><div><button type="button" aria-label="Изменить масштаб"></button></div>`
+  const zoom=d.querySelector('div button')
+  zoom.append(original.cloneNode())
+  zoom.onclick=()=>zoom.classList.toggle('magnify')
+  d.onclose=()=>d.remove()
+  container.append(d)
+  d.showModal()
+ }
+}
 function part(x={}){
  const row=document.createElement('fieldset')
  row.className='stack'
  row.innerHTML=inputName(x.name)+amounts(x)+(x.assumptions?'<p class="small muted">'+esc(x.assumptions)+'</p>':'')+
  toggle('scale','Пересчитывать БЖУ и энергию при изменении массы')+button('remove','Убрать ингредиент','danger')
  const get=k=>row.querySelector('[name="'+k+'"]')
- let mass=Number(get('amount').value)
+ const value=k=>Number(get(k).value.replace(',','.'))
+ let base
+ function snapshot(){base={mass:value('amount'),inputs:keys.map(k=>get(k).value?value(k):null)}}
+ snapshot()
+ for(const k of [...keys,'scale','basis'])get(k).oninput=snapshot
  get('amount').oninput=()=>{
-  const n=Number(get('amount').value.replace(',','.'))
-  if(get('scale').checked&&get('basis').value===bases[1]&&n>0&&mass>0)
-   for(const k of keys)if(get(k).value)get(k).value=String(+get(k).value.replace(',','.')*n/mass)
-  if(n>0)mass=n
+  const n=value('amount')
+  if(!get('scale').checked||get('basis').value!==bases[1]||!base.mass){if(n>0)snapshot();return}
+  if(n>0)keys.forEach((k,i)=>{if(base.inputs[i]!=null)get(k).value=String(+(base.inputs[i]*n/base.mass).toFixed(6))})
  }
  row.querySelector('button').onclick=()=>{const f=row.closest('form');row.remove();f.dispatchEvent(new Event('input'))}
  return row
@@ -58,33 +81,43 @@ function part(x={}){
 export function composition(date,x={},old,images=[],back,remember){
  const estimate=x.source===sources[2],urls=[]
  const title=estimate?'Оценка по фотографии':'Свой рецепт'
- const previews=images.map(blob=>{const url=URL.createObjectURL(blob);urls.push(url);return `<img src="${url}" alt="Блюдо">`}).join('')
- const body=`<div class="gStrip dishes">${previews}</div><output class="panel"></output>
- ${x.info?'<div class="small muted">'+esc(x.info)+'</div>':''}
+ const previews=images.map(blob=>{const url=URL.createObjectURL(blob);urls.push(url);return `<button type="button" class="dishZoom" aria-label="Увеличить фото"><img src="${url}" alt="Блюдо">${icon("expand",18)}</button>`}).join('')
+ const serving=`<div class="grid2">${dec('yieldG',estimate?'Масса блюда или упаковки, г':'Выход, г',x.yieldG,true)}${dec('portionG',estimate?'Съедено, г':'В тарелке, г',x.amount,!estimate)}</div>`
+ const body=`<div class="mealReview"><div class="dishes">${previews}</div><div class="stack"><div class="dishName">${inputName(x.name)}</div>
+ <output class="panel" aria-live="polite"></output>
+ ${estimate?serving+'<p class="muted small">Укажите съеденную часть. Если масса блюда не задана, используется сумма масс ингредиентов. Проверьте значения по этикетке.</p>':''}</div></div>
+ ${x.info?'<details><summary>Как получена оценка</summary><p class="small muted">'+esc(x.info)+'</p></details>':''}
  ${when(x.chosenDate||date,old?.time||x.chosenTime||busyDay(date))}${group(x.group)}
- <div class="dishName">${inputName(x.name)}</div>
  <section class="stack parts"></section>${button('more','+ Ингредиент')}
- <p class="small muted">Укажите выход и часть блюда в граммах для пропорционального расчёта. Пустые поля означают всё блюдо. В составе указывайте массу в граммах.</p>
- <div class="grid2">${dec('yieldG','Выход, г',x.yieldG,true)}${dec('portionG','В тарелке, г',x.amount,true)}</div>
+ ${estimate?'':'<p class="small muted">Укажите выход и часть блюда в граммах для пропорционального расчёта. Пустые поля означают всё блюдо. В составе указывайте массу в граммах.</p>'+serving}
  ${note(x.note)}${old?.kind==='template'?'':toggle('saveAs','Сохранить как рецепт')}
  ${images.length?toggle('keep','Сохранить фото на устройстве'):''}${back?button('back','Назад к фотографиям'):''}`
  function calc(){
   const parts=[...f.querySelectorAll('fieldset')].map(r=>portion(Object.fromEntries([...r.querySelectorAll('[name]')].map(n=>[n.name,n.value]))))
   check(parts.length&&parts.length<=30&&parts.every(r=>r.unit==='г'),'Добавьте от 1 до 30 ингредиентов в граммах')
+  // A package size correction must not dilute values printed per 100 g.
+  if(estimate&&parts.length===1&&parts[0].basis===bases[0]&&f.elements.yieldG.value){
+   const item=parts[0]
+   parts[0]=portion({...item,...item.input,amount:f.elements.yieldG.value,count:1})
+  }
   const weight=f.elements.yieldG.value||parts.reduce((a,r)=>a+r.amount*r.count,0)
-  return recipe(parts,weight,f.elements.portionG.value||weight)
+  const value=recipe(parts,weight,f.elements.portionG.value||weight)
+  if(estimate&&!(parts.length===1&&parts[0].basis===bases[0]&&!f.elements.yieldG.value))check(value.amount<=value.yieldG,'Съеденная часть больше указанной массы. Уточните массу блюда.')
+  return value
  }
  const f=form(title,body,async v=>{
+  if(estimate)check(v.portionG.trim(),'Укажите съеденную массу в граммах')
   const files=v.keep?images.map(b=>['meal-'+id(),b]):[]
   const row=stamped(old?.kind==='template'?'template':'meal',{...calc(),name:f.querySelector('.dishName input').value.trim(),date:v.date,time:v.time,group:v.group,note:v.note,source:x.source||sources[0],images:old?.images||files.map(([key])=>key)},old)
   await record(row,old,v.saveAs,files)
   back?.(true)
- },old,old?.kind==='template'?'Сохранить рецепт':'Записать',()=>urls.forEach(u=>URL.revokeObjectURL(u)))
+ },old,old?.kind==='template'?'Сохранить рецепт':estimate?'Записать в дневник':'Записать',()=>urls.forEach(u=>URL.revokeObjectURL(u)))
+ zoomDish(f.querySelector('.dishes'))
  const parts=f.querySelector('.parts')
  for(const item of x.items||[{}])parts.append(part(item))
  for(const k of old?.images||[])media(k).then(blob=>{
   if(!blob||!f.isConnected)return
-  const i=new Image();i.src=URL.createObjectURL(blob);urls.push(i.src);i.alt='Блюдо';f.querySelector('.dishes').append(i)
+  const i=new Image();i.src=URL.createObjectURL(blob);urls.push(i.src);i.alt='Блюдо';const button=document.createElement('button');button.type='button';button.className='dishZoom';button.ariaLabel='Увеличить фото';button.append(i);f.querySelector('.dishes').append(button)
  })
  actions(f,{more:()=>{if(parts.children.length<30)parts.append(part());f.dispatchEvent(new Event('input'))},back:()=>back(false)})
  if(old){
@@ -159,7 +192,7 @@ export function food(host,view){
   <div class="between">${button('library','Продукты и рецепты','accentLink')+button('stats','Статистика','accentLink')}</div>
   <div>${groups.map(g=>`<section class="mealGroup"><div class="between"><h3>${esc(g)}</h3>${meals.some(x=>x.group===g)?button('copyGroup','Копировать','accentLink'):''}${button('group','＋','circle')}</div>${all.map((r,i)=>r.group===g?entry(r,i):'').join('')}</section>`).join('')}
   ${data().water?all.map((r,i)=>r.kind==='water'?entry(r,i):'').join(''):''}</div></section>`
-  const map={settings:options,water:()=>water(d),meal:()=>manual(d),photo:async()=> (await import('./vision.js?v=kgrv-30-test-1')).analyze(d),library:()=>library(d),stats:()=>go(7,{date:d})}
+  const map={settings:options,water:()=>water(d),meal:()=>manual(d),photo:async()=> (await import('./vision.js?v=kgrv-30-test-2')).analyze(d),library:()=>library(d),stats:()=>go(7,{date:d})}
   actions(host,map)
   host.querySelectorAll('[data-g=group]').forEach((b,i)=>{b.ariaLabel='Добавить · '+groups[i];b.onclick=()=>manual(d,{group:groups[i]})})
   host.querySelectorAll('[data-g=copyGroup]').forEach(b=>b.onclick=()=>copyMeal(meals.filter(r=>r.group===b.parentNode.querySelector('h3').textContent)))

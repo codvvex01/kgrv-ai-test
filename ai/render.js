@@ -1,6 +1,6 @@
-import {Markdown,katex,hljs} from './vendor/text.js?v=kgrv-30-test-1'
-import {copy} from './clipboard.js?v=kgrv-30-test-1'
-import {esc,icon} from '../core.js?v=kgrv-30-test-1'
+import {Markdown,katex,hljs} from './vendor/text.js?v=kgrv-30-test-2'
+import {copy} from './clipboard.js?v=kgrv-30-test-2'
+import {esc,icon} from '../core.js?v=kgrv-30-test-2'
 
 const md=new Markdown({html:false,linkify:false,breaks:true,maxNesting:20})
 md.disable('image')

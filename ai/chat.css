@@ -107,9 +107,10 @@
 .aiConnection{text-align:center;color:#e3c9b8}
 .aiConnection:not(:empty){padding:4px 0 8px}
 .aiConnection button{min-height:32px}
-.aiComposer{display:flex;align-items:flex-end;gap:6px;padding:7px;border-radius:30px;background:var(--surface),linear-gradient(171deg,#ffffff13,#ffffff03);box-shadow:inset 0 1px 3px #ffffff20,inset 0 -2px 4px #ffffff09}
+.aiComposer{display:flex;container-type:inline-size;min-width:0;align-items:flex-end;gap:6px;padding:7px;border-radius:30px;background:var(--surface),linear-gradient(171deg,#ffffff13,#ffffff03);box-shadow:inset 0 1px 3px #ffffff20,inset 0 -2px 4px #ffffff09}
 .aiComposer:focus-within:before{opacity:1}
-.aiComposer textarea,.aiComposer textarea:focus{border:0;min-height:44px;max-height:min(28dvh,200px);padding:10px 6px 10px 12px;resize:none;background:none;line-height:1.48}
+.aiComposer textarea,.aiComposer textarea:focus{border:0;min-height:44px;max-height:clamp(44px,28dvh,200px);padding:10px 4px;resize:none;background:none;line-height:24px;
+ width:0;flex:1 1 0;min-width:0;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;field-sizing:content;font-size:clamp(16px,1rem,20px)}
 .aiComposer button{background:var(--accent);color:black}
 .aiComposer button svg{stroke-width:2.5}
 .aiComposer button[data-action=stop] svg{fill:currentColor;width:16px}
@@ -136,7 +137,11 @@
 /* Attachments and history only */
 .aiComposer [data-action=attach]{color:var(--accent);background:#ffffff0b}
 .aiComposer [data-action=attach] svg{stroke-width:1.8}
-.aiComposer textarea{min-width:0;flex:1}
+.aiComposer button{flex:0 0 44px;height:44px;align-self:flex-end}
+.aiComposer textarea:placeholder-shown{height:44px;overflow:hidden;white-space:nowrap;field-sizing:fixed}
+.aiComposer textarea::placeholder{font-size:clamp(12px,calc((100cqw - 116px)/11),16px);letter-spacing:-.03em;white-space:nowrap;line-height:24px}
+@media(max-width:350px){#aiSpace{--edge:10px}.aiComposer{gap:3px;padding-inline:5px}.aiComposer textarea::placeholder{font-size:12px}}
+@media(max-height:400px){.aiHeader{padding-bottom:0}.aiChoices{padding-block:0}.aiFooter{padding-top:0}}
 .aiFileMenu,#sheet:has(.aiContext){
  background:linear-gradient(140deg,#ffffff14,transparent 44% 72%,#ffffff09),#0b0c10cc;
  box-shadow:inset 0 1px 3px #ffffff38,inset 0 -2px 6px #ffffff12,0 16px 54px #0009;

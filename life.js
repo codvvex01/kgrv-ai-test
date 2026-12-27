@@ -1,7 +1,7 @@
-import {today,go,esc,icon,sheet,closeSheet,confirmBox,toast,programRevision} from './core.js?v=kgrv-30-test-1'
-import {plan,add,calendar} from './calendar.js?v=kgrv-30-test-1'
-import {button,actions,form,number,rows,data,fmt,dec,field,select,toggle,put,remove,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,text,isDate} from './daily.js?v=kgrv-30-test-1'
-import {kinds,repeats,states,defaultTask,validLife,eventsFor,exception,hours} from './schedule.js?v=kgrv-30-test-1'
+import {today,go,esc,icon,sheet,closeSheet,confirmBox,toast,programRevision} from './core.js?v=kgrv-30-test-2'
+import {plan,add,calendar} from './calendar.js?v=kgrv-30-test-2'
+import {button,actions,form,number,rows,data,fmt,dec,field,select,toggle,put,remove,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,text,isDate} from './daily.js?v=kgrv-30-test-2'
+import {kinds,repeats,states,defaultTask,validLife,eventsFor,exception,hours} from './schedule.js?v=kgrv-30-test-2'
 
 const dateField=d=>field('date','Дата',d,'date','required')
 const title=x=>field('name','Название',x,'text','required maxlength="120"')
@@ -66,8 +66,9 @@ function templates(d){
  el.querySelectorAll('[data-g=copy]').forEach((b,i)=>b.onclick=()=>{const {name,type,time,duration,category,description,repeat,days}=rows('task')[i];editTask(d,type,null,{name,time,duration,category,description,repeat,days})})
 }
 export function life(host,view){
- let filter=''
+ let filter='',limit=40,scope
  return dayView(host,view,(d,v)=>{
+  if(scope!==d+filter){scope=d+filter;limit=40}
   const schedule=eventsFor(d),items=schedule.filter(x=>!filter||x.row.type===filter)
   const sleep=rows('health',d)[0]
   host.innerHTML=`<section class="gen"><header class="between"><h1>Жизнь</h1>${button('calendar',icon('calendar')+'<span class="sr">Календарь</span>','circle')}</header>${dateBar(d)}
@@ -78,17 +79,24 @@ export function life(host,view){
   <div class="gStrip">${['',...kinds].map(k=>`<button class="btn" aria-pressed="${filter===k}" data-filter="${k}">${k==='Уход'?'Внешность':k||'Все'}</button>`).join('')}</div>
   ${filter==='Уход'?'<p class="small muted">Утро, день и вечер · уход за собой</p>':''}
   <section class="agenda">${plan(d).map(x=>button('sport',esc(x.day.name)+(x.done?' · Выполнено':' · Спорт'),'line full')).join('')}
-  ${items.map(({row:r,title,time,status},i)=>`<article class="line" data-idx="${i}" draggable="true">
+  ${items.slice(0,limit).map(({row:r,title,time,status},i)=>`<article class="line" data-idx="${i}" draggable="true">
    <div class="row"><button data-toggle aria-label="Готово" class="circle" aria-pressed="${status===1}">${status===1?icon('check'):status===2?'–':'○'}</button>
    <button data-edit class="grow"><small class="muted">${time||'Без времени'} · ${esc(r.category||r.type)} ${r.duration?' · '+r.duration+' мин':''}</small><b>${esc(title)}</b>
    <small>${states[status]}</small></button>${button('skip','Пропустить','small muted')}</div>
    ${r.type==='Цель'?r.description.split('\n').map((line,j)=>line.trim()?toggle('step'+j,esc(line.replace(/^✓ /,'')),line.startsWith('✓ ')):'').join(''):r.description?'<p>'+esc(r.description)+'</p>':''}
    <div class="row">${button('up','↑ Выше','small muted')+button('down','↓ Ниже','small muted')+button('series','Серия','small muted')}</div></article>`).join('')||'<p class="empty">На этот день действий нет</p>'}</section>
+  ${items.length>limit?button('more','Показать ещё') : ''}
   ${button('create',filter==='Уход'?'+ Процедура':'+ Добавить','btn primary')+button('templates','Шаблоны распорядка')}
-  <details><summary>Все серии и история</summary>${rows('task').map((x,i)=>`<button class="line full" data-series="${i}">${esc(x.name)} · ${Object.values(x.exceptions).filter(e=>e.status===1).length} выполнено</button>`).join('')}</details></section>`
-  const map={health:()=>health(d),photos:()=>go(3,'photos'),diary:()=>go(3),calendar:()=>calendar(d),sport:()=>go(1),create:()=>editTask(d,filter||'Привычка'),templates:()=>templates(d),progress:()=>go(7,{date:d})}
+  <details class="seriesList"><summary>Все серии и история</summary></details></section>`
+  const map={more:()=>{limit+=40;document.dispatchEvent(new Event('dailychange'))},health:()=>health(d),photos:()=>go(3,'photos'),diary:()=>go(3),calendar:()=>calendar(d),sport:()=>go(1),create:()=>editTask(d,filter||'Привычка'),templates:()=>templates(d),progress:()=>go(7,{date:d})}
   actions(host,map)
-  host.querySelectorAll('[data-series]').forEach((b,i)=>b.onclick=()=>editTask(d,null,rows('task')[i]))
+  const series=host.querySelector('.seriesList')
+  series.ontoggle=()=>{
+   if(!series.open||series.childElementCount>1)return
+   const tasks=rows('task')
+   series.insertAdjacentHTML('beforeend',tasks.map((x,i)=>`<button class="line full" data-series="${i}">${esc(x.name)} · ${Object.values(x.exceptions).filter(e=>e.status===1).length} выполнено</button>`).join(''))
+   series.querySelectorAll('[data-series]').forEach((b,i)=>b.onclick=()=>editTask(d,null,tasks[i]))
+  }
   host.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.dispatchEvent(new Event('dailychange'))})
   function reorder(from,to){
    if(from===to||to<0||to>=items.length||from<0)return

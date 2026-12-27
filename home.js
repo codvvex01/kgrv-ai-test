@@ -1,12 +1,21 @@
-import {eventsFor,exception} from './schedule.js?v=kgrv-30-test-1'
-import {installMap} from './optics.js?v=kgrv-30-test-1'
-import {data,button,actions,put} from './daily.js?v=kgrv-30-test-1'
-import {state,today,dateLabel,esc,icon,go} from './core.js?v=kgrv-30-test-1'
-import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './calendar.js?v=kgrv-30-test-1'
-import {exerciseCount,setCount} from './editor.js?v=kgrv-30-test-1'
-import {volume,latestRecord,fmt} from './stats.js?v=kgrv-30-test-1'
-import {timer,stopwatch,plates} from './tools.js?v=kgrv-30-test-1'
-import {openAssistant} from './ai/shell.js?v=kgrv-30-test-1'
+import {eventsFor,exception} from './schedule.js?v=kgrv-30-test-2'
+import {installMap} from './optics.js?v=kgrv-30-test-2'
+import {data,button,actions,put} from './daily.js?v=kgrv-30-test-2'
+import {state,today,dateLabel,esc,icon,go} from './core.js?v=kgrv-30-test-2'
+import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './calendar.js?v=kgrv-30-test-2'
+import {exerciseCount,setCount} from './editor.js?v=kgrv-30-test-2'
+import {volume,latestRecord,fmt} from './stats.js?v=kgrv-30-test-2'
+import {timer,stopwatch,plates} from './tools.js?v=kgrv-30-test-2'
+import {openAssistant} from './ai/shell.js?v=kgrv-30-test-2'
+// Completed sessions are replaced, never edited in place by the history editor.
+const records=new WeakMap()
+function currentRecord(rows){
+ const cached=records.get(rows)
+ if(cached&&cached.rows.length===rows.length&&rows.every((r,i)=>cached.rows[i]===r))return cached.value
+ const value=latestRecord(rows)
+ records.set(rows,{rows:rows.slice(),value})
+ return value
+}
 const logo=`<svg width="35" height="31" viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 33 12 3h9L10 33zM19 17 31 3h11L27 19l6 14H22l-5-12z"/></svg>`
 const headerDate=new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'long'})
 export function home(host){
@@ -19,7 +28,7 @@ export function home(host){
  const scheduled=!!p?.days.length
  const rest=scheduled&&!item&&!complete
  const recent=state.history.filter(h=>h.date>=start&&h.date<=now)
- const record=latestRecord(state.history)
+ const record=currentRecord(state.history)
  const hour=new Date().getHours(),greeting=hour<5?'Доброй ночи':hour<12?'Доброе утро':hour<18?'Добрый день':'Добрый вечер'
  const title=focus?.name||(complete?'Тренировка завершена':rest?'День отдыха':p?'Нет тренировок':'Выберите программу')
  const tag=focus?'Сегодня':complete?'Выполнено':rest?'Восстановление':'Тренировки'
@@ -76,7 +85,7 @@ function brief(host,date){
  (d.water?card('water','Вода',list.some(r=>r.kind==='water')?sum(list.filter(r=>r.kind==='water'),'ml')+' мл':'+ Добавить'):'')+
  card('task','Распорядок',tasks.length?tasks.filter(e=>e.status===1).length+' из '+tasks.length+' готово':'Открыть день')+
  (pending&&!d.hidden.includes('task')?button('done','<span>Отметить готовым</span><b>○ '+esc(pending.title)+'</b>','miniDaily'):'')+
- (health?card('health','Восстановление',health.hours?fmt(health.hours)+' ч сна':health.mood?'Самочувствие '+health.mood+'/5':'Запись за день'):'')+
+ card('health','Восстановление',!health?'+ Записать сон':health.hours?fmt(health.hours)+' ч сна':health.mood?'Самочувствие '+health.mood+'/5' : 'Запись за день')+
  '</div><div class="between">'+button('measure','+ Замер','accentLink')+button('all','Общий прогресс '+icon('arrowUpRight',16),'accentLink')+'</div>'
  actions(box,{done:()=>put(exception(pending,{status:1}),pending.row),meal:()=>go(5,{action:'meal'}),water:()=>go(5,{action:'water'}),task:()=>go(6),health:()=>go(6,{action:'health'}),measure:()=>go(3,'measure'),all:()=>go(7)})
 }
