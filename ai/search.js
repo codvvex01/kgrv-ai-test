@@ -1,4 +1,4 @@
-import {ApiError} from './api.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {ApiError} from './api.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 export const engines={papers:'Публикации · Europe PMC',guide:'Рекомендации · Europe PMC',wiki:'Справка · Википедия',tech:'Разработка · Stack Overflow',rfc:'Стандарты · IETF RFC'}
 function endpoint(key,q){
  if(key==='papers'||key==='guide')return 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?'+new URLSearchParams({query:key==='guide'?'('+q+') AND PUB_TYPE:"Guideline"':q,format:'json',pageSize:4,resultType:'core'})

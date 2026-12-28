@@ -14,7 +14,7 @@ html[data-paint~="bg"] body{background:transparent}
 html[data-paint~="bg"] .hero:after{background:linear-gradient(90deg,var(--p-bg) 17%,color-mix(in srgb,var(--p-bg) 76%,transparent) 41%,transparent 70%)}
 html[data-paint~="bg"] body:has(#app)::after{background:linear-gradient(transparent,var(--p-bg))}
 html[data-paint~="bg"] .hero :is(p,h2,.eyebrow){text-shadow:0 1px 5px var(--p-bg)}
-html[data-paint~="gym"][data-zone=training] #app{background:var(--p-gym)}
+html[data-paint~="gym"][data-zone=sport] #app{background:var(--p-gym)}
 html[data-paint~="secondary"] :is(.tr-moving,.tr-step,.aiCode,.dj-view,.dj-form,.aiInspect,.aiChip,.resumeSession,.tr-item:has(.tr-fields)){background-color:var(--p-secondary)}
 html[data-paint~="card"] :is(.panel,.group,.shortcuts,.aiPlan,.dj-entry,.filter .pick,.tr-set:not(.success,.tr-current),.aiOffer details,.aiChoices .glass,.tr-tools .btn,.tabs:not(.periods)){background-color:var(--p-card)}
 html[data-paint~="modal"] :is(#sheet,#confirm,.dj-form,.aiPreview,.ring:before){background-color:var(--p-modal)}
@@ -33,7 +33,7 @@ html[data-paint~="number"] :is(.tr-totals strong,.tr-daynum,.week button:not(.ch
 html[data-paint~="number"] #app .tr-step input{color:var(--p-number)}
 html[data-paint~="icon"] :is(#app,#sheet,#aiSpace,.dj-view) :is(button:not(.primary,[data-action=send],[data-action=stop]),.setting,.tr-rest) > svg:not([viewBox="0 0 80 80"]){color:var(--p-icon)}
 html[data-paint~="accent2"] #app :is(.setting .pick,.setting input[type=number],.filter:last-child .pick,.tr-rest .tr-text,.tr-tags span,.tr-details summary,.dj-extra){color:var(--p-accent2)}
-html[data-paint~="link"] :is(#app,#aiSpace,#sheet) :is(a,.aiLink,.tr-details summary,.dj-more,.tr-archive,.dj-edit){color:var(--p-link)}
+html[data-paint~="link"] :is(#app,#aiSpace,#sheet) :is(a:not(.primary),.aiLink,.tr-details summary,.dj-more,.tr-archive,.dj-edit){color:var(--p-link)}
 html[data-paint~="active"] :is(#app,#sheet,#aiSpace) :is(.tabs .active,.tr-today .tr-daynum,.tr-current,.chosen span,[aria-pressed=true]){color:var(--p-active)}
 html[data-paint~="active"] .week .chosen b{background:var(--p-active)}
 html[data-paint~="selected"] :is(#app,#sheet,#aiSpace,.dj-view) :is(.tabs .active,.tr-current,.choices [aria-pressed=true],.selectedDate,.aiResults [aria-selected=true]){background:var(--p-selected)}

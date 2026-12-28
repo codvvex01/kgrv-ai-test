@@ -1,11 +1,11 @@
-import {state,today} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {add,weekday,plan} from '../calendar.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {rows,isDate} from '../daily.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {eventsFor,states} from '../schedule.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {totals} from '../nutrition.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {volume} from '../stats.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {sharedData} from './workout.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {topics} from './memory.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {state,today} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {add,weekday,plan} from '../calendar.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {rows,isDate} from '../daily.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {eventsFor,states} from '../schedule.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {totals} from '../nutrition.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {volume} from '../stats.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {sharedData} from './workout.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {topics} from './memory.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 
 export const domains={training:'Спорт',food:'Питание',health:'Замеры',sleep:'Сон и восстановление',task:'Дела и привычки',care:'Уход',calendar:'Календарь'}
 export const rights={read:'Чтение',analyze:'Анализ',propose:'Предложения',execute:'Применять после подтверждения',remember:'Записи в общей памяти',send:'Передача модели'}

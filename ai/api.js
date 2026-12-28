@@ -1,5 +1,5 @@
-import {available,modelFor,levels} from './models.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {available,modelFor,levels} from './models.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 
 const origin='https://kgrv-ai.kagirovvv768.workers.dev/v1/'
 const errors={
@@ -8,7 +8,7 @@ const errors={
  403:'Сервер отклонил доступ. Проверьте подписку.',
  404:'Модель или сервис недоступны.',
  413:'Слишком большой запрос. Сократите сообщение или отключите контекст.',
- 429:'Лимит запросов исчерпан. Попробуйте позже.',
+ 429:'Лимит запросов (HTTP 429). Сервер не указал источник ограничения.',
  503:'Сервис временно недоступен. Повторите позже.'
 }
 export class ApiError extends Error{
@@ -18,6 +18,31 @@ export const offline='Нет интернета. История и чернов�
 export const errorText=e=>!navigator.onLine?offline:e instanceof ApiError?e.message:'Соединение прервано. Проверьте сеть и повторите.'
 export function active(status){
  return status?.active===true&&(status.expires_at===null||Number.isFinite(status.expires_at)&&status.expires_at>Date.now())
+}
+
+// Only show recognised codes. HTTP 429 can precede generation, including
+// on the catalogue check. Never surface untrusted response text.
+export async function serverError(response,path){
+ const status=response.status
+ if(status!==429&&status!==503&&status!==502)return new ApiError(status)
+ let code
+ try{
+  let text=''
+  for await(const part of chunks(response,8192))text+=part
+  code=JSON.parse(text)?.error
+ }catch{/* Non-JSON proxy error or oversized body. */}
+ if(status===429){
+  const operation=path==='models'?'Проверка моделей':path==='activate'?'Активация':path==='chat/completions'?'Генерация':'Проверка доступа'
+  let note=errors[429]
+  if(code==='upstream_rate')note='Поставщик ИИ ограничил запросы (HTTP 429). Попробуйте позже.'
+  if(code==='quota_exceeded')note='Сервер kgrv отклонил запрос (HTTP 429). Возможны минутная или суточная квота либо отзыв доступа. Проверьте подписку.'
+  if(code==='rate_limited')note=path==='activate'?'Слишком много попыток активации с этого IP (HTTP 429). Попробуйте позже.':'Сработала защита kgrv от частых запросов с этого IP (HTTP 429). Попробуйте позже.'
+  return new ApiError(status,operation+' · '+note)
+ }
+ if(code==='upstream_balance')return new ApiError(status,'Поставщик ИИ отклонил оплату сервиса. Обратитесь к владельцу kgrv.')
+ if(code==='upstream_auth')return new ApiError(status,'Ошибка авторизации kgrv у поставщика ИИ.')
+ if(code==='upstream_unavailable')return new ApiError(status,'Поставщик ИИ недоступен или не ответил вовремя.')
+ return new ApiError(status)
 }
 
 async function request(path,bearer,signal,body){
@@ -34,7 +59,7 @@ async function request(path,bearer,signal,body){
   // Never reflect raw server errors, including possible credentials, into UI/logs.
   if(path==='activate'&&[400,401,403,404,409,410,422].includes(response.status))
    throw new ApiError(response.status,'Проверьте промокод. Он может быть недействителен, уже использован или отозван.')
-  throw new ApiError(response.status)
+  throw await serverError(response,path)
  }
  return response
 }
@@ -169,6 +194,8 @@ async function* events(response){
 export async function readReply(response,model,append){
  let complete=false,length=0,usage
  function consume(row){
+  if(row.error?.code==='rate_limit_exceeded'||row.error?.status===429)
+   throw new ApiError(429,'Поставщик ИИ ограничил генерацию во время ответа.')
   if(row.error)throw new ApiError(502)
   if(row.model&&row.model!==model)throw new ApiError(409,'Сервер вернул другую модель. Ответ отклонён.')
   if(row.usage&&[row.usage.prompt_tokens,row.usage.completion_tokens].every(x=>Number.isSafeInteger(x)&&x>=0))

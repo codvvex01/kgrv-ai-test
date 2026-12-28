@@ -1,5 +1,7 @@
 // Only typed values from this catalogue can reach a CSS property.
-export const sections={global:'Всё приложение',home:'Главная',training:'Тренировки',progress:'Прогресс',diary:'Дневник',profile:'Профиль',claude:'Claude',chatgpt:'ChatGPT'}
+export const sections={global:'Всё приложение',home:'Главная',sport:'Спорт',nutrition:'Питание',life:'Жизнь',profile:'Профиль',intelligence:'kgrv intelligence'}
+export const subsections={progress:'Спорт · Прогресс',diary:'Жизнь · Дневник'}
+const legacy=['training','claude','chatgpt']
 export const groups={
  'Фоны':{
   bg:['Основной фон','#000000'],secondary:['Вторичный фон','#111114'],card:['Карточки','#0d0d0f'],modal:['Модальные окна','#0b0b0df7'],menu:['Меню','#151518'],field:['Поля ввода','#ffffff08'],gym:['Фон тренировок','#000000'],chat:['Фон чатов','#000000'],bubble:['Сообщение пользователя','#ffffff12']},
@@ -23,7 +25,7 @@ export const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.getPr
 export const keysOnly=(x,keys)=>object(x)&&Object.keys(x).every(k=>keys.includes(k))
 const validColors=x=>object(x)&&Object.entries(x).every(([k,v])=>Object.hasOwn(fields,k)&&(typeof fields[k][1]==='number'?percent(v):colorOK(v)))
 export const validTheme=t=>keysOnly(t,['colors','sections'])&&validColors(t.colors)&&object(t.sections)&&
- Object.entries(t.sections).every(([k,v])=>k!=='global'&&Object.hasOwn(sections,k)&&validColors(v))
+ Object.entries(t.sections).every(([k,v])=>k!=='global'&&(Object.hasOwn(sections,k)||Object.hasOwn(subsections,k)||legacy.includes(k))&&validColors(v))
 export function validLook(l){
  return keysOnly(l,['mode','current','selected','themes','recent','favorites'])&&[0,1,2].includes(l.mode)&&validTheme(l.current)&&
   (l.selected===''||labelOK(l.selected))&&[l.recent,l.favorites].every(a=>Array.isArray(a)&&a.length<=48&&a.every(colorOK))&&
@@ -65,7 +67,7 @@ export function baseColors(colors){
 const hex=channels=>'#'+channels.map(n=>Math.round(n).toString(16).padStart(2,'0')).join('')
 const opacity=(color,a)=>color.slice(0,7)+Math.round(alpha(color)*a*255).toString(16).padStart(2,'0')
 const over=(color,bg)=>hex(blend(color,rgb(bg)))
-const surface=(v,section)=>(section==='training'?v.gym:['claude','chatgpt'].includes(section)?v.chat:null)||v.bg||'#000000'
+const surface=(v,section)=>(section==='sport'||section==='training'?v.gym:section==='intelligence'?v.chat:null)||v.bg||'#000000'
 const ink=bg=>luminance(rgb(bg))>.179?'#000000':'#ffffff'
 // Preserve the hue of a control while making its label legible on its surface.
 function readable(color,bg,ratio=4.5){
@@ -78,8 +80,17 @@ function readable(color,bg,ratio=4.5){
  }
  return fallback
 }
+// Read older themes without rewriting named variants, backups or imports.
+// An explicit (even empty) new layer wins, so reset never revives old values.
+export function overrides(t,section){
+ const s=t.sections
+ if(section==='intelligence')return s.intelligence??{...s.chatgpt,...s.claude}
+ if(section==='sport')return s.sport??{...s.training}
+ return s[section]??{}
+}
 export function resolve(t,section){
- const values={...baseColors(t.colors),...t.sections[section]}
+ const parent=section==='progress'?'sport':section==='diary'?'life':null
+ const values={...baseColors(t.colors),...(parent?overrides(t,parent):{}),...overrides(t,section)}
  if(!Object.keys(values).length)return values
  const bg=over(surface(values,section),'#000000'),neutral=ink(bg)
  const accent=values.accent
@@ -188,7 +199,7 @@ export function applyTheme(theme=current,section=tab){
  if(previous.highlight!==ui.highlight||previous.tint!==ui.tint){
   document.dispatchEvent(new CustomEvent('kgrv-glass-color',{detail:glassLight()}))
  }
- const bg=(assistant?v.chat:tab==='training'?v.gym:null)||v.bg||'#000000'
+ const bg=(assistant?v.chat:tab==='sport'?v.gym:null)||v.bg||'#000000'
  const text=v.text||'#f8f8fa'
  root.toggleAttribute('data-rescue',!!root.dataset.paint&&Math.min(contrast(text,bg),contrast(text,v.card||'#0d0d0f',bg),
   contrast(v.inactive||'#a1a1aa',bg),contrast(v.icon||'#e1e1e4',bg))<2.5)
@@ -196,6 +207,6 @@ export function applyTheme(theme=current,section=tab){
  if(meta.content!==bg.slice(0,7))meta.content=bg.slice(0,7)
 }
 export function assistantTheme(key){
- assistant=key
+ assistant=key?'intelligence':null
  if(current)applyTheme()
 }

@@ -1,15 +1,15 @@
-import {receiveDay,mountDaily} from './daily.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {assistantTheme} from '../themes.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {signal} from '../signals.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import * as db from './store.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import * as api from './api.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {receiveProposal,changed} from './workout.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {action,layout} from './shell.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {copy} from './clipboard.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {receiveDay,mountDaily} from './daily.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {assistantTheme} from '../themes.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {signal} from '../signals.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import * as db from './store.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import * as api from './api.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {receiveProposal,changed} from './workout.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {action,layout} from './shell.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {copy} from './clipboard.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -116,7 +116,7 @@ class Workspace{
   if(act==='copy')return copy(this.copies.get(button.closest('article')))
   if(this.task||this.processing||this.switching)return
   switch(act){
-   case 'tools':return (await import('./hub.js?v=kgrv-31-test-df9b2b75bf35ae95')).tools(this)
+   case 'tools':return (await import('./hub.js?v=kgrv-31-test-498cd21f9e9c0e5d')).tools(this)
    case 'attach':return pick(this)
    case 'local':return this.resume()
    case 'connect':return this.connect()
@@ -150,6 +150,7 @@ class Workspace{
   if(this.refreshTask)return
   const controller=this.refreshTask=new AbortController()
   const timer=setTimeout(()=>controller.abort(),15000)
+  this.accessError=''
   this.checking=!statusOnly
   this.sync()
   try{
@@ -162,6 +163,7 @@ class Workspace{
    this.hasSession=!!next.status
    if(!api.active(next.status))return 'Подписка истекла или отозвана.'
   }catch(e){
+   if(!controller.signal.aborted&&e.status===429)this.accessError=api.errorText(e)
    if(!controller.signal.aborted&&(e.status===401||e.status===403)){
     this.setAccess(emptyAccess())
     if(e.status===401)this.hasSession=false
@@ -174,7 +176,7 @@ class Workspace{
     this.checking=false
     if(this.dialog.open)this.sync()
     if(this.panel?.isConnected){
-     this.panel.querySelector('[data-subscription]').textContent=subscription(this.access.status)
+     this.panel.querySelector('[data-subscription]').textContent=this.accessError||subscription(this.access.status)
      const access=this.panel.querySelector('[data-do=access]')
      access.disabled=false
      access.lastChild.textContent=api.active(this.access.status)?'Обновить подписку':'Подключить доступ'
@@ -216,9 +218,17 @@ class Workspace{
   this.chat=null
   this.body.innerHTML=`<section class="aiGate"><div class="aiOffer">
    <span class="eyebrow">kgrv intelligence</span>
-   <h1>kgrv <span>AI</span></h1>
-   <p>Одна подписка для Claude и ChatGPT.<br>Разбирайте тренировки, следите за прогрессом и составляйте программы.</p>
-   <p class="small">Тестовый сайт использует действующий сервер. Активация расходует промокод.</p><div class="aiPrice between"><div><strong>30 дней</strong><small>Оплата вручную</small></div><b>$10</b></div>
+   <h1>Ваш персональный <span>интеллект.</span></h1>
+   <p>17 моделей ИИ, долговременная память, агентный режим, интернет-поиск и глубокая интеграция со всей экосистемой kgrv</p>
+   <p class="small">Тестовый сайт использует действующий сервер. Активация расходует промокод.</p><div class="aiPrice glass">
+    <div class="between"><strong>30 дней</strong><b>$12</b></div>
+    <a class="btn primary" href="https://t.me/kgrv091" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">
+     <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+     Купить подписку
+    </a>
+    <button type="button" class="aiOwner" aria-label="Скопировать имя владельца в Telegram @kgrv091">Telegram · @kgrv091 ${icon('copy',16)}</button>
+    <p class="muted small">Свяжитесь с владельцем в Telegram, оплатите подписку вручную и активируйте полученный промокод ниже.</p>
+   </div>
    <form autocomplete="off" class="stack">
     <label>Промокод<input name="promo" type="password" maxlength="256" placeholder="Введите код доступа" autocapitalize="off" spellcheck="false" autocomplete="off" required></label>
     <button class="btn primary">Активировать ${icon('arrow',18)}</button>
@@ -229,8 +239,9 @@ class Workspace{
    <details><summary>Каталог моделей · 17</summary>
    <p class="muted small">Доступность уточняется после подключения. ${disclaimer}</p>
    ${modelList(this.access,'claude')}${modelList(this.access,'chatgpt')}</details>
-   <p class="muted small">Промокод выдаётся после ручной оплаты. Срок и лимиты определяет подписка.</p>
+   <p class="muted small">Промокод выдаётся после ручной оплаты. Подписка предоставляет доступ к kgrv intelligence на 30 дней.</p>
   </div></section>`
+  this.$('.aiOwner').onclick=()=>copy('@kgrv091')
   const form=this.$('form')
   form.onsubmit=e=>{
    e.preventDefault()
@@ -247,6 +258,7 @@ class Workspace{
   if(!this.dialog.open||this.task)return
   if(!navigator.onLine){this.gate(api.offline);return}
   const task=this.begin(20000)
+  this.accessError=''
   this.gate(code?'Активируем доступ…':'Проверяем подписку…')
   let message=''
   try{
@@ -382,7 +394,7 @@ class Workspace{
   if(!chat.temporary&&(this.prefs.sleepRead||this.prefs.historyAccess||this.prefs.progress||this.prefs.taskRead)){
    const check=async()=>{
     if(!this.dialog.open||this.page!==page)return
-    const [{insights},filters,prefs]=await Promise.all([import('./insights.js?v=kgrv-31-test-df9b2b75bf35ae95'),db.loadRecord('dismissals'),db.preferences(this.key)])
+    const [{insights},filters,prefs]=await Promise.all([import('./insights.js?v=kgrv-31-test-498cd21f9e9c0e5d'),db.loadRecord('dismissals'),db.preferences(this.key)])
     if(!this.dialog.open||this.page!==page)return
     this.$('[data-action=tools]').classList.toggle('hasInsight',!!insights(prefs,filters).length)
    }
@@ -427,10 +439,11 @@ class Workspace{
   if(this.chat.auto){level.hidden=true;pick.textContent='Авто · по задаче'}
   if(!navigator.onLine)line.textContent=api.offline
   else if(this.checking)line.textContent='Проверяем доступ…'
-  else if(!valid)line.innerHTML=`<button data-action="connect" ${busy?'disabled':''}>${status?'Подписка неактивна':'Проверить доступ'} · kgrv AI ${icon('right',14)}</button>`
+  else if(!valid&&this.accessError)line.innerHTML=`${esc(this.accessError)} <button data-action="connect">Проверить доступ</button>`
+  else if(!valid)line.innerHTML=`<button data-action="connect" ${busy?'disabled':''}>${status?'Подписка неактивна':'Проверить доступ'} · kgrv intelligence ${icon('right',14)}</button>`
   else if(this.chat.search)line.textContent='К запросу добавлены фрагменты · '+this.chat.search.length
   else if(this.chat.auto)line.textContent=''
-  else if(!models[this.key].some(([id])=>allowed.has(id)))line.textContent='Для этого ассистента нет доступных моделей.'
+  else if(!models[this.key].some(([id])=>allowed.has(id)))line.textContent='В этом семействе нет доступных моделей.'
   else if(model&&!options)line.textContent='Эта модель недоступна. Выберите другую.'
   else if(effort&&!options?.includes(effort))line.textContent='Уровень недоступен. Выберите модель или уровень заново.'
   else line.textContent=''
@@ -493,14 +506,14 @@ class Workspace{
     info.className='small evo'
     info.innerHTML='<summary>Основания ответа</summary>'+(row.evidence||[]).map(esc).join('<br>')
     text.after(info)
-    if(row.sources)import('./hub.js?v=kgrv-31-test-df9b2b75bf35ae95').then(m=>info.insertAdjacentHTML('beforeend',m.links(row.sources)))
+    if(row.sources)import('./hub.js?v=kgrv-31-test-498cd21f9e9c0e5d').then(m=>info.insertAdjacentHTML('beforeend',m.links(row.sources)))
    }
    if(row.proposal?.agent){
     const chat=this.chat
-    import('./agent.js?v=kgrv-31-test-df9b2b75bf35ae95').then(m=>m.mountAgent(text,row.proposal,chat,index)).then(()=>{if(this.follow&&text.isConnected)this.bottom()}).catch(()=>text.textContent='План недоступен. Проверьте разрешения или повторите запрос.')
+    import('./agent.js?v=kgrv-31-test-498cd21f9e9c0e5d').then(m=>m.mountAgent(text,row.proposal,chat,index)).then(()=>{if(this.follow&&text.isConnected)this.bottom()}).catch(()=>text.textContent='План недоступен. Проверьте разрешения или повторите запрос.')
    }else if(row.proposal?.daily){mountDaily(text,row.proposal,this.chat,index).catch(()=>text.textContent='Предложение недоступно.')}else if(row.proposal){
     const chat=this.chat
-    import('./proposal.js?v=kgrv-31-test-df9b2b75bf35ae95').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
+    import('./proposal.js?v=kgrv-31-test-498cd21f9e9c0e5d').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
      if(text.isConnected&&this.follow)this.bottom()
     }).catch(()=>{text.textContent='Предложение недоступно. Запросите новое.'})
    }else if(!row.sources)this.formatLater(text,row.content)
@@ -513,7 +526,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js?v=kgrv-31-test-df9b2b75bf35ae95').then(({render})=>{
+  import('./render.js?v=kgrv-31-test-498cd21f9e9c0e5d').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0
@@ -600,7 +613,7 @@ class Workspace{
    const question=retry?previous.pop():{role:'user',content,time:Date.now(),model,files}
    if(question?.role!=='user')return
    sources=question.sources||chat.search
-   routing=await import('./routing.js?v=kgrv-31-test-df9b2b75bf35ae95')
+   routing=await import('./routing.js?v=kgrv-31-test-498cd21f9e9c0e5d')
    kind=question.files?.some(f=>f.image)?'image':chat.agent?'agent':question.files?.length||question.content.length>600||/анализ|сравн|программ|план|причин/i.test(question.content)?'complex':'text'
    if(chat.auto){
     const result=routing.rank(this.access,question,chat.auto,chat.agent,await routing.stats(),chat.model)
@@ -619,7 +632,7 @@ class Workspace{
    }
    const status=this.$('.aiConnection')
    if(chat.agent)status.textContent='Подбираем разрешённые записи…'
-   const {build}=await import('./context.js?v=kgrv-31-test-df9b2b75bf35ae95')
+   const {build}=await import('./context.js?v=kgrv-31-test-498cd21f9e9c0e5d')
    request=await build({chat,key:this.key,prefs:saved,question,previous,payload,sources,agent:chat.agent&&!sources})
    if(!request||task.signal.aborted)return
    const {messages,verify}=request
@@ -655,7 +668,7 @@ class Workspace{
    usage=await generate(messages)
    task.signal.throwIfAborted()
    if(scope.agent||scope.reads){
-    const agent=await import('./agent.js?v=kgrv-31-test-df9b2b75bf35ae95')
+    const agent=await import('./agent.js?v=kgrv-31-test-498cd21f9e9c0e5d')
     const more=await agent.additional(scope,answer,saved,request)
     task.signal.throwIfAborted()
     if(more?.messages){

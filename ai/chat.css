@@ -1,9 +1,8 @@
 #aiSpace{
- --accent:#f4f4f6;--tint:202,213,238;--rail:min(760px,100%);--edge:clamp(14px,4.8vw,26px);
+ --accent:#f58b61;--tint:241,119,67;--rail:min(760px,100%);--edge:clamp(14px,4.8vw,26px);
  position:fixed;inset:0 0 auto;width:100%;height:100%;height:100dvh;max-height:none;margin:0;
  background:#000;color:#f8f8fa;border-radius:0;padding:0;overflow:hidden;
 }
-#aiSpace[data-assistant=claude]{--accent:#f58b61;--tint:241,119,67}
 #aiSpace::before{display:none}
 #aiSpace::backdrop{background:#000;backdrop-filter:none}
 #aiSpace[open] .aiShell{animation:aiIn calc(.16s * var(--motion)) cubic-bezier(.15,.83,.3,1.08)}
@@ -21,9 +20,9 @@
 .aiScroll,.aiGate{overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:thin;scrollbar-color:#fff3 transparent;flex:1;min-height:0}
 .aiGate{display:flex;padding:16px var(--edge) max(30px,env(safe-area-inset-bottom))}
 .aiOffer{position:relative;width:min(410px,100%);margin:auto;text-align:center;isolation:isolate}
-.aiOffer h1{font-size:clamp(2.5rem,10vw,3.2rem);font-weight:770;letter-spacing:-.068em}
+.aiOffer h1{font-size:clamp(1.7rem,7.6vw,2.25rem);font-weight:740;letter-spacing:-.05em;margin-top:8px}
 .aiOffer h1 span{font-weight:460;color:var(--accent)}
-.aiOffer>p:first-of-type{font-size:.92rem;line-height:1.55;color:#b5b5bc;max-width:38ch;margin:12px auto 26px;text-wrap:pretty}
+.aiOffer>p:first-of-type{font-size:.92rem;line-height:1.55;color:#b5b5bc;max-width:38ch;margin:10px auto 14px;text-wrap:pretty}
 .aiEmblem{
  position:relative;display:grid;place-items:center;margin:12px auto 22px;width:86px;height:86px;
  background:radial-gradient(ellipse at 42% -20%,#fff3,transparent 58%),linear-gradient(145deg,rgba(var(--tint),.14),transparent 44% 69%,rgba(var(--tint),.12));
@@ -35,7 +34,11 @@
  background:radial-gradient(ellipse closest-side,rgba(var(--tint),.13),transparent 90%)
 }
 .aiEmblem img{width:46px;height:46px;filter:drop-shadow(0 3px 8px #0007)}
-.aiPrice{padding:16px 3px;margin:0 0 20px;text-align:left;border-block:1px solid var(--line)}
+.aiPrice.glass{padding:12px 16px 16px;margin:14px 0 18px;border-radius:26px}
+.aiPrice .primary{display:flex;align-items:center;text-decoration:none;margin-top:10px;transition:scale calc(.22s * var(--motion)) var(--ease)}
+.aiPrice .primary:active{scale:.97}
+.aiPrice .aiOwner{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;user-select:text;-webkit-user-select:text}
+.aiPrice p{line-height:1.45;text-wrap:pretty}
 .aiPrice b{font-size:1.8rem;letter-spacing:-.05em}
 .aiPrice small,.aiResults small{display:block;color:var(--muted);margin-top:3px;font-size:.78rem}
 .aiOffer label{text-align:left;color:#c3c4ca}

@@ -1,12 +1,12 @@
-import {eventsFor,exception} from './schedule.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {installMap} from './optics.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {data,button,actions,put} from './daily.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {state,today,dateLabel,esc,icon,go} from './core.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './calendar.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {exerciseCount,setCount} from './editor.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {volume,latestRecord,fmt} from './stats.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {timer,stopwatch,plates} from './tools.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {openAssistant} from './ai/shell.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {eventsFor,exception} from './schedule.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {installMap} from './optics.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {data,button,actions,put} from './daily.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {state,today,dateLabel,esc,icon,go} from './core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './calendar.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {exerciseCount,setCount} from './editor.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {volume,latestRecord,fmt} from './stats.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {timer,stopwatch,plates} from './tools.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {openAssistant} from './ai/shell.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 // Completed sessions are replaced, never edited in place by the history editor.
 const records=new WeakMap()
 function currentRecord(rows){

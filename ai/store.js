@@ -1,5 +1,5 @@
-import {id} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {modelFor,levels} from './models.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {id} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {modelFor,levels} from './models.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 
 let connection
 export const maxAnswer=200_000
@@ -28,7 +28,7 @@ async function open(){
   if(oldVersion<3)db.createObjectStore('files')
   if(oldVersion<2)req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
  }
- req.onblocked=()=>import("../core.js?v=kgrv-31-test-df9b2b75bf35ae95").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
+ req.onblocked=()=>import("../core.js?v=kgrv-31-test-498cd21f9e9c0e5d").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
  const db=await result(req)
  db.onversionchange=()=>{db.close();connection=null}
  return db

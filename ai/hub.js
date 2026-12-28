@@ -1,13 +1,13 @@
-import {sheet,closeSheet,esc,download,confirmBox,go,toast} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {toggle,guard,field} from '../daily.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {assistants} from './models.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import * as db from './store.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {book,changeBook,entry,categories} from './memory.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {permissions as sources} from './workout.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {modes,stats} from './routing.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {engines,search} from './search.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {insights} from './insights.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {sheet,closeSheet,esc,download,confirmBox,go,toast} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {toggle,guard,field} from '../daily.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {assistants} from './models.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import * as db from './store.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {book,changeBook,entry,categories} from './memory.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {permissions as sources} from './workout.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {modes,stats} from './routing.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {engines,search} from './search.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {insights} from './insights.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 
 const button=(key,title,cls='btn')=>'<button type="button" class="'+cls+'" data-evo="'+key+'">'+esc(title)+'</button>'
 const date=t=>new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
@@ -122,7 +122,7 @@ function permissions(view){
   })
 }
 async function activity(view){
- const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-31-test-df9b2b75bf35ae95').then(m=>m.lastAgentChange())])
+ const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-31-test-498cd21f9e9c0e5d').then(m=>m.lastAgentChange())])
  if(!view.dialog.open)return
  const log=(jobs||[]).filter(j=>last?.id!==j.id||last.undone)
  if(last?.ops)log.unshift({...last,status:'applied'})

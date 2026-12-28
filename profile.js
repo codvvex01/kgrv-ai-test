@@ -1,11 +1,11 @@
-import {data,form,change,toggle as cardSwitch} from './daily.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {closeSheet} from './core.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {supportsVibration,updateVolume} from './signals.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {state,save,saveMedia,id,media,esc,icon,sheet,toast,go} from './core.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {apply} from './appearance.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {resizePhoto} from './diary.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {exportBackup,importBackup,rollback,wipe} from './backup.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {pickers,fillRange} from './controls.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {data,form,change,toggle as cardSwitch} from './daily.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {closeSheet} from './core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {supportsVibration,updateVolume} from './signals.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {state,save,saveMedia,id,media,esc,icon,sheet,toast,go} from './core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {apply} from './appearance.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {resizePhoto} from './diary.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {exportBackup,importBackup,rollback,wipe} from './backup.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {pickers,fillRange} from './controls.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 export function profile(host){
  const s=state.settings,p=state.profile
  const options=(label,k,items)=>`<div class="setting">${label}<select data-caption="${label}" data-pref="${k}">${Object.entries(items).map(([v,n])=>`<option value="${v}" ${s[k]===v?'selected':''}>${n}</option>`).join('')}</select></div>`
@@ -28,7 +28,7 @@ export function profile(host){
  ${link('colors','Темы и цвета','settings')}</div>
  <h2 class="soundTitle">Звуки и уведомления</h2><div class="group">${link('sounds','Сигналы и громкость','audio')}</div></section>
  <section><h2>Модули и приватность</h2><div class="group">${link('modules','Карточки главной','settings')}${link('privacy','Доступ kgrv intelligence','shield')}</div>
- <p>Разрешения и память хранятся отдельно для Claude и GPT. Фотографии и документы отправляются только по вашему выбору.</p>
+ <p>Общая память доступна в меню «Ещё». Доступ к данным настраивается для каждого семейства моделей. Фотографии и документы отправляются только по вашему выбору.</p>
  <h2>Управление данными</h2>
  <div class="group">${link('backup','Полная копия с фото','download')}${link('lite','Копия без фотографий','copy')}${link('import','Импорт копии','upload')}<input type="file" id="file" accept=".json,application/json" hidden>${link('undo','Локальный снимок','history')}</div>
  <p>Данные хранятся на устройстве. Браузер может очистить хранилище. Сохраняйте копии отдельно. Переписки, вложения чатов и сессия не входят в копию профиля. Экспорт текста доступен в истории ИИ.</p>
@@ -64,7 +64,7 @@ export function profile(host){
  })
  const openStudio=async mode=>{
   try{
-   const {openStudio}=await import('./studio.js?v=kgrv-31-test-df9b2b75bf35ae95')
+   const {openStudio}=await import('./studio.js?v=kgrv-31-test-498cd21f9e9c0e5d')
    if(host.isConnected)await openStudio(mode,()=>{for(const n of host.querySelectorAll('[data-pref][type=checkbox]'))n.checked=s[n.dataset.pref]})
   }catch{toast('Не удалось открыть настройки. Проверьте обновление приложения.')}
  }
@@ -78,7 +78,7 @@ export function profile(host){
  }
  $('#privacy').onclick=()=>{
   const el=sheet('<h2>Разрешения и память</h2><section class="stack"><p>Выберите семейство моделей. Вы можете отозвать доступ и очистить память.</p><button class="btn" data-family="claude">Claude</button><button class="btn" data-family="chatgpt">GPT</button></section>')
-  el.querySelectorAll('[data-family]').forEach(b=>b.onclick=async()=>{closeSheet();const m=await import('./ai/shell.js?v=kgrv-31-test-df9b2b75bf35ae95');m.openAssistant(b.dataset.family,false,true)})
+  el.querySelectorAll('[data-family]').forEach(b=>b.onclick=async()=>{closeSheet();const m=await import('./ai/shell.js?v=kgrv-31-test-498cd21f9e9c0e5d');m.openAssistant(b.dataset.family,false,true)})
  }
  $('#colors').onclick=()=>openStudio('colors')
  $('#sounds').onclick=()=>openStudio('sounds')

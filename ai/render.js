@@ -1,6 +1,6 @@
-import {Markdown,katex,hljs} from './vendor/text.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {copy} from './clipboard.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {esc,icon} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {Markdown,katex,hljs} from './vendor/text.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {copy} from './clipboard.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {esc,icon} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 
 const md=new Markdown({html:false,linkify:false,breaks:true,maxNesting:20})
 md.disable('image')

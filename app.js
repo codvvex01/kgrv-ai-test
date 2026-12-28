@@ -1,14 +1,14 @@
-import {watchUpdates} from './update.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {eventsFor} from './schedule.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {initSound} from './signals.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {applyTheme} from './themes.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {seed} from './catalog.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {initNav} from './nav.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {apply} from './appearance.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {home} from './home.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {renderProgress} from './stats.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {tick} from './tools.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {watchUpdates} from './update.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {eventsFor} from './schedule.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {initSound} from './signals.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {applyTheme} from './themes.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {seed} from './catalog.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {initNav} from './nav.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {apply} from './appearance.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {home} from './home.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {renderProgress} from './stats.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {tick} from './tools.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 const testRoot=new URL('/kgrv-ai-test/',location.origin)
 if(new URL('./',import.meta.url).href!==testRoot.href||![testRoot.pathname,testRoot.pathname+'index.html'].includes(location.pathname))throw Error('Неверный путь тестовой версии')
 const pane=document.querySelector('#app'),host=document.querySelector('#content')
@@ -57,7 +57,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js?v=kgrv-31-test-df9b2b75bf35ae95'),null,()=>import('./diary.js?v=kgrv-31-test-df9b2b75bf35ae95'),()=>import('./profile.js?v=kgrv-31-test-df9b2b75bf35ae95')]
+const sections=[null,()=>import('./training.js?v=kgrv-31-test-498cd21f9e9c0e5d'),null,()=>import('./diary.js?v=kgrv-31-test-498cd21f9e9c0e5d'),()=>import('./profile.js?v=kgrv-31-test-498cd21f9e9c0e5d')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))
@@ -111,11 +111,11 @@ async function route(i,view,restore){
   if(i===2)draw=renderProgress
   if(i===3){const diary=await load(i);draw=diary.renderDiary;if(token===seq)cleanup=diary.cleanupDiary}
   if(i===4)draw=(await load(i)).profile
-  if(i===5)draw=(await import('./food.js?v=kgrv-31-test-df9b2b75bf35ae95')).food
-  if(i===6)draw=(await import('./life.js?v=kgrv-31-test-df9b2b75bf35ae95')).life
-  if(i===7)draw=(await import('./overview.js?v=kgrv-31-test-df9b2b75bf35ae95')).overview
+  if(i===5)draw=(await import('./food.js?v=kgrv-31-test-498cd21f9e9c0e5d')).food
+  if(i===6)draw=(await import('./life.js?v=kgrv-31-test-498cd21f9e9c0e5d')).life
+  if(i===7)draw=(await import('./overview.js?v=kgrv-31-test-498cd21f9e9c0e5d')).overview
   if(token!==seq)return
-  applyTheme(undefined,['home','training','progress','diary','profile','home','diary','progress'][i])
+  applyTheme(undefined,['home','sport','progress','diary','profile','nutrition','life','progress'][i])
   pane.scrollTop=0;host.replaceChildren(root)
   const off=draw(root,view)
   if(typeof off==='function')cleanup=off

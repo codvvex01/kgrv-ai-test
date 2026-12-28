@@ -1,8 +1,8 @@
-import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {assistants,models,modelFor,levels} from './models.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {active} from './api.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {sharedData,permissions,changed} from './workout.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import * as db from './store.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {assistants,models,modelFor,levels} from './models.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {active} from './api.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import * as db from './store.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -54,7 +54,7 @@ export function chooseModel(view){
  el.querySelector('input').oninput=e=>{
   for(const node of el.querySelectorAll('[data-id]'))node.hidden=!node.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())
  }
- bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-31-test-df9b2b75bf35ae95')).auto(view)},model:async b=>{
+ bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-31-test-498cd21f9e9c0e5d')).auto(view)},model:async b=>{
   const {id,key:family}=b.dataset
   if(!modelFor(family,id))return
   if(chat.files?.some(f=>f.image)&&!access.vision?.has(id))return toast('Выберите модель с поддержкой фото или уберите изображения.')
@@ -182,7 +182,7 @@ export async function historyPanel(view,archive=false,query='',asc=false,selecte
   try{
    if(selected.size>32*1024*1024)throw Error()
    records=db.parseData(view.filter||view.key,await selected.text())
-  }catch{return toast('Проверьте формат, ассистента и размер файла (до 32 МБ).')}
+  }catch{return toast('Проверьте формат, семейство моделей и размер файла (до 32 МБ).')}
   if(!await confirmBox('Добавить чаты из файла ('+records.length+')? Существующие чаты сохранятся.', 'Импортировать'))return
   try{await db.importChats(view.filter||view.key,records);await draw();toast('Чаты импортированы','success')}
   catch(e){localError(e)}
@@ -219,19 +219,19 @@ function chatActions(view,c,back,selected){
 const toggle=(field,label,value)=>`<label class="between line"><span>${label}</span><input type="checkbox" role="switch" name="${field}" ${value?'checked':''}></label>`
 export function settings(view){
  const {prefs,key,access}=view
- const el=panel('Настройки · '+assistants[key],`<h3>kgrv AI</h3>
+ const el=panel('kgrv intelligence',`<h3>Подписка</h3>
  <p class="muted small" data-subscription>${view.checking?'Проверяем доступ…':esc(subscription(access.status))}</p>
  ${textButton('access',active(access.status)?'Обновить подписку':'Подключить доступ','shield')}
- ${view.hasSession?textButton('logout','Выйти из обоих ассистентов','back'):''}
+ ${view.hasSession?textButton('logout','Выйти из kgrv intelligence','back'):''}
  <button data-do="tools" class="btn">Инструменты и общая память</button><h3>Конфиденциальность</h3>
  <p class="muted small">Сообщение и недавнюю переписку обрабатывает сторонний поставщик triklz27.ru. Текст файлов и сжатые фото передаются с вашего подтверждения. Вложения хранятся на устройстве.</p>
  <h3>Данные приложения</h3>
  ${prefs.policy?'<small>Дополнительные разрешения в инструментах могут ограничивать использование этих источников.</small>':''}
- <p class="muted small">Разрешения действуют только для ${assistants[key]}. По теме запроса triklz27.ru получит выборку из разрешённых разделов. Программы включают сохранённые планы, рабочие веса и настройки тренировок. Фото, заметки и профиль исключены.</p>
+ <p class="muted small">Эти разрешения действуют только для моделей ${assistants[key]}. По теме запроса triklz27.ru получит выборку из разрешённых разделов. Программы включают сохранённые планы, рабочие веса и настройки тренировок. Фото, заметки и профиль исключены.</p>
  ${Object.entries(permissions).map(([field,label])=>toggle(field,label,prefs[field])).join('')}
  <p class="muted small">Для редактирования включите программы и предложения. Изменения сохраняются только после вашего подтверждения. Новая программа с нуля не требует доступа к существующим.</p>
  <button class="aiLink" data-do="undoPlan" hidden>Отменить последнее изменение программы</button>
- ${toggle('enabled','Использовать память',prefs.enabled)}
+ ${toggle('enabled','Память семейства '+assistants[key],prefs.enabled)}
  <p class="muted small">Заполняйте вручную. Передаются только подходящие к запросу записи. Общая память для всех моделей доступна в инструментах. Фрагменты прошлых ответов могут содержать эти данные. Для чистого контекста начните новый чат.</p>
  ${Object.entries(db.memoryFields).map(([field,label])=>`<label>${label}<textarea rows="2" maxlength="700" name="${field}">${esc(prefs.memory[field])}</textarea></label>`).join('')}
  <details><summary>Посмотреть дополнительные данные</summary><pre></pre></details>
@@ -256,7 +256,7 @@ export function settings(view){
    const next=read()
    if(prefs.policy){
     next.policy=structuredClone(prefs.policy)
-    const {writing}=await import('./tools.js?v=kgrv-31-test-df9b2b75bf35ae95')
+    const {writing}=await import('./tools.js?v=kgrv-31-test-498cd21f9e9c0e5d')
     for(const [d,key] of Object.entries(writing))if(key in next&&next[key]!==!!prefs[key]){
      next.policy[d].propose=next[key]
     }
@@ -273,7 +273,7 @@ export function settings(view){
    await commit(next)
   },
   undoPlan:async()=>{
-   const {undoLast}=await import('./proposal.js?v=kgrv-31-test-df9b2b75bf35ae95')
+   const {undoLast}=await import('./proposal.js?v=kgrv-31-test-498cd21f9e9c0e5d')
    if(await undoLast(key))closeSheet()
   },
   clear:async()=>{if(await confirmBox('Удалить все записи памяти '+assistants[key]+'?', 'Очистить'))await commit({memory:{},enabled:false})},

@@ -1,11 +1,11 @@
-import {keysOnly,labelOK,percent,object} from './themes.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {keysOnly,labelOK,percent,object} from './themes.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 
-export const categories={workout:'Тренировки',timers:'Таймеры',ui:'Интерфейс',ai:'Ассистенты'}
+export const categories={workout:'Тренировки',timers:'Таймеры',ui:'Интерфейс',ai:'kgrv intelligence'}
 export const events={
  start:['Начало тренировки','workout'],set:['Завершение подхода','workout'],exercise:['Завершение упражнения','workout'],
  finish:['Завершение тренировки','workout'],record:['Личный рекорд','workout'],
  restStart:['Начало отдыха','timers'],warning:['До конца отдыха 5 секунд','timers'],restEnd:['Окончание отдыха','timers'],timer:['Окончание таймера','timers'],
- claude:['Ответ Claude','ai'],chatgpt:['Ответ ChatGPT','ai'],error:['Ошибка','ui'],success:['Успешное действие','ui']
+ claude:['Ответ модели Claude','ai'],chatgpt:['Ответ модели GPT','ai'],error:['Ошибка','ui'],success:['Успешное действие','ui']
 }
 export const patterns={off:['Нет',[]],short:['Короткая',[55]],double:['Двойная',[140,80,140]],long:['Длинная',[340]],custom:['Свой шаблон',[]]}
 export const supportsVibration=()=>typeof navigator.vibrate==='function'

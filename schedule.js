@@ -1,5 +1,5 @@
-import {data,isDate,isTime,requireValue as check,text,uid,stamped} from './daily.js?v=kgrv-31-test-df9b2b75bf35ae95'
-import {weekday,add} from './calendar.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {data,isDate,isTime,requireValue as check,text,uid,stamped} from './daily.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {weekday,add} from './calendar.js?v=kgrv-31-test-498cd21f9e9c0e5d'
 export const kinds=['Привычка','Задача','Цель','Уход']
 export const repeats={once:'Один раз',daily:'Ежедневно',week:'Дни недели'}
 export const states=['В плане','Готово','Пропуск']

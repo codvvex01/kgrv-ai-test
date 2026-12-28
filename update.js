@@ -4,7 +4,7 @@ export function watchUpdates(state){
  const sw=navigator.serviceWorker
  const root=new URL('./',import.meta.url)
  const script=new URL('sw.js',root).href
- const build=new URL(import.meta.url).searchParams.get('v')||'kgrv-31-test-df9b2b75bf35ae95'
+ const build=new URL(import.meta.url).searchParams.get('v')||'kgrv-31-test-498cd21f9e9c0e5d'
  const key='kgrv:update:'+root.pathname
  let busy=false,reloading=false,used=false,lastCheck=0
  const protect=()=>{used=true}
