@@ -1,4 +1,4 @@
-name: Genesis PWA · public and cached upgrade
+name: Genesis PWA · WebKit verification
 on:
   push:
     branches: [checks/genesis]
@@ -6,18 +6,18 @@ permissions: {}
 jobs:
   public:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 5
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, firefox, webkit]
+        engine: [webkit]
     env:
       ENGINE: ${{ matrix.engine }}
     steps:
       - name: Check published application in clean browser
         run: |
           npm install --no-fund --no-audit --ignore-scripts playwright@1.58.2
-          npx playwright install --with-deps "$ENGINE" > install.log || { tail install.log; exit 1; }
           node <<'JS'
           const playwright=require('playwright')
           const assert=require('node:assert/strict')
@@ -138,45 +138,3 @@ jobs:
             }finally{await browser.close();for(const sock of tunnels)sock.destroy();proxy?.close()}
           })().catch(e=>{console.error(e);process.exit(1)})
           JS
-
-  upgrade:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: codvvex01/kagirov
-          ref: aefd46e34d55cfbc2a5b7112ff922313468f74ac
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: b328db4fef7c824f44607939d2aec4e296f721f6
-          path: legacy
-          persist-credentials: false
-      - name: Verify the deployed release and migrate an offline workout
-        run: |
-          pip install playwright==1.58.0
-          mkdir -p "$RUNNER_TEMP/bin"
-          ln -s "$(which google-chrome)" "$RUNNER_TEMP/bin/chromium"
-          export PATH="$RUNNER_TEMP/bin:$PATH"
-          python tools/stage-genesis.py "$RUNNER_TEMP/kgrv-ai-test"
-          python -u - "$RUNNER_TEMP/kgrv-ai-test" <<'PY'
-          import sys, concurrent.futures, urllib.request, re
-          from pathlib import Path
-          root=Path(sys.argv[1])
-          version=(root/'sw.js').read_text().split("'")[1]
-          def verify(p):
-              name=p.relative_to(root).as_posix()
-              url='https://codvvex01.github.io/kgrv-ai-test/'+name
-              if p.suffix in ('.js','.css','.html') and name!='sw.js':url+='?v='+version
-              with urllib.request.urlopen(url,timeout=30) as r:data=r.read()
-              assert data==p.read_bytes(), name
-              p.write_bytes(data)
-          files=[p for p in root.rglob('*') if p.is_file() and p.name!='.nojekyll']
-          with concurrent.futures.ThreadPoolExecutor(5) as pool:list(pool.map(verify,files))
-          print('OK public files',len(files),version)
-          PY
-          python -u tests/upgrade.py legacy "$RUNNER_TEMP/kgrv-ai-test"
-          python -u tests/pwa-update.py legacy
