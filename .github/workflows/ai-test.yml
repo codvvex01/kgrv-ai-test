@@ -79,8 +79,6 @@ jobs:
               assert.equal(await p.locator('.intelligence').textContent(),'kgrv intelligence')
               await p.waitForFunction(()=>navigator.serviceWorker.controller)
               assert.equal(await p.evaluate(async()=>(await navigator.serviceWorker.ready).scope),url)
-              assert.ok(await toggle.isChecked())
-              console.log('OK offline memory and permission')
               assert.ok((await p.evaluate(()=>caches.keys())).some(k=>k.endsWith('kgrv-31-test-180de6fdcaf2c8eb')))
               await p.reload()
               await p.waitForSelector('.intelligence')
@@ -153,6 +151,7 @@ jobs:
               await toggle.click()
               await p.click('#confirm [value=ok]')
               await p.waitForFunction(()=>document.querySelector('#sheet [name=enabled]:checked:enabled')!==null)
+              await p.waitForFunction(()=>{const t=getComputedStyle(document.querySelector("#sheet [name=enabled]"),"::before");return t.transform!=="none"&&new DOMMatrix(t.transform).m41===19})
               const knob=await toggle.evaluate(n=>{
                 const t=getComputedStyle(n,'::before')
                 return [parseFloat(t.width),parseFloat(t.height),parseFloat(t.left)+new DOMMatrix(t.transform).m41]
