@@ -1,13 +1,13 @@
-import {id,state,esc,today,confirmBox,programRevision} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {add} from '../calendar.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {field,rows,data,fmt,stamped,upsert,change,text,isTime,isDate,requireValue as check,guard} from '../daily.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {eventsFor,defaultTask,validLife} from '../schedule.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {totals,keys,portion,validFood,sources} from '../nutrition.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {preferences,proposalStatus} from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {id,state,esc,today,confirmBox,programRevision} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {add} from '../calendar.js?v=kgrv-31-test-9106c6b226c799d9'
+import {field,rows,data,fmt,stamped,upsert,change,text,isTime,isDate,requireValue as check,guard} from '../daily.js?v=kgrv-31-test-9106c6b226c799d9'
+import {eventsFor,defaultTask,validLife} from '../schedule.js?v=kgrv-31-test-9106c6b226c799d9'
+import {totals,keys,portion,validFood,sources} from '../nutrition.js?v=kgrv-31-test-9106c6b226c799d9'
+import {preferences,proposalStatus} from './store.js?v=kgrv-31-test-9106c6b226c799d9'
 
 export const grants={
  foodRead:'Питание и вода',sleepRead:'Сон и самочувствие',taskRead:'Привычки и распорядок',careRead:'Уход',photoRead:'Фотодневник · только даты и категории',
- foodWrite:'Предлагать записи питания',taskWrite:'Предлагать действия распорядка',careWrite:'Предлагать процедуры ухода'
+ sleepWrite:'Предлагать записи сна и самочувствия',foodWrite:'Предлагать питание и воду',taskWrite:'Предлагать действия распорядка',careWrite:'Предлагать процедуры ухода'
 }
 const groups={food:/питан|калори|ккал|бжу|завтрак|обед|ужин|перекус|(?:^|\s)ед[уыеа](?:\s|$)|блюд|приём пищ|воду|вода/i,sleep:/сон|спал|сна|устал|самочувств|восстановл/i,care:/уход|процедур|гигиен/i,task:/распоряд|задач|привыч|расписани[ея] дня/i,photo:/фотодневник|дневник фото/i}
 const wants=/добав|запиш|внеси|созда|состав|запланир|перенес|измен|переимен|предложи/i
@@ -120,8 +120,8 @@ export async function mountDaily(node,p,chat,index){
    for(const input of box.querySelectorAll('input'))edited[input.name]=input.valueAsNumber
    const checkMeal=row.kind==='meal'?' · '+edited.grams+' г · ≈ '+edited.kcal+' ккал · Б/Ж/У '+keys.slice(1).map(k=>edited[k]).join('/'):''
    if(!await confirmBox('Применить изменение «'+c.name+'» на '+scope.date+checkMeal+'?','Применить'))return
-   const rights=await preferences(p.key)
-   const tools=await import('./tools.js?v=kgrv-31-test-180de6fdcaf2c8eb')
+   const rights=await preferences(p.key,p.model||chat.model)
+   const tools=await import('./tools.js?v=kgrv-31-test-9106c6b226c799d9')
    check(tools.writable(rights,scope.kind)&&(!prev||tools.readable(rights,scope.kind)),'Доступ отключён')
    check(p.key===chat.key&&rights[scope.kind+'Write']&&(!prev||rights[scope.kind+'Read']),'Доступ отключён')
    check(await proposalStatus(chat,index,p.id)==='pending'&&p.rev===programRevision(),'Данные изменились. Запросите заново.')

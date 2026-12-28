@@ -1,8 +1,8 @@
-import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {assistants,models,modelFor,levels} from './models.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {active} from './api.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {sharedData,permissions,changed} from './workout.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import * as db from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {assistants,models,modelFor,levels} from './models.js?v=kgrv-31-test-9106c6b226c799d9'
+import {active} from './api.js?v=kgrv-31-test-9106c6b226c799d9'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-31-test-9106c6b226c799d9'
+import * as db from './store.js?v=kgrv-31-test-9106c6b226c799d9'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -54,11 +54,11 @@ export function chooseModel(view){
  el.querySelector('input').oninput=e=>{
   for(const node of el.querySelectorAll('[data-id]'))node.hidden=!node.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())
  }
- bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-31-test-180de6fdcaf2c8eb')).auto(view)},model:async b=>{
+ bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-31-test-9106c6b226c799d9')).auto(view)},model:async b=>{
   const {id,key:family}=b.dataset
   if(!modelFor(family,id))return
   if(chat.files?.some(f=>f.image)&&!access.vision?.has(id))return toast('Выберите модель с поддержкой фото или уберите изображения.')
-  if(chat.model!==id&&(chat.count||chat.files?.length||key!==family&&chat.draft)&&!await confirmBox('Переключиться на '+modelFor(family,id)[1]+'? При отправке будут доступны до 18 последних сообщений и только выбранные вложения ('+(chat.files?.length||0)+'). Общая память и настройки '+assistants[family]+'. Чат перейдёт в эту группу.','Переключить'))return
+  if(chat.model!==id&&(chat.count||chat.files?.length||key!==family&&chat.draft)&&!await confirmBox('Переключиться на '+modelFor(family,id)[1]+'? При отправке будут доступны до 18 последних сообщений и только выбранные вложения ('+(chat.files?.length||0)+'). Общая память и единые разрешения с учётом ограничений модели. Чат перейдёт в эту группу.','Переключить'))return
   await view.select(id,id===chat.model&&access.models.get(id)?.includes(chat.effort)?chat.effort:'',family)
   closeSheet()
  }})
@@ -225,9 +225,9 @@ export function settings(view){
  ${view.hasSession?textButton('logout','Выйти из kgrv intelligence','back'):''}
  <button data-do="tools" class="btn">Инструменты и общая память</button><h3>Конфиденциальность</h3>
  <p class="muted small">Сообщение и недавнюю переписку обрабатывает сторонний поставщик triklz27.ru. Текст файлов и сжатые фото передаются с вашего подтверждения. Вложения хранятся на устройстве.</p>
- <h3>Данные приложения</h3>
- ${prefs.policy?'<small>Дополнительные разрешения в инструментах могут ограничивать использование этих источников.</small>':''}
- <p class="muted small">Эти разрешения действуют только для моделей ${assistants[key]}. По теме запроса triklz27.ru получит выборку из разрешённых разделов. Программы включают сохранённые планы, рабочие веса и настройки тренировок. Фото, заметки и профиль исключены.</p>
+ <h3>Общие разрешения</h3>
+ <p class="muted small">Быстрые настройки для всех 17 моделей. Дополнительные ограничения разделов и отдельных моделей учитываются при каждом запросе.</p>
+ ${textButton('rights',prefs.reviewRights?.length?'Уточнить различающиеся права':'Все разрешения','shield')}
  ${Object.entries(permissions).map(([field,label])=>toggle(field,label,prefs[field])).join('')}
  <p class="muted small">Для редактирования включите программы и предложения. Изменения сохраняются только после вашего подтверждения. Новая программа с нуля не требует доступа к существующим.</p>
  <button class="aiLink" data-do="undoPlan" hidden>Отменить последнее изменение программы</button>
@@ -236,7 +236,7 @@ export function settings(view){
  ${textButton('save','Сохранить настройки','check','primary')}
  ${textButton('wipe','Удалить данные '+assistants[key],'trash','danger')}`)
  const input=name=>el.querySelector('[name="'+name+'"]')
- const read=()=>({library:input('training').checked,
+ const read=()=>({library:input('training').checked&&(!prefs.training||!!prefs.library),
   ...Object.fromEntries(Object.keys(permissions).map(k=>[k,input(k).checked]))})
  const preview=()=>{if(el.querySelector('details').open)el.querySelector('pre').textContent=JSON.stringify(sharedData(read(),view.chat?.draft||undefined),null,2)}
  el.querySelector('details').ontoggle=preview
@@ -252,9 +252,9 @@ export function settings(view){
    const next=read()
    if(prefs.policy){
     next.policy=structuredClone(prefs.policy)
-    const {writing}=await import('./tools.js?v=kgrv-31-test-180de6fdcaf2c8eb')
+    const {writing}=await import('./tools.js?v=kgrv-31-test-9106c6b226c799d9')
     for(const [d,key] of Object.entries(writing))if(key in next&&next[key]!==!!prefs[key]){
-     next.policy[d].propose=next[key]
+     if(next.policy[d])next.policy[d].propose=next[key]
     }
    }
    const saved=await db.preferences(key)
@@ -264,18 +264,19 @@ export function settings(view){
    }
    const extra=Object.keys(permissions).filter(k=>next[k]&&!prefs[k]).map(k=>permissions[k])
    if(next.library&&!prefs.library&&prefs.training)extra.push('Другие сохранённые программы')
-   if(extra.length&&!await confirmBox('Разрешить '+assistants[key]+' — '+extra.join(', ')+'. Выбранные данные будут передаваться triklz27.ru по запросу.', 'Разрешить'))return
+   if(extra.length&&!await confirmBox('Разрешить всем моделям — '+extra.join(', ')+'. Выбранные данные будут передаваться triklz27.ru по запросу.', 'Разрешить'))return
    await commit(next)
   },
+  rights:async()=>{const hub=await import('./hub.js?v=kgrv-31-test-9106c6b226c799d9');if(el.isConnected)return hub.permissions(view)},
   undoPlan:async()=>{
-   const {undoLast}=await import('./proposal.js?v=kgrv-31-test-180de6fdcaf2c8eb')
+   const {undoLast}=await import('./proposal.js?v=kgrv-31-test-9106c6b226c799d9')
    if(await undoLast(key))closeSheet()
   },
-  memory:async()=>{const hub=await import('./hub.js?v=kgrv-31-test-180de6fdcaf2c8eb');if(el.isConnected)return hub.memory(view)},
+  memory:async()=>{const hub=await import('./hub.js?v=kgrv-31-test-9106c6b226c799d9');if(el.isConnected)return hub.memory(view)},
   wipe:async()=>{
    if(!await confirmBox('Удалить все локальные чаты, черновики и настройки '+assistants[key]+'? Общая память, подписка и тренировки сохранятся.', 'Удалить'))return
    // The legacy originals are stored in the family prefs being cleared.
-   await (await import('./memory.js?v=kgrv-31-test-180de6fdcaf2c8eb')).book()
+   await (await import('./memory.js?v=kgrv-31-test-9106c6b226c799d9')).book()
    await db.clearAssistant(key);closeSheet();view.prefs=await db.preferences(key)
    await view.showChat(db.newChat(key))
   },

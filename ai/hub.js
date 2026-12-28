@@ -1,13 +1,12 @@
-import {sheet,closeSheet,esc,download,confirmBox,go,toast} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {toggle,guard,field} from '../daily.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {assistants} from './models.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import * as db from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {book,changeBook,entry,categories,reviewReason,sensitive,secret,sameSubject,normalize} from './memory.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {permissions as sources} from './workout.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {modes,stats} from './routing.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {engines,search} from './search.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {insights} from './insights.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {sheet,closeSheet,esc,download,confirmBox,go} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {toggle,guard} from '../daily.js?v=kgrv-31-test-9106c6b226c799d9'
+import {models} from './models.js?v=kgrv-31-test-9106c6b226c799d9'
+import * as db from './store.js?v=kgrv-31-test-9106c6b226c799d9'
+import {book,changeBook,entry,categories,reviewReason,sensitive,secret,sameSubject,normalize} from './memory.js?v=kgrv-31-test-9106c6b226c799d9'
+import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-31-test-9106c6b226c799d9'
+import {permissions as sources} from './workout.js?v=kgrv-31-test-9106c6b226c799d9'
+import {modes,stats} from './routing.js?v=kgrv-31-test-9106c6b226c799d9'
+import {insights} from './insights.js?v=kgrv-31-test-9106c6b226c799d9'
 
 const button=(key,title,cls='btn')=>'<button type="button" class="'+cls+'" data-evo="'+key+'">'+esc(title)+'</button>'
 const date=t=>new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
@@ -36,9 +35,9 @@ export async function tools(view){
   (chat.temporary?'<b>Временный чат</b><p class="small muted">Без истории на диске, памяти и данных приложения. Закроется при смене чата.</p>':
   '<div class="tabs">'+button('chat','Чат',chat.agent?'':'active')+button('agent','Агент',chat.agent?'active':'')+'</div><small>Агент готовит план действий. Применение только после проверки и подтверждения.</small>')+
   button('temporary',chat.temporary?'Вернуться к истории':'Временный чат')+
-  button('web','Поиск в интернете')+button('memory','Общая память')+button('rights','Разрешения · '+assistants[view.key])+
+  button('memory','Общая память')+button('rights','Разрешения')+
   (chat.temporary?'':button('tips','Наблюдения'+(tips.length?' · '+tips.length:'')))+button('activity','Запросы и действия')+
-  button('settings','Настройки · '+assistants[view.key],'aiLink'),{
+  button('settings','Настройки','aiLink'),{
    chat:()=>mode(false),agent:()=>mode(true),
    temporary:async()=>{
     closeSheet()
@@ -46,7 +45,7 @@ export async function tools(view){
     await view.showChat({...db.newChat(view.key,p),temporary:true,transcript:[],blobs:new Map()})
    },
    memory:()=>memory(view),rights:()=>permissions(view),activity:()=>activity(view),
-   web:()=>web(view),tips:()=>recommendations(view,tips,filters||{}),
+   tips:()=>recommendations(view,tips,filters||{}),
    settings:()=>{closeSheet();return view.handle('settings')}
   })
  async function mode(value){
@@ -79,11 +78,26 @@ export async function memory(view){
    export:()=>download('kgrv-memory.json',new Blob([JSON.stringify({version:1,entries:list},null,2)],{type:'application/json'}))
   })
  const search=root.querySelector('[type=search]')
- function draw(){
-  root.querySelector('[data-list]').innerHTML=list.map((e,i)=>(categories[e.category]+' '+e.text).toLowerCase().includes(search.value.toLowerCase())?
-   '<section class="line"><strong>'+categories[e.category]+'</strong> · '+(e.episode?'Событие':'Факт')+'<p>'+esc(e.text)+'</p><small>'+esc(e.source)+(e.source.startsWith('Архив')?' · Перенесено ':' · Создано ')+date(e.created)+' · Обновлено '+date(e.updated)+(reviewReason(e)?' · '+reviewReason(e):'')+'</small>'+(reviewReason(e)?button('renew:'+i,'Подтвердить актуальность','aiLink'):'')+'<div class="between">'+button('edit:'+i,'Изменить','aiLink')+button('remove:'+i,'Удалить','aiLink')+'</div></section>':'').join('')||'<small>Нет записей</small>'
+ const out=root.querySelector('[data-list]')
+ let cursor=0
+ function draw(more=false){
+  if(!more){cursor=0;out.replaceChildren()}
+  const term=search.value.toLowerCase(),batch=[]
+  for(;cursor<list.length&&batch.length<32;cursor++){
+   const i=cursor,e=list[i]
+   if(!(categories[e.category]+' '+e.text).toLowerCase().includes(term))continue
+   batch.push('<section class="line"><strong>'+categories[e.category]+'</strong> · '+(e.episode?'Событие':'Факт')+'<p>'+esc(e.text)+'</p><small>'+esc(e.source)+(e.source.startsWith('Архив')?' · Перенесено ':' · Создано ')+date(e.created)+' · Обновлено '+date(e.updated)+(reviewReason(e)?' · '+reviewReason(e):'')+'</small>'+(reviewReason(e)?button('renew:'+i,'Подтвердить актуальность','aiLink'):'')+'<div class="between">'+button('edit:'+i,'Изменить','aiLink')+button('remove:'+i,'Удалить','aiLink')+'</div></section>')
+  }
+  out.insertAdjacentHTML('beforeend',batch.join(''))
+  if(cursor<list.length){
+   const next=document.createElement('button')
+   next.className='aiLink';next.textContent='Показать ещё'
+   next.onclick=()=>{next.remove();draw(true)}
+   out.append(next)
+  }
+  if(!out.childElementCount)out.textContent='Нет записей'
  }
- draw();search.oninput=draw
+ draw();search.oninput=()=>draw()
  root.onchange=guard(async e=>{
   if(e.target.type!=='checkbox')return
   const enabled=root.querySelector('[name=enabled]').checked
@@ -128,40 +142,51 @@ function edit(view,b,old){
    }
   })
 }
-function permissions(view){
+export function permissions(view){
  const p=view.prefs
- const root=panel('Разрешения · '+assistants[view.key],'<small>Выберите раздел и цель доступа. Для анализа отметьте источники внутри раздела. Календарь читает расписание при доступе к тренировочной программе. Все изменения требуют подтверждения. Отзыв не удаляет уже отправленные сведения.</small>'+
-  Object.entries(domains).map(([d,title])=>'<details><summary>'+title+'</summary>'+legacy[d].map(k=>toggle('source-'+k,sources[k],!!p[k])).join('')+Object.entries(rights).filter(([k])=>writing[d]||!['execute','propose'].includes(k)).map(([k,label])=>toggle(d+'-'+k,label,allows(p,d,k))).join('')+'</details>').join('')+
-  button('save','Сохранить разрешения','btn primary')+back,{
-   back:()=>tools(view),save:async()=>{
-    const policy={},patch={policy}
+ const denied=structuredClone(p.denied||{})
+ const modelNames=Object.fromEntries(Object.values(models).flat().map(([id,title])=>[id,title]))
+ const root=panel('Разрешения · kgrv intelligence',
+  (p.reviewRights?.length?'<b>Права Claude и GPT различались</b><small>До вашего выбора действуют только общие разрешения. Проверьте разделы с отметкой «Уточнить» и сохраните итоговые права.</small>':'')+
+  '<small>Общие для всех 17 моделей. Выберите раздел и цель доступа. Для анализа отметьте источники внутри раздела. Календарь читает расписание при доступе к тренировочной программе. Все изменения требуют подтверждения. Отзыв не удаляет уже отправленные сведения.</small>'+
+  Object.entries(domains).map(([d,title])=>'<details><summary>'+title+(p.reviewRights?.some(k=>legacy[d].includes(k)||k===writing[d]||k.startsWith(d+'-')||d==='training'&&k==='library')?' · Уточнить':'')+'</summary>'+legacy[d].map(k=>toggle('source-'+k,sources[k],!!p[k])).join('')+(d==='training'?toggle('source-library','Другие сохранённые программы',p.library):'')+Object.entries(rights).filter(([k])=>writing[d]||!['execute','propose'].includes(k)).map(([k,label])=>toggle(d+'-'+k,label,allows(p,d,k))).join('')+'</details>').join('')+
+  '<details><summary>Ограничить отдельную модель</summary><small>Можно только запретить использование раздела этой моделью.</small>'+select('limited','Модель',modelNames,view.chat?.model)+'<div data-blocks></div></details>'+
+  button('save','Сохранить разрешения','btn primary')+button('memory','Общая память','aiLink')+back,{
+   memory:()=>memory(view),back:()=>tools(view),save:async()=>{
+    const policy={},patch={policy,denied,reviewRights:[]}
     for(const input of root.querySelectorAll('input')){
+     if(input.closest('[data-blocks]'))continue
      const [d,k]=input.name.split('-')
      if(d==='source')patch[k]=input.checked
      else (policy[d]??={})[k]=input.checked
     }
-    if(p.training!==patch.training)patch.library=patch.training
+    patch.library=patch.training&&patch.library
     for(const [d,key] of Object.entries(writing))patch[key]=policy[d].propose
     if(!await confirmBox('Применить выбранные права? При разрешённой передаче triklz27.ru получит выборку по теме запроса.','Применить'))return
     await db.savePrefs(view.key,patch,p)
     view.prefs=await db.preferences(view.key);closeSheet()
    }
   })
+ const model=root.querySelector('[name=limited]'),box=root.querySelector('[data-blocks]')
+ const paint=()=>box.innerHTML=Object.entries({...domains,memory:'Общая память'}).map(([k,v])=>toggle(k,'Запретить · '+v,denied[model.value]?.includes(k))).join('')
+ model.onchange=paint
+ box.onchange=()=>{denied[model.value]=Array.from(box.querySelectorAll('input:checked'),el=>el.name)}
+ paint()
 }
 async function activity(view){
- const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-31-test-180de6fdcaf2c8eb').then(m=>m.lastAgentChange())])
+ const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-31-test-9106c6b226c799d9').then(m=>m.lastAgentChange())])
  if(!view.dialog.open)return
  const log=(jobs||[]).filter(j=>last?.id!==j.id||last.undone)
  if(last?.ops)log.unshift({...last,status:'applied'})
- const status={pending:'Ожидает подтверждения',applied:'Выполнено',undone:'Отменено',cancelled:'Отклонено'}
- panel('Запросы и действия','<details open><summary>Планы агента</summary>'+log.map(j=>'<p class="line">'+date(j.at)+' · '+status[j.status]+'<br>'+j.ops.map(k=>registry[k].label).join(' · ')+'</p>').join('')+'</details>'+
+ const status={new:'Новая задача',clarify:'Уточнение',planning:'Формирование',running:'Выполнение',error:'Ошибка',pending:'Ожидает подтверждения',applied:'Выполнено',undone:'Отменено',cancelled:'Отклонено'}
+ panel('Запросы и действия',button('diagnose','Экспорт диагностики','aiLink')+'<small>Без переписки, значений полей и данных профиля.</small><details open><summary>Планы агента</summary>'+log.map(j=>'<p class="line">'+date(j.at)+' · '+status[j.status]+'<br>'+j.ops.map(k=>registry[k].label).join(' · ')+'</p>').join('')+'</details>'+
   '<p>Последние запросы чата на устройстве · '+usage.length+'</p><small>Вход и выход в токенах указываются только по данным API. Тарифы недоступны.</small>'+
-  usage.map(x=>'<div class="line"><b>'+esc(x.model)+'</b><br><small>'+date(x.at)+' · '+(x.ok?'Ответ':x.cancelled?'Остановлено':'Ошибка')+(x.usage?' · вход '+x.usage.input+' · выход '+x.usage.output:'')+'</small></div>').join('')+back,{back:()=>tools(view)})
+  usage.map(x=>'<div class="line"><b>'+esc(x.model)+'</b><br><small>'+date(x.at)+' · '+(x.ok?'Ответ':x.cancelled?'Остановлено':'Ошибка')+(x.usage?' · вход '+x.usage.input+' · выход '+x.usage.output:'')+'</small></div>').join('')+back,{diagnose:async()=>{const {report}=await import('./diagnostics.js?v=kgrv-31-test-9106c6b226c799d9');download('kgrv-diagnostics.json',new Blob([JSON.stringify(await report(),null,2)],{type:'application/json'}))},back:()=>tools(view)})
 }
 export async function auto(view){
  const pref=await db.loadRecord('routing')
  const root=panel('Автовыбор',select('mode','Приоритет',modes,view.chat.auto||pref?.mode||'balanced')+
-  '<p class="small">Учитываются доступность, фото, режимы рассуждения, успешные ответы и скорость на устройстве. Права и заметки зависят от выбранного семейства. Перед сменой семейства потребуется согласие.</p>'+
+  '<p class="small">Учитываются доступность, фото, режимы рассуждения, успешные ответы и скорость на устройстве. Права общие с учётом ограничений выбранной модели. Перед сменой семейства потребуется согласие.</p>'+
   button('enable','Включить в этом чате','btn primary')+back,{
    enable:async()=>{
     const mode=root.querySelector('select').value
@@ -186,37 +211,5 @@ function recommendations(view,tips,filters){
   })
 }
 export function links(list){
- return list.map((r,i)=>'<div class="line"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer nofollow">['+(i+1)+'] '+esc(r.title)+'</a><br><small>'+esc(new URL(r.url).hostname)+(r.date?' · публикация '+esc(r.date):'')+' · получено '+date(r.at)+'</small><p>'+esc(r.snippet)+'</p></div>').join('')
-}
-function web(view){
- let controller,results,query
- const root=panel('Поиск в интернете',select('engine','Источник',engines)+field('query','Публичный запрос','','search','maxlength="180"')+
-  '<small>Выбранный сервис получит только введённый здесь запрос и сетевые данные браузера. Не вводите личные сведения. Для научных источников попробуйте английский язык.</small>'+
-  button('find','Искать','btn primary')+'<button data-stop hidden class="btn">Остановить</button><div role="status"></div><div data-results></div><button hidden class="btn" data-evo="ask">Сравнить с помощью ИИ</button>'+back,{
-   back:()=>tools(view),
-   find:async()=>{
-    if(!navigator.onLine)return toast('Для поиска нужен интернет.')
-    query=root.querySelector('input').value.trim()
-    const source=root.querySelector('select').value
-    controller=new AbortController()
-    stop.hidden=false;ask.hidden=true;out.replaceChildren();line.textContent='Ищем…'
-    try{
-     results=await search(source,query,controller.signal)
-     out.innerHTML=links(results);line.textContent='Фрагменты и метаданные · '+results.length;ask.hidden=false
-    }catch(e){line.textContent=controller.signal.aborted?'Поиск остановлен':e.message}
-    finally{stop.hidden=true}
-   },
-   ask:async()=>{
-    if(!view.hasSession||!navigator.onLine)return toast('Для ответа нужны подключённый доступ и интернет.')
-    if(!await confirmBox('Передать публичный запрос и фрагменты triklz27.ru в отдельном чате? Память и действия отключены для этого запроса.','Подготовить'))return
-    const chat=db.newChat(view.key,view.prefs)
-    if(view.chat.temporary)Object.assign(chat,{temporary:true,transcript:[],blobs:new Map()})
-    chat.draft='Сравни найденные источники по запросу «'+query+'». Укажи различия и даты.'
-    chat.search=results
-    await db.saveChat(chat)
-    closeSheet();await view.showChat(chat)
-   }
-  },()=>controller?.abort())
- const stop=root.querySelector('[data-stop]'),ask=root.querySelector('[data-evo=ask]'),line=root.querySelector('[role=status]'),out=root.querySelector('[data-results]')
- stop.onclick=()=>controller?.abort()
+ return list.filter(r=>{try{return ['http:','https:'].includes(new URL(r.url).protocol)}catch{return false}}).map((r,i)=>'<div class="line"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer nofollow">['+(i+1)+'] '+esc(r.title)+'</a><br><small>'+esc(new URL(r.url).hostname)+(r.date?' · публикация '+esc(r.date):'')+' · получено '+date(r.at)+'</small><p>'+esc(r.snippet)+'</p></div>').join('')
 }

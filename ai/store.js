@@ -1,5 +1,6 @@
-import {id} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {modelFor,levels} from './models.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {mergeAccess,splitPrefs,forModel} from './access.js?v=kgrv-31-test-9106c6b226c799d9'
+import {id} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {modelFor,levels} from './models.js?v=kgrv-31-test-9106c6b226c799d9'
 
 let connection
 export const maxAnswer=200_000
@@ -28,7 +29,7 @@ async function open(){
   if(oldVersion<3)db.createObjectStore('files')
   if(oldVersion<2)req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
  }
- req.onblocked=()=>import("../core.js?v=kgrv-31-test-180de6fdcaf2c8eb").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
+ req.onblocked=()=>import("../core.js?v=kgrv-31-test-9106c6b226c799d9").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
  const db=await result(req)
  db.onversionchange=()=>{db.close();connection=null}
  return db
@@ -49,11 +50,29 @@ const range=(chat,from=0,to=Infinity)=>IDBKeyRange.bound([chat.id,from],[chat.id
 export const list=key=>read('chats',s=>s.index('assistant').getAll(key))
 export const messages=(chat,from=0,to=Infinity)=>chat.temporary?Promise.resolve(structuredClone(chat.transcript.slice(from,to+1))):read('messages',s=>s.getAll(range(chat,from,to)))
 const defaults=()=>({memory:{},enabled:false,training:false})
-export const preferences=async key=>(await read('prefs',s=>s.get(key)))||defaults()
+const accessKey='evolution:2:permissions'
+export const rawPrefs=async key=>(await read('prefs',s=>s.get(key)))||defaults()
+function loadPrefs(s,key,fn){
+ const local=s.get(key),access=s.get(accessKey)
+ access.onsuccess=()=>{
+  const ready=shared=>fn(local.result||defaults(),shared)
+  if(access.result)return ready(access.result)
+  const other=s.get(key==='claude'?'chatgpt':'claude')
+  other.onsuccess=()=>{
+   const shared=mergeAccess(local.result,other.result)
+   s.put(shared,accessKey)
+   ready(shared)
+  }
+ }
+}
+export async function preferences(key,model){
+ let prefs
+ await transaction(['prefs'],'readwrite',s=>loadPrefs(s,key,(local,common)=>{prefs={...local,...common}}))
+ return forModel(prefs,model)
+}
 export async function startup(key){
- const [prefs,bearer]=await transaction(['prefs'],'readonly',s=>
-  Promise.all([result(s.get(key)),result(s.get(sessionKey))]))
- return {prefs:prefs||defaults(),bearer}
+ const [prefs,bearer]=await Promise.all([preferences(key),token()])
+ return {prefs,bearer}
 }
 export async function latest(key){
  await queue
@@ -72,11 +91,12 @@ export async function latest(key){
 }
 // Model changes in a stale tab must never restore an old consent or memory.
 export const savePrefs=(key,patch,expected)=>transaction(['prefs'],'readwrite',(s,t)=>{
- const req=s.get(key)
- req.onsuccess=()=>{
-  if(expected&&JSON.stringify(req.result||defaults())!==JSON.stringify(expected))return t.abort()
-  s.put({memory:{},enabled:false,training:false,...req.result,...patch},key)
- }
+ loadPrefs(s,key,(old,shared)=>{
+  if(expected&&JSON.stringify({...old,...shared})!==JSON.stringify(expected))return t.abort()
+  const {common,local}=splitPrefs(patch)
+  if(Object.keys(common).length)s.put({...shared,...common,accessRev:shared.accessRev+1},accessKey)
+  if(Object.keys(local).length)s.put({...old,...local},key)
+ })
 })
 
 // Serialize draft snapshots with message writes. Never replace a newer
@@ -270,6 +290,7 @@ export async function proposalStatus(chat,index,command,status){
     if(status){
      if(value!=='pending'&&!(value==='applied'&&status==='undone')){t.abort();return}
      row.proposal.status=status
+     if(row.task)row.task.status=status
      messages.put(row,[chat.id,index])
     }
    }
@@ -327,7 +348,7 @@ export async function auditThreads(){
 
 // Independent versioned records in the existing prefs store. Never enumerate
 // arbitrary keys (the same store holds the bearer). Updates are serialized by IDB.
-const records=new Set(['memory','routing','usage','dismissals','jobs'])
+const records=new Set(['memory','routing','usage','dismissals','jobs','diagnostics'])
 function recordKey(name){
  if(!records.has(name))throw Error('unknown record')
  return 'evolution:1:'+name
@@ -356,12 +377,12 @@ export async function resolveMemory(chat,index,command,next){
  await queue
  await transaction(['prefs','messages'],'readwrite',(prefs,rows,t)=>{
   const key=recordKey('memory')
-  const lookup=rows.get([chat.id,index]),current=prefs.get(key)
+  const lookup=rows.get([chat.id,index]),rights=prefs.get(accessKey),current=prefs.get(key)
   current.onsuccess=()=>{
    const row=lookup.result,b=current.result,card=row?.memoryCard
    if(!card||card.id!==command.id||card.status!=='pending'||row.interrupted||row.role!=='assistant')return t.abort()
    if(next){
-    if(!b?.enabled||b.rev!==card.rev||next.rev!==b.rev+1)return t.abort()
+    if([chat.model,row.model].some(m=>rights.result?.denied?.[m]?.includes('memory'))||!b?.enabled||b.rev!==card.rev||next.rev!==b.rev+1)return t.abort()
     prefs.put(next,key)
    }
    card.status=next?'applied':'cancelled'

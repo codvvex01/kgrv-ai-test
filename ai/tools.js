@@ -1,35 +1,14 @@
-import {state,today} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {add,weekday,plan} from '../calendar.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {rows,isDate} from '../daily.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {eventsFor,states} from '../schedule.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {totals} from '../nutrition.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {volume} from '../stats.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {sharedData} from './workout.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {topics} from './memory.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {state,today} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {add,weekday,plan} from '../calendar.js?v=kgrv-31-test-9106c6b226c799d9'
+import {rows,isDate} from '../daily.js?v=kgrv-31-test-9106c6b226c799d9'
+import {eventsFor,states} from '../schedule.js?v=kgrv-31-test-9106c6b226c799d9'
+import {totals} from '../nutrition.js?v=kgrv-31-test-9106c6b226c799d9'
+import {volume} from '../stats.js?v=kgrv-31-test-9106c6b226c799d9'
+import {sharedData} from './workout.js?v=kgrv-31-test-9106c6b226c799d9'
+import {topics} from './memory.js?v=kgrv-31-test-9106c6b226c799d9'
 
-export const domains={training:'Спорт',food:'Питание',health:'Замеры',sleep:'Сон и восстановление',task:'Дела и привычки',care:'Уход',calendar:'Календарь'}
-export const rights={read:'Чтение',analyze:'Анализ',propose:'Предложения',execute:'Применять после подтверждения',remember:'Записи в общей памяти',send:'Передача модели'}
-export const legacy={training:['training','historyAccess','progress'],food:['foodRead'],sleep:['sleepRead'],health:['measurements'],task:['taskRead'],care:['careRead','photoRead'],calendar:[]}
-export const writing={training:'changes',food:'foodWrite',task:'taskWrite',care:'careWrite',calendar:'calendarWrite'}
-export function allows(p,d,right){
- if(!Object.hasOwn(domains,d)||!Object.hasOwn(rights,right))return false
- const explicit=p.policy?.[d]?.[right]
- if(typeof explicit==='boolean')return explicit&&(!(right==='execute'||right==='propose')||!!p[writing[d]])
- // Retain grants from Genesis. New cross-model memory and calendar access are opt-in.
- if(right==='remember')return false
- if(right==='execute'||right==='propose')return !!p[writing[d]]
- return legacy[d].some(k=>p[k]===true)
-}
-export const readable=(p,d,external=true)=>allows(p,d,'read')&&allows(p,d,'analyze')&&(!external||allows(p,d,'send'))
-export const writable=(p,d)=>allows(p,d,'propose')&&allows(p,d,'execute')
-export function filterPrefs(p){
- const result={...p,enabled:false,memory:{}}
- for(const [d,keys] of Object.entries(legacy)){
-  if(!readable(p,d))for(const k of keys)result[k]=false
-  if(writing[d])result[writing[d]]=allows(p,d,'propose')
- }
- return result
-}
+import {writing,readable} from './access.js?v=kgrv-31-test-9106c6b226c799d9'
+export * from './access.js?v=kgrv-31-test-9106c6b226c799d9'
 const round=n=>Math.round(n*10)/10
 function dailyFood(dates){
  const days=new Map()
@@ -78,6 +57,8 @@ export const registry={
  get_measurements:reader('health','measurements','Замеры · дата, масса, талия и рост',dates=>state.measurements.filter(r=>dates.includes(r.date)).map(r=>[r.date,...['mass','waist','height'].map(k=>r.values[k]??null)])),
  get_daily_schedule:reader('task','taskRead','Задачи, привычки и цели',(dates,refs)=>tasks(dates,['Задача','Цель','Привычка'],refs)),
  get_care:reader('care','careRead','Процедуры ухода',(dates,refs)=>tasks(dates,['Уход'],refs)),
+ water:writer('food','Вода',{date:'date',time:'time',ml:'number 1–10000'}),
+ health:writer('sleep','Сон и восстановление',{date:'день пробуждения',start:'YYYY-MM-DDTHH:mm?',end:'YYYY-MM-DDTHH:mm?',quality:'1–5?',mood:'1–5?',tired:'1–5?',sore:'1–5?'}),
  program:writer('training','Программа',{command:'kgrv'}),
  meal:writer('food','Приём пищи',{...common,grams:'number',kcal:'number',proteinG:'number',fatG:'number',carbsG:'number'}),
  task:writer('task','Задача',event),habit:writer('task','Привычка',event),goal:writer('task','Цель',event),
@@ -102,6 +83,7 @@ export function period(q,base=today()){
 }
 export function selectData(p,query,agent=false){
  const q=query.toLowerCase(),dates=period(q),refs={},data={}
+ if(/сегодня/.test(q)&&!dates.includes(today()))dates.push(today())
  const all=/сравн.*недел|итоги.*недел|анализ.*недел/.test(q)&&!topics(q).some(t=>t!=='life')
  const decline=/снизи|упал|паден|засто|хуже/.test(q)&&/результ|сил|тренир/.test(q)
  const planDay=/распоряд|расписан|календар|организуй|план.*день/.test(q)
@@ -109,11 +91,12 @@ export function selectData(p,query,agent=false){
  const wanted={
   training:all||decline||planDay||ask.includes('training')||/результат|силов/.test(q),
   food:all||decline||ask.includes('food')||/вод[ауые]|пищ|калори|бжу|продукт/.test(q),
-  sleep:all||decline||ask.includes('health'),task:all||planDay||/задач|дел[ао]|привыч|цели|цель/.test(q),
+  sleep:all||decline||ask.includes('health')||/самочувств|усталост|пробужден/.test(q),task:all||planDay||/задач|дел[ао]|привыч|цели|цель/.test(q),
   calendar:planDay||/расписан|календар/.test(q),care:ask.includes('care'),health:/замер|вес тела/.test(q)
  }
  for(const [name,t] of Object.entries(registry)){
   if(!wanted[t.domain]||t.risk!=='read'||!readable(p,t.domain)||!p[t.permission])continue
+  if(name==='get_calendar'&&!readable(p,'training'))continue
   if(name==='get_training_programs')continue // handled by workoutRequest with authorized target aliases
   if(name==='get_products'&&!/продукт|рецепт|блюд|меню/.test(q))continue
   if(t.domain==='training'&&!all&&!decline&&!/нагруз|период|сравн|недел|истори|результат|прошл/.test(q))continue

@@ -213,3 +213,5 @@
 .memoryCard button{margin:0}
 .memoryCard small{color:var(--muted);line-height:1.45}
 .memoryCard small:empty{display:none}
+.aiPlan [data-step] .grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))}
+.aiPlan [data-step] label:has(input[type=datetime-local]){grid-column:1/-1}

@@ -1,9 +1,9 @@
-import {signal} from '../signals.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {description} from '../catalog.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {validProgram,weekdays,noun} from '../editor.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {preferences,proposalStatus} from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {check,planChange,PlanError} from './commands.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {signal} from '../signals.js?v=kgrv-31-test-9106c6b226c799d9'
+import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {description} from '../catalog.js?v=kgrv-31-test-9106c6b226c799d9'
+import {validProgram,weekdays,noun} from '../editor.js?v=kgrv-31-test-9106c6b226c799d9'
+import {preferences,proposalStatus} from './store.js?v=kgrv-31-test-9106c6b226c799d9'
+import {check,planChange,PlanError} from './commands.js?v=kgrv-31-test-9106c6b226c799d9'
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const labels={edit:'Изменение программы',rebuild:'Переработка программы',create:'Новая программа',copy:'Копия программы',deload:'Облегчённая неделя'}
@@ -85,8 +85,8 @@ function refresh(){
 export async function applyProposal(plan,proposal,chat,index){
  const {id,key,rev,targetId}=proposal
  check(rev===programRevision()&&key===chat.key,conflict)
- const prefs=await preferences(key)
- const tools=await import('./tools.js?v=kgrv-31-test-180de6fdcaf2c8eb')
+ const prefs=await preferences(key,proposal.model||chat.model)
+ const tools=await import('./tools.js?v=kgrv-31-test-9106c6b226c799d9')
  check(tools.writable(prefs,'training')&&(!targetId||tools.readable(prefs,'training')),'Доступ отключён')
  check(prefs.changes===true&&(!targetId||prefs.training===true),'Доступ отключён. Проверьте разрешения в настройках ассистента.')
  if(targetId&&targetId!==state.activeId)check(prefs.library===true,'Доступ к другим программам отключён.')

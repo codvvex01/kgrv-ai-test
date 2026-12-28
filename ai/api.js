@@ -1,5 +1,5 @@
-import {available,modelFor,levels} from './models.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {available,modelFor,levels} from './models.js?v=kgrv-31-test-9106c6b226c799d9'
+import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-31-test-9106c6b226c799d9'
 
 const origin='https://kgrv-ai.kagirovvv768.workers.dev/v1/'
 const errors={
@@ -202,22 +202,37 @@ export async function readReply(response,model,append){
    usage={input:row.usage.prompt_tokens,output:row.usage.completion_tokens}
   const choice=row.choices?.[0]
   if(!choice)return
-  const text=choice.delta?.content??choice.message?.content
+  let text=choice.delta?.content??choice.message?.content
+  if(Array.isArray(text)){
+   if(text.some(part=>part?.type!=='text'||typeof part.text!=='string'))throw new ApiError(422,'Неизвестный формат содержимого модели.')
+   text=text.map(part=>part.text).join('')
+  }
+  if(complete&&text)throw new ApiError(422,'Получено продолжение после завершения ответа.')
   if(typeof text==='string'&&text){
    length+=text.length
    if(length>maxAnswer)throw new ApiError(413,'Ответ превысил размер сообщения.')
    append(text)
   }
-  if(choice.finish_reason==='length')throw new ApiError(413,'Достигнут лимит ответа.')
+  if(['length','max_tokens'].includes(choice.finish_reason))throw Object.assign(new ApiError(413,'Ответ обрезан поставщиком. План не применялся.'),{code:'truncated'})
   if(choice.finish_reason&&choice.finish_reason!=='stop')throw new ApiError(422,'Сервер остановил генерацию.')
   if(choice.finish_reason==='stop')complete=true
  }
  if(response.headers.get('content-type')?.includes('text/event-stream')){
   for await(const event of events(response)){
    if(event.trim()==='[DONE]'){complete=true;break}
-   consume(JSON.parse(event))
+   let parsed
+   try{parsed=JSON.parse(event)}catch{throw Object.assign(new ApiError(502,'Повреждён или оборван поток ответа API.'),{code:'truncated'})}
+   consume(parsed)
   }
- }else{consume(await json(response));complete=true}
- if(!complete||!length)throw new ApiError(502,'Ответ пуст или поток прерван.')
+ }else{
+  let row
+  try{row=await json(response)}catch(e){
+   if(e instanceof ApiError)throw e
+   throw new ApiError(502,'API вернул повреждённый или неполный JSON.')
+  }
+  consume(row);complete=true
+ }
+ if(!complete)throw Object.assign(new ApiError(502,'Ответ обрезан. Поток прерван до завершения.'),{code:'truncated'})
+ if(!length)throw new ApiError(502,'Поставщик вернул пустой ответ.')
  return usage
 }

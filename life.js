@@ -1,7 +1,7 @@
-import {today,go,esc,icon,sheet,closeSheet,confirmBox,toast,programRevision} from './core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {plan,add,calendar} from './calendar.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {button,actions,form,number,rows,data,fmt,dec,field,select,toggle,put,remove,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,text,isDate} from './daily.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {kinds,repeats,states,defaultTask,validLife,eventsFor,exception,hours} from './schedule.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {today,go,esc,icon,sheet,closeSheet,confirmBox,toast,programRevision} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {plan,add,calendar} from './calendar.js?v=kgrv-31-test-9106c6b226c799d9'
+import {button,actions,form,number,rows,data,fmt,dec,field,select,toggle,put,remove,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,text,isDate} from './daily.js?v=kgrv-31-test-9106c6b226c799d9'
+import {kinds,repeats,states,defaultTask,validLife,eventsFor,exception,hours} from './schedule.js?v=kgrv-31-test-9106c6b226c799d9'
 
 const dateField=d=>field('date','Дата',d,'date','required')
 const title=x=>field('name','Название',x,'text','required maxlength="120"')

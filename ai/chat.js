@@ -1,15 +1,16 @@
-import {receiveDay,mountDaily} from './daily.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {assistantTheme} from '../themes.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {signal} from '../signals.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import * as db from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import * as api from './api.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {receiveProposal,changed} from './workout.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {action,layout} from './shell.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {copy} from './clipboard.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {forModel} from './access.js?v=kgrv-31-test-9106c6b226c799d9'
+import {receiveDay,mountDaily} from './daily.js?v=kgrv-31-test-9106c6b226c799d9'
+import {assistantTheme} from '../themes.js?v=kgrv-31-test-9106c6b226c799d9'
+import {signal} from '../signals.js?v=kgrv-31-test-9106c6b226c799d9'
+import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-31-test-9106c6b226c799d9'
+import * as db from './store.js?v=kgrv-31-test-9106c6b226c799d9'
+import * as api from './api.js?v=kgrv-31-test-9106c6b226c799d9'
+import {receiveProposal,changed} from './workout.js?v=kgrv-31-test-9106c6b226c799d9'
+import {action,layout} from './shell.js?v=kgrv-31-test-9106c6b226c799d9'
+import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-31-test-9106c6b226c799d9'
+import {copy} from './clipboard.js?v=kgrv-31-test-9106c6b226c799d9'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-31-test-9106c6b226c799d9'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -116,7 +117,7 @@ class Workspace{
   if(act==='copy')return copy(this.copies.get(button.closest('article')))
   if(this.task||this.processing||this.switching)return
   switch(act){
-   case 'tools':return (await import('./hub.js?v=kgrv-31-test-180de6fdcaf2c8eb')).tools(this)
+   case 'tools':return (await import('./hub.js?v=kgrv-31-test-9106c6b226c799d9')).tools(this)
    case 'attach':return pick(this)
    case 'local':return this.resume()
    case 'connect':return this.connect()
@@ -219,7 +220,7 @@ class Workspace{
   this.body.innerHTML=`<section class="aiGate"><div class="aiOffer">
    <span class="eyebrow">kgrv intelligence</span>
    <h1>Ваш персональный <span>интеллект.</span></h1>
-   <p>17 моделей ИИ, долговременная память, агентный режим, интернет-поиск и глубокая интеграция со всей экосистемой kgrv</p>
+   <p>17 моделей ИИ, долговременная память, агентный режим и глубокая интеграция со всей экосистемой kgrv</p>
    <p class="small">Тестовый сайт использует действующий сервер. Активация расходует промокод.</p><div class="aiPrice glass">
     <div class="between"><strong>30 дней</strong><b>$12</b></div>
     <a class="btn primary" href="https://t.me/kgrv091" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">
@@ -394,7 +395,7 @@ class Workspace{
   if(!chat.temporary&&(this.prefs.sleepRead||this.prefs.historyAccess||this.prefs.progress||this.prefs.taskRead)){
    const check=async()=>{
     if(!this.dialog.open||this.page!==page)return
-    const [{insights},filters,prefs]=await Promise.all([import('./insights.js?v=kgrv-31-test-180de6fdcaf2c8eb'),db.loadRecord('dismissals'),db.preferences(this.key)])
+    const [{insights},filters,prefs]=await Promise.all([import('./insights.js?v=kgrv-31-test-9106c6b226c799d9'),db.loadRecord('dismissals'),db.preferences(this.key)])
     if(!this.dialog.open||this.page!==page)return
     this.$('[data-action=tools]').classList.toggle('hasInsight',!!insights(prefs,filters).length)
    }
@@ -441,7 +442,6 @@ class Workspace{
   else if(this.checking)line.textContent='Проверяем доступ…'
   else if(!valid&&this.accessError)line.innerHTML=`${esc(this.accessError)} <button data-action="connect">Проверить доступ</button>`
   else if(!valid)line.innerHTML=`<button data-action="connect" ${busy?'disabled':''}>${status?'Подписка неактивна':'Проверить доступ'} · kgrv intelligence ${icon('right',14)}</button>`
-  else if(this.chat.search)line.textContent='К запросу добавлены фрагменты · '+this.chat.search.length
   else if(this.chat.auto)line.textContent=''
   else if(!models[this.key].some(([id])=>allowed.has(id)))line.textContent='В этом семействе нет доступных моделей.'
   else if(model&&!options)line.textContent='Эта модель недоступна. Выберите другую.'
@@ -506,23 +506,23 @@ class Workspace{
     info.className='small evo'
     info.innerHTML='<summary>Основания ответа</summary>'+(row.evidence||[]).map(esc).join('<br>')
     text.after(info)
-    if(row.sources)import('./hub.js?v=kgrv-31-test-180de6fdcaf2c8eb').then(m=>info.insertAdjacentHTML('beforeend',m.links(row.sources)))
+    if(row.sources)import('./hub.js?v=kgrv-31-test-9106c6b226c799d9').then(m=>info.insertAdjacentHTML('beforeend',m.links(row.sources)))
    }
    if(row.memoryCard){
     const card=document.createElement('section')
     card.className='aiPlan stack memoryCard'
     card.setAttribute('aria-live','polite')
     text.after(card)
-    import('./memory-tool.js?v=kgrv-31-test-180de6fdcaf2c8eb').then(m=>m.mount(card,row.memoryCard,this.chat,index)).then(()=>{
+    import('./memory-tool.js?v=kgrv-31-test-9106c6b226c799d9').then(m=>m.mount(card,row.memoryCard,this.chat,index)).then(()=>{
      if(card.isConnected&&this.follow)this.bottom()
     }).catch(()=>card.textContent='Не удалось открыть карточку памяти.')
    }
    if(row.proposal?.agent){
     const chat=this.chat
-    import('./agent.js?v=kgrv-31-test-180de6fdcaf2c8eb').then(m=>m.mountAgent(text,row.proposal,chat,index)).then(()=>{if(this.follow&&text.isConnected)this.bottom()}).catch(()=>text.textContent='План недоступен. Проверьте разрешения или повторите запрос.')
+    import('./agent.js?v=kgrv-31-test-9106c6b226c799d9').then(m=>m.mountAgent(text,row.proposal,chat,index)).then(()=>{if(this.follow&&text.isConnected)this.bottom()}).catch(e=>text.textContent=e.name==='PlanError'?e.message:'Не удалось прочитать план. Проверьте локальное хранилище.')
    }else if(row.proposal?.daily){mountDaily(text,row.proposal,this.chat,index).catch(()=>text.textContent='Предложение недоступно.')}else if(row.proposal){
     const chat=this.chat
-    import('./proposal.js?v=kgrv-31-test-180de6fdcaf2c8eb').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
+    import('./proposal.js?v=kgrv-31-test-9106c6b226c799d9').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
      if(text.isConnected&&this.follow)this.bottom()
     }).catch(()=>{text.textContent='Предложение недоступно. Запросите новое.'})
    }else if(!row.sources)this.formatLater(text,row.content)
@@ -535,7 +535,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js?v=kgrv-31-test-180de6fdcaf2c8eb').then(({render})=>{
+  import('./render.js?v=kgrv-31-test-9106c6b226c799d9').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0
@@ -568,7 +568,7 @@ class Workspace{
   const rows=await db.messages(chat,Math.max(0,end-16),end)
   const source=rows.pop()
   // Copies retain conversational text, never an actionable capability.
-  for(const row of rows){delete row.proposal;delete row.memoryCard}
+  for(const row of rows){delete row.proposal;delete row.memoryCard;delete row.task;delete row.job}
   if(source?.role!=='user')return toast('Исходное сообщение не найдено')
   const edit=act==='edit'
   if(!await confirmBox('Создать новый чат с этим вопросом и последними сообщениями перед ним? Исходный чат сохранится.',edit?'Редактировать':'Создать и повторить'))return
@@ -577,7 +577,6 @@ class Workspace{
   next.count=rows.length
   next.last=rows.at(-1)?.time||0
   next.draft=source.content
-  if(source.sources)next.search=source.sources
   next.files=source.files||[]
   await db.saveChat(next,rows.map((row,i)=>[i,row]),{source:chat})
   await this.showChat(next)
@@ -599,7 +598,7 @@ class Workspace{
   const task=this.begin(150000)
   const input=this.$('textarea'),box=this.$('.aiMessages')
   let answer='',pending,streamText,frame,queued='',error='',sent=false,scope,received
-  let request,usage,routing,started,first,kind,sources
+  let request,usage,routing,started,first,kind
   const paint=()=>{
    frame=0
    if(!queued||!pending?.isConnected)return
@@ -621,12 +620,11 @@ class Workspace{
    const previous=await db.messages(chat,Math.max(0,chat.count-18))
    const question=retry?previous.pop():{role:'user',content,time:Date.now(),model,files}
    if(question?.role!=='user')return
-   sources=question.sources||chat.search
-   routing=await import('./routing.js?v=kgrv-31-test-180de6fdcaf2c8eb')
+   routing=await import('./routing.js?v=kgrv-31-test-9106c6b226c799d9')
    kind=question.files?.some(f=>f.image)?'image':chat.agent?'agent':question.files?.length||question.content.length>600||/анализ|сравн|программ|план|причин/i.test(question.content)?'complex':'text'
    if(chat.auto){
     const result=routing.rank(this.access,question,chat.auto,chat.agent,await routing.stats(),chat.model)
-    if(result.key!==this.key&&!await confirmBox('Авто выбрал '+result.label+'. Переключить чат и использовать разрешения '+assistants[result.key]+'?','Переключить'))return
+    if(result.key!==this.key&&!await confirmBox('Авто выбрал '+result.label+'. Переключить модель?','Переключить'))return
     if(task.signal.aborted)return
     model=result.model;effort=result.effort
     await this.select(model,effort,result.key,chat.auto)
@@ -634,6 +632,7 @@ class Workspace{
    }
    const payload=await prepareMessage(this,question,task.signal)
    if(!payload||task.signal.aborted)return
+   question.model=model
    const saved=await db.preferences(this.key)
    if(changed(saved,this.prefs)){
     this.prefs=saved
@@ -641,17 +640,17 @@ class Workspace{
    }
    const status=this.$('.aiConnection')
    if(chat.agent)status.textContent='Подбираем разрешённые записи…'
-   const {build}=await import('./context.js?v=kgrv-31-test-180de6fdcaf2c8eb')
-   request=await build({chat,key:this.key,prefs:saved,question,previous,payload,sources,agent:chat.agent&&!sources})
+   const {build}=await import('./context.js?v=kgrv-31-test-9106c6b226c799d9')
+   request=await build({chat,key:this.key,prefs:saved,question,previous,payload,agent:chat.agent&&!chat.temporary,retry})
    if(!request||task.signal.aborted)return
    const {messages,verify}=request
    await verify()
    if(task.signal.aborted)return
    scope=request.scope
-   if(sources)question.sources=sources
+   if(scope.job)question.job=scope.job.id
    const now=question.time
    if(!retry){
-    const changes={...chat,search:null,count:chat.count+1,draft:'',files:[],last:now,title:chat.title||(chat.draft.trim()||files[0]?.name||content).replace(/\s+/g,' ').slice(0,65)}
+    const changes={...chat,count:chat.count+1,draft:'',files:[],last:now,title:chat.title||(chat.draft.trim()||files[0]?.name||content).replace(/\s+/g,' ').slice(0,65)}
     await db.saveChat(changes,[[chat.count,question]])
     Object.assign(chat,changes)
     input.value=''
@@ -674,8 +673,26 @@ class Workspace{
    status.textContent=''
    if(scope.agent)pending.querySelector('[role=status]').textContent='Готовим план…'
    const generate=messages=>api.generate({key:this.key,model,effort,messages,images:payload.images,signal:task.signal,append,onAccess:a=>this.setAccess(a),verify,onSend:()=>{started=performance.now()}})
+   if(scope.job){
+    const engine=await import('./agent.js?v=kgrv-31-test-9106c6b226c799d9')
+    scope.job.status='planning'
+    await engine.logJob(scope.job,'planning').catch(()=>{})
+    if(scope.blocked){
+     if(scope.cancelPlan){
+      const index=chat.count-2
+      try{
+       await engine.decline(scope.cancelPlan,chat,index)
+       const boxForPlan=box.querySelector('[data-index="'+index+'"] .aiPlan')
+       if(boxForPlan)boxForPlan.textContent='План отменён'
+      }catch{scope.blocked={code:'stale',message:'Состояние плана изменилось. Проверьте его карточку.'}}
+     }
+     received=scope.blocked
+     answer=received.message
+     return
+    }
+   }
    if(scope.memory){
-    const tool=await import('./memory-tool.js?v=kgrv-31-test-180de6fdcaf2c8eb')
+    const tool=await import('./memory-tool.js?v=kgrv-31-test-9106c6b226c799d9')
     if(!scope.memory.local)usage=await generate(messages)
     task.signal.throwIfAborted()
     received=tool.receive(scope.memory,answer)
@@ -684,9 +701,9 @@ class Workspace{
    }
    usage=await generate(messages)
    task.signal.throwIfAborted()
-   if(scope.agent||scope.reads){
-    const agent=await import('./agent.js?v=kgrv-31-test-180de6fdcaf2c8eb')
-    const more=await agent.additional(scope,answer,saved,request)
+   if(scope.agent||scope.reads||scope.job){
+    const agent=await import('./agent.js?v=kgrv-31-test-9106c6b226c799d9')
+    const more=await agent.additional(scope,answer,forModel(saved,model),request)
     task.signal.throwIfAborted()
     if(more?.messages){
      if(!chat.temporary)routing.record({model,at:Date.now(),first:Math.round(first-started),kind,usage,ok:true}).catch(()=>{})
@@ -697,13 +714,15 @@ class Workspace{
      usage=await generate(more.messages)
      task.signal.throwIfAborted()
     }
-    if(more?.message)received=more
-    else if(scope.agent)received=agent.receiveAgent(scope,answer,this.key,saved)
+    await verify()
+    if(more?.message)received={...more,code:'cancelled'}
+    else if(scope.agent)received=agent.receiveAgent(scope,answer,this.key,forModel(saved,model))
     else if(/"read"\s*:/.test(answer))received={message:'Нужны уточнения. Укажите раздел и период.'}
-    if(received?.proposal)await agent.logJob(received.proposal,'pending').catch(()=>{})
-   }else if(!sources)received=receiveDay(scope.daily,answer,this.key)??await receiveProposal(scope,answer,this.key)
+    else if(scope.job&&answer.trim().endsWith('?'))received={message:answer,clarify:true}
+   }else received=receiveDay(scope.daily,answer,this.key)??await receiveProposal(scope,answer,this.key)
   }catch(e){
-   if(scope?.memory)answer=''
+   if(scope?.memory||scope?.job)answer=''
+   if(scope?.job)received={code:task.signal.aborted?'cancelled':e.status===409?'conflict':e.code==='truncated'?'truncated':'api',http:e.status}
    if(e.status===401||e.status===403){this.setAccess(emptyAccess());this.hasSession=!!await db.token()}
    if(e.name==='QuotaExceededError'||e.message==='conflict')localError(e)
    else error=!navigator.onLine?api.offline:task.timedOut?'Истекло время ожидания.':task.signal.aborted?'Генерация остановлена.':api.errorText(e)
@@ -712,23 +731,43 @@ class Workspace{
    input.readOnly=false
    pending?.remove()
    if(started&&!chat.temporary)routing.record({model,at:Date.now(),first:Math.round((first||performance.now())-started),kind,usage,ok:!!answer&&!error&&(!scope?.agent||!!received?.proposal),cancelled:task.signal.aborted}).catch(()=>{})
+   if(scope?.job&&sent){
+    const job=scope.job
+    job.status=received?.code==='cancelled'?'cancelled':error||received?.code?'error':received?.clarify?'clarify':received?.proposal?'pending':'applied'
+    const {logJob}=await import('./agent.js?v=kgrv-31-test-9106c6b226c799d9')
+    await logJob(received?.proposal||scope.cancelPlan||job,job.status).catch(()=>{})
+    const {diagnose}=await import('./diagnostics.js?v=kgrv-31-test-9106c6b226c799d9')
+    diagnose(received?.code||job.status,model,received?.http,received?.proposal?.steps.length)
+   }
    if(answer){
     if(scope?.suggestion&&!error&&!received?.proposal){
-     received=(await import('./memory-tool.js?v=kgrv-31-test-180de6fdcaf2c8eb')).receive(scope.suggestion)
+     received=(await import('./memory-tool.js?v=kgrv-31-test-9106c6b226c799d9')).receive(scope.suggestion)
      if(/(?:запомнил|сохранил|записал|добавил).{0,32}(?:памят|предпочт)|(?:я |уже )запомнил|сохранено в памят/i.test(answer))answer='Сведения можно сохранить после подтверждения.'
     }
     const row={role:'assistant',content:received?.message||answer,time:Date.now(),model,interrupted:!!error}
+    if(scope?.job)row.task=scope.job
+    if(scope?.blocked||received?.code)row.local=true
     if(received?.memoryCard&&!error&&!task.signal.aborted)row.memoryCard=received.memoryCard
     if(scope?.memory?.local)row.local=true
     if(request?.privateContext||row.memoryCard)row.privateContext=true
     if(request?.evidence.length)row.evidence=request.evidence
-    if(sources)row.sources=sources
-    if(received?.proposal&&!error&&!task.signal.aborted)row.proposal=received.proposal
+    if(received?.proposal&&!error&&!task.signal.aborted)row.proposal={...received.proposal,model}
     if(scope?.shared?.length)row.shared=scope.shared
     const index=chat.count++
     chat.last=row.time
     try{await db.saveChat(chat,[[index,row]])}
-    catch(e){delete row.proposal;delete row.memoryCard;localError(e)}
+    catch(e){
+     chat.count--
+     if(row.task){
+      row.task.status='error'
+      const {diagnose}=await import('./diagnostics.js?v=kgrv-31-test-9106c6b226c799d9')
+      diagnose('storage',model)
+      const {logJob}=await import('./agent.js?v=kgrv-31-test-9106c6b226c799d9')
+      await logJob(row.task,'error').catch(()=>{})
+      row.content='Ответ не сохранён. Проверьте свободное место.'
+     }
+     delete row.proposal;delete row.memoryCard;localError(e)
+    }
     box.append(this.article(row,index))
    }
    if(error&&sent){

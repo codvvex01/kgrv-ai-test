@@ -1,11 +1,11 @@
-import {data,form,change,toggle as cardSwitch} from './daily.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {closeSheet} from './core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {supportsVibration,updateVolume} from './signals.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {state,save,saveMedia,id,media,esc,icon,sheet,toast,go} from './core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {apply} from './appearance.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {resizePhoto} from './diary.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {exportBackup,importBackup,rollback,wipe} from './backup.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {pickers,fillRange} from './controls.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {data,form,change,toggle as cardSwitch} from './daily.js?v=kgrv-31-test-9106c6b226c799d9'
+import {closeSheet} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {supportsVibration,updateVolume} from './signals.js?v=kgrv-31-test-9106c6b226c799d9'
+import {state,save,saveMedia,id,media,esc,icon,sheet,toast,go} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {apply} from './appearance.js?v=kgrv-31-test-9106c6b226c799d9'
+import {resizePhoto} from './diary.js?v=kgrv-31-test-9106c6b226c799d9'
+import {exportBackup,importBackup,rollback,wipe} from './backup.js?v=kgrv-31-test-9106c6b226c799d9'
+import {pickers,fillRange} from './controls.js?v=kgrv-31-test-9106c6b226c799d9'
 export function profile(host){
  const s=state.settings,p=state.profile
  const options=(label,k,items)=>`<div class="setting">${label}<select data-caption="${label}" data-pref="${k}">${Object.entries(items).map(([v,n])=>`<option value="${v}" ${s[k]===v?'selected':''}>${n}</option>`).join('')}</select></div>`
@@ -64,7 +64,7 @@ export function profile(host){
  })
  const openStudio=async mode=>{
   try{
-   const {openStudio}=await import('./studio.js?v=kgrv-31-test-180de6fdcaf2c8eb')
+   const {openStudio}=await import('./studio.js?v=kgrv-31-test-9106c6b226c799d9')
    if(host.isConnected)await openStudio(mode,()=>{for(const n of host.querySelectorAll('[data-pref][type=checkbox]'))n.checked=s[n.dataset.pref]})
   }catch{toast('Не удалось открыть настройки. Проверьте обновление приложения.')}
  }
@@ -78,7 +78,7 @@ export function profile(host){
  }
  $('#privacy').onclick=()=>{
   const el=sheet('<h2>Разрешения и память</h2><section class="stack"><p>Выберите семейство для настройки доступа. Общая память доступна из обоих меню.</p><button class="btn" data-family="claude">Claude</button><button class="btn" data-family="chatgpt">GPT</button></section>')
-  el.querySelectorAll('[data-family]').forEach(b=>b.onclick=async()=>{closeSheet();const m=await import('./ai/shell.js?v=kgrv-31-test-180de6fdcaf2c8eb');m.openAssistant(b.dataset.family,false,true)})
+  el.querySelectorAll('[data-family]').forEach(b=>b.onclick=async()=>{closeSheet();const m=await import('./ai/shell.js?v=kgrv-31-test-9106c6b226c799d9');m.openAssistant(b.dataset.family,false,true)})
  }
  $('#colors').onclick=()=>openStudio('colors')
  $('#sounds').onclick=()=>openStudio('sounds')

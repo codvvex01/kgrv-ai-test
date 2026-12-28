@@ -1,5 +1,5 @@
-import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {add} from './calendar.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {add} from './calendar.js?v=kgrv-31-test-9106c6b226c799d9'
 
 export const blank=()=>({version:1,rows:[],groups:['Завтрак','Обед','Ужин','Перекус'],water:true,quick:[200,350,500],hidden:[],operations:[]})
 export const data=()=>state.daily||blank()
@@ -50,7 +50,7 @@ export async function put(row,old,files=[],extra){
 export async function remove(row){
  const files=[]
  if(row.images?.length){
-  const {media}=await import('./core.js?v=kgrv-31-test-180de6fdcaf2c8eb')
+  const {media}=await import('./core.js?v=kgrv-31-test-9106c6b226c799d9')
   for(const k of row.images){const blob=await media(k);if(blob)files.push([k,blob])}
  }
  const rev=await change(next=>{

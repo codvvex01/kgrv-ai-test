@@ -1,6 +1,6 @@
-import {bytes} from './api.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {loadRecord,modifyRecord,memoryFields,preferences} from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
-import {id} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {bytes} from './api.js?v=kgrv-31-test-9106c6b226c799d9'
+import {loadRecord,modifyRecord,memoryFields,preferences} from './store.js?v=kgrv-31-test-9106c6b226c799d9'
+import {id} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
 
 export const categories={
  goals:'Цели',preferences:'Предпочтения',habits:'Привычки',training:'Тренировки',
@@ -79,22 +79,27 @@ export function topics(s){
 }
 const themes={training:['training','equipment','likes','avoid','goals','age'],food:['food','diet','goals','age'],life:['routine','plans','habits','pending','decisions','goals'],health:['routine','age','goals'],care:['routine','age']}
 const words=s=>new Set(s.toLowerCase().match(/[\p{L}\d]{3,}/gu)?.map(w=>w.slice(0,5))||[])
-export function retrieve(b,prefs,query,allow,limit=2400,now=Date.now()){
+// Same ranking for the synchronous tests and the cooperative chat path.
+export function* selection(b,prefs,query,allow,limit=2400,now=Date.now()){
  const ts=topics(query),relevant=new Set(ts.flatMap(k=>themes[k])),terms=words(query)
  if(!b.enabled)return []
- const items=b.entries.filter(e=>!e.review&&!secret(e.text)&&!b.disabled.includes(e.category)&&(!e.domain||allow(e.domain)))
+ const items=[]
+ let n=0
  const recall=/что (?:ты )?(?:обо мне )?(?:помнишь|знаешь обо мне|я люблю|я предпочитаю)|что ты обо мне знаешь|(?:мои|у меня) предпочтения|что я просил.{0,8}запомнить|что мне нравится/i.test(query)
  const scored=[],latest=new Map()
  // For explicit key=value notes, only use the newest statement per key.
  // A stale replacement also supersedes the older value.
- for(const e of items){
+ for(const e of b.entries){
+  if(++n%96===0)yield
+  if(e.review||secret(e.text)||b.disabled.includes(e.category)||e.domain&&!allow(e.domain))continue
   const key=subject(e)
+  items.push({key,e})
   if(!key)continue
   const prior=latest.get(key)
   if(!prior||(prior.updated||0)<=(e.updated||0))latest.set(key,e)
  }
- for(const e of items){
-  const key=subject(e)
+ for(const {e,key} of items){
+  if(++n%96===0)yield
   if(key&&latest.get(key)!==e)continue
   const age=e.updated?(now-e.updated)/86400000:0
   if(reviewReason(e,now))continue
@@ -107,6 +112,7 @@ export function retrieve(b,prefs,query,allow,limit=2400,now=Date.now()){
  }
  const result=[],seen=new Set()
  for(const {e} of scored.sort((a,b)=>b.score-a.score||b.e.updated-a.e.updated)){
+  if(++n%96===0)yield
   const tag=e.text.toLowerCase()
   if(seen.has(tag))continue
   const row=[categories[e.category],e.episode?'Событие':'Подтверждено',e.updated?new Date(e.updated).toISOString().slice(0,10):'без даты',e.text]
@@ -116,4 +122,23 @@ export function retrieve(b,prefs,query,allow,limit=2400,now=Date.now()){
   if(result.length===6)break
  }
  return result
+}
+
+export function retrieve(...args){
+ const cursor=selection(...args)
+ let batch
+ do{batch=cursor.next()}while(!batch.done)
+ return batch.value
+}
+export async function pickMemory(...args){
+ const cursor=selection(...args)
+ let start=performance.now()
+ while(true){
+  const next=cursor.next()
+  if(next.done)return next.value
+  if(performance.now()-start<5)continue
+  if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
+  else await new Promise(resolve=>setTimeout(resolve,0))
+  start=performance.now()
+ }
 }
