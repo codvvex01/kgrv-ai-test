@@ -158,6 +158,7 @@ jobs:
               assert.equal(await p.locator('[data-evo=web]').count(),0)
               assert.equal(await p.locator('[data-evo=rights]').textContent(),'Разрешения')
               await p.click('[data-evo=rights]')
+              await p.click('#sheet details:has([name=limited]) summary')
               await p.waitForSelector('[name=limited]')
               assert.equal(await p.locator('[name=limited] option').count(),17)
               await p.locator('#sheet details summary').first().click()
