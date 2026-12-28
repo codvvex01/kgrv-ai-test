@@ -1,4 +1,4 @@
-name: Evolution · published release
+name: Premium · test Pages
 on:
   push:
     branches: [checks/evolution]
@@ -9,9 +9,9 @@ jobs:
     steps:
       - run: |
           import hashlib,urllib.request as u,concurrent.futures as f
-          files={"diary.css": "ffdb085c8a902c0ccaa00ec7c6b38202a2d6ffcb3a0eb230a79a10d7eabe4900", "sw.js": "8f46e436ef16d8d717846518f3926acb77f250e8567cf04b43c8b31085283a73", "stats.js": "05dd9698e0077ad7b4604b0fd023de63c8f496ca0a1394e8a792e123997d9d19", "backup.js": "c97c1762c1f7f1d0c45b3a9a9a7ce9a8988e9a340f231de4b3b858205f40c459", "home.css": "7de9ec4b1ad759e91f53d6ae4f600bf7b6eda72ff9546dc0cdabfa9baf656d86", "diary-photos.svg": "2a1c127f5a4781fddfbe50c254d182185671cab74fcf6df6868b50b0db6d73cc", "home.js": "0ea71eae1264e769dc63656cbecfa4127fdf476fff8cda11f6db87c867fedcd4", "diary-tape.svg": "87ce4f02b88f3b171062305338139c7e4d0b4cea25f223944879037a9cfe312d", "palette.css": "601c82fa252435013bc9ff1d3a29d8f2fa1abb6062aa14b5ee167c0e2ec0eff2", "controls.js": "a7e8821ce69dc53765008a1575f70a78f322c803e5fefe088562993c3fd97b0f", "solver.js": "51d8b4c951eab62336cdbced0d9eb979e6af22f498938d9783aeb9261605eea5", "studio.js": "3b736bb7d9b13eba826ef45bad7fd9a00e3cfc6172a817e0e8e50ba994f1817e", "OFL.txt": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57", "nutrition.js": "07dbdd99c0ae83bdfdccfeb0acdb64f367e8856f400e4197a569ea4c2a24e1d6", "daily.js": "20f53c941bae682e42464f2d51c3f3eb354b946a0561f1f692fd13e9c7aaa53d", "vision.js": "9bad363fabc1e8d8bf6e3836e2df075cf02b3d01782ccd496b68f0c282f50528", "detail.css": "3b5cd4f69cffaa18cff80dfcd6143ff7d77c01351d7530fd339116eef0c608b2", "validation.js": "c388c6d8e419687f5cc21f1b42e84a75512adf4bb559c0beb1c0431ceefa260f", "nav.js": "5366c11190626e9f9889852740d92c321cfa85f25b0acc1341d8215089d012f8", "schedule.js": "8497fee844ab046f194cbdb786560742d66eaff3ea938c70b3eacceb22f237ce", "maskable.png": "c1942678d1582c9707033de958319ad627415b363641a569cbe5d0f27fa641df", "optics.js": "3a6b9408e888f7576c03ce5caac03c4d2cdd8721157529922019a2fa6e396bc2", "latin.woff2": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90", "app.js": "295fe60890db65b1be3f291556cb97175e211f97f5c54fc40a98881ec26b7909", "glass.js": "1ced0f2dff4b4ff20252970166325e98ec2a1e490c995a58d4bcedd317b951f1", "history.js": "a8a130fa4fadfa46a06da7f902642d5891abf6e138b3cb57a7f9191fe0307b83", "themes.js": "98bbe5bbbf35fa1d1ba7a54a7893be7c869937ee5404fe1aa5cc1e513d3704ef", "overview.js": "d5c6a8904b468c29ab034c043f6fbce8c749ef149fe2abc9932f29b20a170d49", "forge-192.png": "74e0ea1c0e63693d182bf1a156f3fa66b26eba7b6c4f6de860025efe76e4413f", "tools.js": "a3e0f55fa2f6dde6b27b6c35cea65946382b1e93cb32d6037a9249428b81b551", "bar.svg": "7981a8d9448cba084c7a593abd53b857c76aacbadb5f3835adea9ac93d0187eb", "diary.js": "297abb395801ace9d08b3c951f4966dd5280d5c23d3cbc3497beb879d89cd012", "signals.js": "ac39a08393b006781168a03f20295d282878585d8d700cdf1dc3147b1818da71", "cyrillic.woff2": "1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c", "nav.css": "fd140446bc2d9bdbeebfc60c08bd4fc01f9bc80555d913792a1e246c1aead06c", "backup-codec.js": "3207ab1ae943ef92e729513aec941bd85952da627def83ca2549dbc334ceee9f", "base.css": "01ea50bc13a943ff2e255657f3fc0d9eb39a380575a20ee77a4fe25725a315da", "chrome.webp": "1569cdfde262a87990a8f5403859b5695f079a0805ea05d5f67f8ae5161245df", "recovery.webp": "26189e1004eb85007853753d05f8bae9c58bbcaf33791098bc2f407c022b2d84", "trend.svg": "ff83f362a8b4ebae38bcd2d7c43362bb49240a7ee7f42accb1bbf255a168aaef", "training.css": "83e5e21f21b0132e3d2591cb51c16bcaf1d15ebcb3bbef0776a7bb74954c07bb", "appearance.js": "dd7ff066bf16cd43995869a2c364bc0ca5dec63e3cf0a0c247e6b986fec2367b", "editor.js": "c3620d6df9e701558f1acd7a23f3425846256fdc21a078bb73b09f7aa6ab2772", "apple-touch-icon.png": "081746b3272e9066f65d044f1a79f53fd422348673597adad3a069c3c4838cd2", "core.js": "00613b4c4214a3b7250cbd246c92f3ae1f39e1430b811c293f7dd05749fb0774", "genesis.css": "e4cfcb37371c04141af50947527e701276e0343a1f3eab48bc20d5747bdec123", "training.js": "2ba55a0aad3424234cbfccaa888992f6dba8941f18bc78ac89fd033e01ac46b2", "alert.wav": "da683ea8c12f4aa4cf7f753f046c0155f1bd50a9864737e55e37d7140c03d609", "icons.js": "be2af96ebdb3b4c319c3ef64dbea067a7f623ca812555a2bf95edcbd442edfaf", "picker.js": "f2fa68f19049ba8e629c5e2a7a2a4168e1e4e2cc320050bedfd7beaeeb98c9d5", "calendar.js": "43a5d7e2b970009a703ea7a181afbc74cbcdcbffd93400205c52df8d7dbf2b41", "profile.js": "5d8c6a5e9852888c06f646d85b2bad9d7b9bd57ebc8601d5f3d29d32a9406cd1", "index.html": "b5ab88ce03a98c5fdbfa11558e79715e96841deaf8d8e81ea7ab86b40ced028c", "forge.webp": "ec15d74a6ed53ae4adc10ad41bf84472f36a450c48fb5fa4a011912fd3467e16", "studio.css": "4364c3c57828386f794a6ddf092b66d1ee5ddc9a33eeefe32d4b7ba719588afe", "food.js": "c3bd4065ed016d83cc62a63112633dd95c30ca24f0d3badab4ee38699f875434", "catalog.js": "2d73329025b6f449bef5139bda14f376bc40e9031b300527c2936660b90ba44f", "update.js": "65ce320314087399e98c9c5f2f926798c42ea2e3ec5ae10fcfa171c3c5b997d0", "life.js": "4c5b0e45ade0266679731261e04ffc835a9c21d9b7265bd0817874f387ed30d3", "manifest.webmanifest": "6ec358f30d34272fddd1b5de7d531692e363afd70335c18b527605f406645671", "forge-512.png": "25fd6ffd2d79a51e46d4422dc7962aa8461b6f04f3e2ef27cd41e94fa5eecf7b", "ai/openai.svg": "5771aa99832ea03f9ccda2d7ececf58464cb40217fc12a1321e7ccd170d73ae0", "ai/memory.js": "2595879611d4b0cf996ea351ffbc504d921844ed6131d4d80df962568b9bac12", "ai/agent.js": "5354ff049091ca924c5f808bfe873d03e1393b6816a8d855923d8c002753c912", "ai/api.js": "2acf241df219d0cb686025d34075c5794eb27d0ae9538d4d3ccdc2f93871ded1", "ai/diagnostics.js": "5d01b636f910ed3df7d5abc9fa95609377bea335dc7f8559562f7b170dab351d", "ai/daily.js": "51b32a547fa27687f55951438aa277de88fe1684e08c9434898a95aeb7885578", "ai/memory-tool.js": "5ddfa9e9abcbc75eb1320ceaa18fcd7c9457d55349cd5bafed67d34a01f6d545", "ai/hub.js": "03e88b456d9e3e981869e0daf77cf66706b0ec573dcb06929864eaf51868cc9d", "ai/store.js": "e7ad97c11a7a8299f2f319749c2d8e8abb9e42a7520537ed226d6d9ee3efb7f6", "ai/intent.js": "fd1bab6c5d9dc1c7e07418ab1725abe805582265d86af6b9b4b6d498239a9f28", "ai/insights.js": "fe063099306173f815a621bd1218181cceacd545f718498b4be65829af43bda5", "ai/tools.js": "1ec73a23a2b95073438bd6d2b254ba1039b2c93b0ecbd9b82c64e6265817af1f", "ai/access.js": "4bfe3fb91ca13b9c34e8b3506122e6dd0ce592a85e2e5620a926737445dda534", "ai/context.js": "2b2a0c8cf0d63ca35311bf534b188980348f96c6d47903f5b103fa711e20e3f1", "ai/chat.js": "261adee68bc824805e522b7da1e7ea49bfc09d0a5700515076cddfade65689ee", "ai/proposal.js": "e9492fc8ad7313a4684417c22d46db4af7100c1c62f0e4581ababb393bfaf961", "ai/models.js": "eabdc666cc9fe6e1310baafe521e76033241b3df4eec7e8f9158df6a2bfcfa12", "ai/commands.js": "1c665fbb6bfb9cfcdddaec2343c114ff8a772f9fd523b38422111f4c3ab77569", "ai/chat.css": "9611a2972a70e027f6381add11ae375129b415b785b2d09497bbde1b88d13ade", "ai/claude.svg": "7c232fc80d0a7e861e49c2bafefa9a644f7758b5c5e9cac0278a86bbf308b7ae", "ai/files.js": "073f50d61b4e68dc621c2ed7961a7f1047c79a907e17811a3cae1b4f0bd67897", "ai/routing.js": "7e7bb724303accaf89ac48444e97263a733235e1fb43674270b141f5bfa2b9ba", "ai/shell.js": "f21bfa7cefd00bcc890a14011023a3f7cacb87cea090725d20b244464abc022b", "ai/clipboard.js": "1b510786749ed4cb04f13a0a89b48c13e7a24d4039cc84304636b6517a0bf7e1", "ai/render.js": "d7ba3bf4eb147f8fa37432dcb6bad7b4741a8e75ef5e2e05cbfd2b5aef7c22d7", "ai/documents.js": "a958c612da8269fbc71c35732d852e952fa6525f79c12b2c653c8d9e03da9868", "ai/workout.js": "8a17a060cc68d7c520b7b23b97a16d09aa76636e08368c6e952b6ca2018f0e24", "ai/attachments.js": "e0c20063c8ee3d621aa79a43445555fb2c79234fb365b0ad75dda4f9fafcf481", "ai/panels.js": "132b296c07c5c37481d5e503151d3a53391eae89ffb5dd594437c41798bbbd98", "ai/vendor/pdf.js": "246b088f414359637e6403753a1e815caa4bd20e9c645be4b5ef4c89f405aafa", "ai/vendor/text.js": "7fa2ba65f819ff9462fdb246b0851f428cbdce14ccf595bb1a8df00aa936e6c9", "ai/vendor/office.js": "8f083ccbcc17d5ca98a9b2da2d59f8771eda169240d76ae2921bfda0566d10d4", "ai/vendor/DOCUMENT-LICENSES.txt": "ffd0f93b96ad4fe51a5cf4e0d44c1bc46f01233731e1d00ae3a4d8328f2ee37a", "ai/vendor/LICENSES.txt": "1d6c1782000392981dbcc0e4f7c1cd455cd40352c9f374d15ab4d58f441bd2ea", "ai/vendor/pdf.worker.js": "88b29a656ecf0b104c2ef1b620be099c523be2a57f27fbb8a42bdac6b8c9a4c0"}
+          files={"OFL.txt": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57", "ai/access.js": "4bfe3fb91ca13b9c34e8b3506122e6dd0ce592a85e2e5620a926737445dda534", "ai/agent.js": "3d879209442091137fb938d89fdb4fbe577850bf08fdec693f2a25b6102a0c51", "ai/api.js": "1c7d61ff6a07cc9e460d5595f855f7a6014613f3c8c6c446f5d27346d356b281", "ai/attachments.js": "78de61c2f8dd7236fc6ad5815226ef6ef06b8800df4829eb0dceee62c1c0cc89", "ai/chat.css": "9611a2972a70e027f6381add11ae375129b415b785b2d09497bbde1b88d13ade", "ai/chat.js": "787adecbdd568edbba740207ca4e2a46a24bbf32ad03a906ce1a7b53a7ecf76c", "ai/claude.svg": "7c232fc80d0a7e861e49c2bafefa9a644f7758b5c5e9cac0278a86bbf308b7ae", "ai/clipboard.js": "c88ad79f9718dbd31dcc6f434f2ff9d135f91589e352b4b3063ff8da608e15f0", "ai/commands.js": "b1ad0945858d343db9282d3204cb34fea84f84f832a322c869d96f1e3be63326", "ai/context.js": "26b585be830615c60b6d6c2bb9d8a81b84e88ebf87390ebfae65b8e33f2f36d5", "ai/daily.js": "d9cfa20d5d8616879400bc008b361e723d7896fadbc78998c34edcb950a6506b", "ai/diagnostics.js": "bbb875cd4bb15df248e146e93654757a2f90f0d6d610a6c8e68f364e6c0152f4", "ai/documents.js": "fa031a71b918b85266693070dada1287b0fb6ed584a5195cc17abf7ae188f29b", "ai/files.js": "af05553bc3a6577b0663de7ac3f3cfe8d78009e1a67ce69373e4cf943bf7e2c1", "ai/hub.js": "bbc050482e3827173b86104969795d38c4221103db3c45e4dbc92c393225404d", "ai/insights.js": "f77333b5da53e12b450a5783c85978238e613b8fdb398caa742045e96eabd854", "ai/intent.js": "542f8ac2d029217071fddf3ba480e97d206b1cf5effd677b747113f94ea52809", "ai/memory-tool.js": "3fa9171f0b972439f17265698b56301d14792bd427f50ed83518388cfb790cd3", "ai/memory.js": "cc580c5abf84af26100a61e4e4a0eda78b1c6a2838ee5f0517eb77703ecfacb1", "ai/models.js": "eabdc666cc9fe6e1310baafe521e76033241b3df4eec7e8f9158df6a2bfcfa12", "ai/openai.svg": "5771aa99832ea03f9ccda2d7ececf58464cb40217fc12a1321e7ccd170d73ae0", "ai/panels.js": "9cec2df6c12c44373820c3e7bcc5edcffe36e3ab1e9627674696f5c089ecc772", "ai/proposal.js": "50b0a38544a3051b777792a3291b3fddb2a847f147dbb860a6a71c72378f964b", "ai/render.js": "f04033c56fc2c06c789538f4e4e6080fae142a53467aa4562bb469ed37410f04", "ai/routing.js": "95cc88dfa3fb6084a5b9508c60793d245a90270a027bc6f865b712eeeab7b8f1", "ai/shell.js": "35b390b95825469216ca2d7519e86338aa0863372f8e22ff182e34f79df69452", "ai/store.js": "0896490ab59e153fdfb67973daa517f8faed3f7ef7aff303efe0d50c381a3998", "ai/tools.js": "af22cfc9dbc4f788f67cc52a9323499094be128143734210308b0f759ec88e8a", "ai/vendor/DOCUMENT-LICENSES.txt": "ffd0f93b96ad4fe51a5cf4e0d44c1bc46f01233731e1d00ae3a4d8328f2ee37a", "ai/vendor/LICENSES.txt": "1d6c1782000392981dbcc0e4f7c1cd455cd40352c9f374d15ab4d58f441bd2ea", "ai/vendor/office.js": "8f083ccbcc17d5ca98a9b2da2d59f8771eda169240d76ae2921bfda0566d10d4", "ai/vendor/pdf.js": "246b088f414359637e6403753a1e815caa4bd20e9c645be4b5ef4c89f405aafa", "ai/vendor/pdf.worker.js": "88b29a656ecf0b104c2ef1b620be099c523be2a57f27fbb8a42bdac6b8c9a4c0", "ai/vendor/text.js": "7fa2ba65f819ff9462fdb246b0851f428cbdce14ccf595bb1a8df00aa936e6c9", "ai/workout.js": "ac232f9065d677299ac5fd17c693dcee52465f85a2e6b44e66431b5e18af2653", "alert.wav": "da683ea8c12f4aa4cf7f753f046c0155f1bd50a9864737e55e37d7140c03d609", "app.js": "ff9c6bb704720fd315e93a49e52495c6774cfc472e0ea0c4eb51d53e8975ed48", "appearance.js": "1d14eece6f645a01b5fd771709aa1630d96567944623e6b7800e47659cfbd5d7", "apple-touch-icon.png": "081746b3272e9066f65d044f1a79f53fd422348673597adad3a069c3c4838cd2", "backup-codec.js": "3207ab1ae943ef92e729513aec941bd85952da627def83ca2549dbc334ceee9f", "backup.js": "e31effc42a2c78f7c7a08517e20c7b68528d2b23f0da8e74be9bbd66585ce7f0", "bar.svg": "7981a8d9448cba084c7a593abd53b857c76aacbadb5f3835adea9ac93d0187eb", "base.css": "01ea50bc13a943ff2e255657f3fc0d9eb39a380575a20ee77a4fe25725a315da", "calendar.js": "58dc7fa2007eade95aab881955fde82ff49c5d876dcd7bfe89ed458ffc7dc709", "catalog.js": "4061d7a6abbe0b9ba110a08e6831470a149a12a76207cd241ee89bf435490f79", "chrome.webp": "1569cdfde262a87990a8f5403859b5695f079a0805ea05d5f67f8ae5161245df", "controls.js": "3c96e0102a6e6f7aaa47f89286f7308058c9133d951d2e7275e10cb15c959cf7", "core.js": "95ba9b13dd09a5a384f2e584d191db66f4b8515125ba9c25132f253aae5ce909", "cyrillic.woff2": "1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c", "daily.js": "c510149d05ced19dbc1f1c74168cd00513882a32b720737e2939248bd5bc7022", "detail.css": "3b5cd4f69cffaa18cff80dfcd6143ff7d77c01351d7530fd339116eef0c608b2", "diary-photos.svg": "2a1c127f5a4781fddfbe50c254d182185671cab74fcf6df6868b50b0db6d73cc", "diary-tape.svg": "87ce4f02b88f3b171062305338139c7e4d0b4cea25f223944879037a9cfe312d", "diary.css": "ffdb085c8a902c0ccaa00ec7c6b38202a2d6ffcb3a0eb230a79a10d7eabe4900", "diary.js": "737b89c17675f220357b55d4c607bd935231e1bb123860b9c5c3708025466962", "editor.js": "26ece9d797ac0674988a511bf249db508a7a74a5b41a6e2976bc40b8812e182e", "entitlement.js": "8a0240102c9f99784b5a3ae2ef1463f86ad4ba6dd439d86ee5474db3d8a99e23", "food.js": "90a17843cf4bb9bc20bc57b8d398982a6ef53f3d90898906f6c958b7b483e117", "forge-192.png": "74e0ea1c0e63693d182bf1a156f3fa66b26eba7b6c4f6de860025efe76e4413f", "forge-512.png": "25fd6ffd2d79a51e46d4422dc7962aa8461b6f04f3e2ef27cd41e94fa5eecf7b", "forge.webp": "ec15d74a6ed53ae4adc10ad41bf84472f36a450c48fb5fa4a011912fd3467e16", "genesis.css": "e4cfcb37371c04141af50947527e701276e0343a1f3eab48bc20d5747bdec123", "glass.js": "1ced0f2dff4b4ff20252970166325e98ec2a1e490c995a58d4bcedd317b951f1", "history.js": "64d8cf547aadcfc0687fc1621a5dbe9775e77afd0469e201e2ed1b87786d72fc", "home.css": "7de9ec4b1ad759e91f53d6ae4f600bf7b6eda72ff9546dc0cdabfa9baf656d86", "home.js": "0ebd34b01989cda927cb0495e40427016f364cab7927db70599d36f31b869203", "icons.js": "be2af96ebdb3b4c319c3ef64dbea067a7f623ca812555a2bf95edcbd442edfaf", "index.html": "09fc643d0d6f1856682ed09b7f222dd9eddfc78d5ff946b4e6776376dc78667d", "latin.woff2": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90", "life.js": "3dc827e738e03674435af9c114f83875f8f80d7303a685f4b4c042f2e3bccfe2", "manifest.webmanifest": "6ec358f30d34272fddd1b5de7d531692e363afd70335c18b527605f406645671", "maskable.png": "c1942678d1582c9707033de958319ad627415b363641a569cbe5d0f27fa641df", "nav.css": "fd140446bc2d9bdbeebfc60c08bd4fc01f9bc80555d913792a1e246c1aead06c", "nav.js": "654d1e7c207ac8a194bf1d7e352c0dc696167dac1a35c7097ba55b5c697aa6f8", "nutrition.js": "d80d69f05fcbf7e697771a708bfdffb356776028a99b017025a1ab43d71996b5", "optics.js": "3a6b9408e888f7576c03ce5caac03c4d2cdd8721157529922019a2fa6e396bc2", "overview.js": "e2f810a5288806aace4814fbcce897464c03069e7f615325728f73ed05bb179f", "palette.css": "601c82fa252435013bc9ff1d3a29d8f2fa1abb6062aa14b5ee167c0e2ec0eff2", "picker.js": "b0ae05630977f031c505d6206798b32b904696a5ad3a7d1da9787fb34b552fb1", "premium.css": "7b9fd776a8b12a555f9b2503e8a168d950dcd0d9b5d14331bccd02615c28ad32", "premium.js": "0181306ff7fe5b084db7b32d729377699869467a6001d65f27b6c55fc24577fc", "profile.js": "54ff6946eb4eae12b94e3b12b83102b063e76c48402020b6877c999ba8e0b2ee", "recovery.webp": "26189e1004eb85007853753d05f8bae9c58bbcaf33791098bc2f407c022b2d84", "schedule.js": "a953562f973b1b605fef1e4460bc77ee655b919c84064c47dfa429b107cb5a0b", "signals.js": "e4ab42ad36c0beeb7c7dacbb972606a49aa0857ef85a0b24e4d45bf98fa1a7d2", "solver.js": "51d8b4c951eab62336cdbced0d9eb979e6af22f498938d9783aeb9261605eea5", "stats.js": "5021d54f835c1d1bebda4abb5c02a0f978580d9789f1e1acb0828223e303526e", "studio.css": "4364c3c57828386f794a6ddf092b66d1ee5ddc9a33eeefe32d4b7ba719588afe", "studio.js": "3a67175160338eaef5d062935b1ba587921df67a9eaf187ea5dcc93903dad8c7", "sw.js": "88b42cd791e9498ce3270c8ae149fca50afa6f6ffa1f6036a29f7aab04dbea15", "themes.js": "98bbe5bbbf35fa1d1ba7a54a7893be7c869937ee5404fe1aa5cc1e513d3704ef", "tools.js": "4e071dca6bcf3b95d54b7bece8468ad149110e03d6ed4c2839bcc0cb21c79430", "training.css": "83e5e21f21b0132e3d2591cb51c16bcaf1d15ebcb3bbef0776a7bb74954c07bb", "training.js": "0d810132ca3f1ae2122cdce4fa58dc7b1a9b1b8a513c6e70629613301451d3da", "trend.svg": "ff83f362a8b4ebae38bcd2d7c43362bb49240a7ee7f42accb1bbf255a168aaef", "update.js": "7f9ba5f86ffd0b753c4c630b40e1f90a247be18f5a8979948b6a5a5e5d7ba890", "validation.js": "a8554f26d8f46735ade5f1ce4077ce5394c7d423bf7c87857c3b0c9300a9676f", "vision.js": "9ee07ce7905af01a2c31375eb67f9dc3a60b8fc938458233455c6718653a7d0b"}
           def verify(name):
-              url='https://codvvex01.github.io/kgrv-ai-test/'+name+'?v=kgrv-31-test-9106c6b226c799d9'
+              url='https://codvvex01.github.io/kgrv-ai-test/'+name+'?v=kgrv-32-test-654eb4bbc68cd3f7'
               with u.urlopen(url,timeout=30) as r:
                   assert hashlib.sha256(r.read()).hexdigest()==files[name],name
           with f.ThreadPoolExecutor(5) as pool:list(pool.map(verify,files))
@@ -79,7 +79,7 @@ jobs:
               assert.equal(await p.locator('.intelligence').textContent(),'kgrv intelligence')
               await p.waitForFunction(()=>navigator.serviceWorker.controller)
               assert.equal(await p.evaluate(async()=>(await navigator.serviceWorker.ready).scope),url)
-              assert.ok((await p.evaluate(()=>caches.keys())).some(k=>k.endsWith('kgrv-31-test-9106c6b226c799d9')))
+              assert.ok((await p.evaluate(()=>caches.keys())).some(k=>k.endsWith('kgrv-32-test-654eb4bbc68cd3f7')))
               await p.reload()
               await p.waitForSelector('.intelligence')
               const status=await p.evaluate(async()=>[navigator.serviceWorker.controller?.scriptURL,(await caches.keys()).length])
@@ -97,7 +97,28 @@ jobs:
                   assert.ok(dims[1]<=width+1)
                 }
               }
+              await p.click('.prCard')
+              assert.equal(await p.locator('.prPrice b').textContent(),'$12')
+              assert.equal(await p.locator('.prPrice strong').textContent(),'За 30 дней')
+              assert.equal(await p.locator('a.prGet').getAttribute('href'),'https://t.me/kgrv091')
+              await p.click('.prCode summary')
+              await p.fill('[name=promo]','only-local')
+              await p.click('.prClose')
               await p.click('#colors')
+              assert.equal(await p.locator('[data-free]').count(),3)
+              await p.click('[data-premium]')
+              await p.click('.prShort .prClose')
+              await p.click('#studio header button:first-child')
+              await tab(2)
+              await p.click('[data-g=photo]')
+              await p.click('.prShort .prClose')
+              await tab(4)
+              await p.click('.prTest summary')
+              await p.click('[data-sim=premium]')
+              await p.waitForSelector('html[data-plan=premium]')
+              await p.click('#colors')
+              assert.equal(await p.locator('#studio [data-index]').count(),10)
+              console.log('OK published Free locks and local-only Premium preview')
               await p.click('[data-mode="2"]')
               assert.deepEqual(await p.locator('[data-zone-select] > option').allTextContents(),['Всё приложение','Главная','Спорт','Питание','Жизнь','Профиль','kgrv intelligence'])
               await p.selectOption('[data-zone-select]','intelligence')
@@ -112,14 +133,7 @@ jobs:
               await p.waitForSelector('#dayBrief')
               assert.equal(await p.locator('.focusCol').isVisible(),false)
               await p.click('.intelligence')
-              await p.waitForSelector('.aiPrice a')
-              assert.ok(!(await p.locator('.aiOffer').innerText()).includes('интернет-поиск'))
-              assert.equal(await p.locator('.aiPrice a').getAttribute('href'),'https://t.me/kgrv091')
-              assert.equal(await p.locator('.aiPrice b').textContent(),'$12')
-              assert.equal(await p.locator('.aiPrice strong').textContent(),'30 дней')
-              assert.ok((await p.locator('.aiOwner').textContent()).includes('@kgrv091'))
-              console.log('OK subscription and Telegram')
-              await p.click('[data-action=local]')
+              await p.waitForSelector('.aiComposer textarea:enabled')
               await p.waitForSelector('.aiComposer textarea:enabled')
               for(const width of [320,390,768]){
                 await p.setViewportSize({width,height:640})
@@ -163,11 +177,11 @@ jobs:
               assert.deepEqual(knob,[23,23,21])
               console.log('OK memory switch',knob)
               await p.click('[data-evo=new]')
-              await p.fill('#sheet textarea','Fixture memory 31')
+              await p.fill('#sheet textarea','Fixture memory 32')
               await p.click('[data-evo=save]')
               await p.click('#confirm [value=ok]')
               await p.waitForSelector('[data-list]')
-              assert.ok((await p.locator('[data-list]').textContent()).includes('Fixture memory 31'))
+              assert.ok((await p.locator('[data-list]').textContent()).includes('Fixture memory 32'))
               await p.click('.sheetClose')
               const batch=await p.evaluate(async()=>{
                 const v=new URL(document.querySelector('script[type=module]').src).search
@@ -195,6 +209,21 @@ jobs:
               await p.click('.dailyForm [type=submit]')
               await p.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
               await p.waitForSelector('.intake')
+              const prod=await context.newPage()
+              const main='https://codvvex01.github.io/kagirov/'
+              await prod.goto(main)
+              await prod.waitForSelector('.intelligence')
+              assert.ok((await prod.locator('script[type=module]').getAttribute('src')).includes('kgrv-31-9106c6b226c799d9'))
+              assert.equal(await prod.evaluate(async()=>(await navigator.serviceWorker.ready).scope),main)
+              await prod.click('.intelligence')
+              await prod.click('[data-action=local]')
+              await prod.waitForSelector('.aiComposer textarea')
+              assert.equal(await prod.locator('.aiComposer textarea').inputValue(),'')
+              assert.equal(await prod.locator('.prCard').count(),0)
+              await prod.close()
+              const scopes=await p.evaluate(async()=>(await navigator.serviceWorker.getRegistrations()).map(r=>r.scope))
+              console.log('Scopes',scopes)
+              assert.ok(scopes.includes(main)&&scopes.includes(url))
               console.log('Starting offline reload',p.url())
               if(webkit){
                 assert.ok(tunnels.size>0)
@@ -215,22 +244,15 @@ jobs:
               await p.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
               await tab(0)
               await p.click('.intelligence')
-              await p.waitForSelector('.aiPrice a')
-              assert.ok(!(await p.locator('.aiOffer').innerText()).includes('интернет-поиск'))
-              assert.equal(await p.locator('.aiPrice a').getAttribute('href'),'https://t.me/kgrv091')
-              assert.equal(await p.locator('.aiPrice b').textContent(),'$12')
-              assert.equal(await p.locator('.aiPrice strong').textContent(),'30 дней')
-              assert.ok((await p.locator('.aiOwner').textContent()).includes('@kgrv091'))
-              console.log('OK subscription and Telegram')
-              await p.click('[data-action=local]')
+              await p.waitForSelector('.aiComposer textarea:enabled')
               await p.waitForFunction(()=>document.querySelector('.aiComposer textarea')?.value==='Проверка')
               await p.click('[data-action=tools]')
               await p.click('[data-evo=memory]')
               await p.waitForSelector('[data-list]')
-              assert.ok((await p.locator('[data-list]').textContent()).includes('Fixture memory 31'))
+              assert.ok((await p.locator('[data-list]').textContent()).includes('Fixture memory 32'))
               assert.ok(await toggle.isChecked())
               console.log('OK offline memory and permission')
-              assert.ok((await p.evaluate(()=>caches.keys())).every(k=>k.startsWith('kgrv-ai-test:')))
+              assert.ok((await p.evaluate(()=>caches.keys())).some(k=>k.startsWith('kgrv-ai-test:')))
               assert.deepEqual(errors,[])
               console.log('OK published PWA, navigation, offline journal and chat draft')
             }finally{await browser.close();for(const sock of tunnels)sock.destroy();proxy?.close()}
