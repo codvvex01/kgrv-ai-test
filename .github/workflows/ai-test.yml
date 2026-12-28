@@ -1,0 +1,27 @@
+name: Public search endpoint verification
+on:
+  push:
+    branches: [checks/evolution]
+permissions: {}
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request as u, json
+          for url in [
+            'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=sleep&format=json&pageSize=4&resultType=core',
+            'https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=sleep&format=json&origin=*&srlimit=4',
+            'https://developer.mozilla.org/api/v1/search?q=javascript&locale=en-US',
+            'https://api.stackexchange.com/2.3/search/advanced?site=stackoverflow&q=javascript&pagesize=4',
+            'https://api.crossref.org/works?query=sleep&rows=3'
+          ]:
+            try:
+              with u.urlopen(u.Request(url,headers={'Origin':'https://codvvex01.github.io','User-Agent':'kgrv/3.1 (https://github.com/codvvex01/kagirov)'}),timeout=10) as res:
+                b=res.read(500000)
+                d=json.loads(b)
+                print(url,res.status,res.headers.get('access-control-allow-origin'),len(b),list(d.keys())[:5])
+                if 'resultList' in d:print([x['title'][:80] for x in d['resultList']['result']])
+            except Exception as e: print(url,str(e))
+          PY
