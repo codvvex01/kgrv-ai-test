@@ -1,27 +1,190 @@
-name: Public search endpoint verification
+name: Evolution · published release
 on:
   push:
     branches: [checks/evolution]
 permissions: {}
 jobs:
-  sources:
+  integrity:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          python - <<'PY'
-          import urllib.request as u, json
-          for url in [
-            'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=sleep&format=json&pageSize=4&resultType=core',
-            'https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=sleep&format=json&origin=*&srlimit=4',
-            'https://developer.mozilla.org/api/v1/search?q=javascript&locale=en-US',
-            'https://api.stackexchange.com/2.3/search/advanced?site=stackoverflow&q=javascript&pagesize=4',
-            'https://api.crossref.org/works?query=sleep&rows=3'
-          ]:
-            try:
-              with u.urlopen(u.Request(url,headers={'Origin':'https://codvvex01.github.io','User-Agent':'kgrv/3.1 (https://github.com/codvvex01/kagirov)'}),timeout=10) as res:
-                b=res.read(500000)
-                d=json.loads(b)
-                print(url,res.status,res.headers.get('access-control-allow-origin'),len(b),list(d.keys())[:5])
-                if 'resultList' in d:print([x['title'][:80] for x in d['resultList']['result']])
-            except Exception as e: print(url,str(e))
-          PY
+          import hashlib,urllib.request as u,concurrent.futures as f
+          files={"diary.css": "ffdb085c8a902c0ccaa00ec7c6b38202a2d6ffcb3a0eb230a79a10d7eabe4900", "sw.js": "abb56c7430e11d89c04c7794a4edba34eaaa5160c64f848ee901b2855a6434e9", "stats.js": "83c7b5669db8f44609f13240e48b94240a913b6fe428aa3827747db82e832ac7", "backup.js": "4b1b5fae97f477f5d6e58766006e30a68f77ccca734b7b329e5867e4c25126f3", "home.css": "7de9ec4b1ad759e91f53d6ae4f600bf7b6eda72ff9546dc0cdabfa9baf656d86", "diary-photos.svg": "2a1c127f5a4781fddfbe50c254d182185671cab74fcf6df6868b50b0db6d73cc", "home.js": "7356cabe2af037ed228c12beaf5977fc46ebda0d4254ac28b0d5e3b7f985cc0e", "diary-tape.svg": "87ce4f02b88f3b171062305338139c7e4d0b4cea25f223944879037a9cfe312d", "palette.css": "64b19dc916d4ba4ad4e4a717bdd115789792223842eabd17209f00ed5eb91014", "controls.js": "df7434fd5416cae8809271d9fcab1e5c8bc1643230a3e58aa503585ebce138af", "solver.js": "51d8b4c951eab62336cdbced0d9eb979e6af22f498938d9783aeb9261605eea5", "studio.js": "55895220d4d2a6c1aba563c633cc6581d3a09f24491caed90b0fd5f41d4ec613", "OFL.txt": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57", "nutrition.js": "8b3a20563c0ace5acc7e65f19804761c104cee9b6afd9f4f857cb2fcf942cf40", "daily.js": "ec8528b9b227afdf265f694d6ffa2eff500153ce26224d1f23b115e1d7cd9c2b", "vision.js": "03a0852141dfe28b144481aad4f5baf63bf757c773cd01ca25c69fa2c2962cbe", "detail.css": "fe4105acbf4af8940f8c5c02c1a4f48dadffc199db52620309e17c333b812e69", "validation.js": "fb4349dcee22a142021c3c68ce3004206391a0d7e178030490459706f47a0f7a", "nav.js": "75dd1bf96322ad1d04b5903e4793843817436019200fcd0bf220138e41d92c1a", "schedule.js": "1890017b3321a84468c6122b542b6a44aed82aeddee3a07577000a6c1d1678e1", "maskable.png": "c1942678d1582c9707033de958319ad627415b363641a569cbe5d0f27fa641df", "optics.js": "3a6b9408e888f7576c03ce5caac03c4d2cdd8721157529922019a2fa6e396bc2", "latin.woff2": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90", "app.js": "de1758577b7221c7080b6161cefb16c7c25fe2adeb22dbbe5a4062b7d1183e7f", "glass.js": "1ced0f2dff4b4ff20252970166325e98ec2a1e490c995a58d4bcedd317b951f1", "history.js": "a48745beb540460f71eca92830a8cff319959f5a71e33681c6345cd3a34b3f60", "themes.js": "99bb5c90b1d2d44ebbd8310ee05774875a41f10ef9a63a054d231eb237fd96be", "overview.js": "dad3b2efda7455550aa6f994608c31e17139923e1579f8498b6a2f335730e362", "forge-192.png": "74e0ea1c0e63693d182bf1a156f3fa66b26eba7b6c4f6de860025efe76e4413f", "tools.js": "a79b41d39737b4d5cd397375c4ee876418d728e690c6c010cc0dc2d8cb764e16", "bar.svg": "7981a8d9448cba084c7a593abd53b857c76aacbadb5f3835adea9ac93d0187eb", "diary.js": "5e7a31f274f3cd8f97b2dc421430e9ff507199515640f071ec1442840c009aea", "signals.js": "c75c739c48087ded82735e8dea0b66a121001a38eaaabf7c671fae6cd270ec57", "cyrillic.woff2": "1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c", "nav.css": "fd140446bc2d9bdbeebfc60c08bd4fc01f9bc80555d913792a1e246c1aead06c", "backup-codec.js": "3207ab1ae943ef92e729513aec941bd85952da627def83ca2549dbc334ceee9f", "base.css": "01ea50bc13a943ff2e255657f3fc0d9eb39a380575a20ee77a4fe25725a315da", "chrome.webp": "1569cdfde262a87990a8f5403859b5695f079a0805ea05d5f67f8ae5161245df", "recovery.webp": "26189e1004eb85007853753d05f8bae9c58bbcaf33791098bc2f407c022b2d84", "trend.svg": "ff83f362a8b4ebae38bcd2d7c43362bb49240a7ee7f42accb1bbf255a168aaef", "training.css": "83e5e21f21b0132e3d2591cb51c16bcaf1d15ebcb3bbef0776a7bb74954c07bb", "appearance.js": "a2e753588e6220999fe0cab9f8b959c2646822022148260003b305054d297978", "editor.js": "d978a33d893e725d37b4d1d54a98a19c010ca0920de67f66aeb84885d8e4ce92", "apple-touch-icon.png": "081746b3272e9066f65d044f1a79f53fd422348673597adad3a069c3c4838cd2", "core.js": "ff898fa0c6b4eb533e3008ec673ba5bacf252573588e2e465ac9228db1da985c", "genesis.css": "e4cfcb37371c04141af50947527e701276e0343a1f3eab48bc20d5747bdec123", "training.js": "2c239b65909b7148ebe5751436102c89fc8c6232b7cbb4fef5906e1ef3239f0d", "alert.wav": "da683ea8c12f4aa4cf7f753f046c0155f1bd50a9864737e55e37d7140c03d609", "icons.js": "be2af96ebdb3b4c319c3ef64dbea067a7f623ca812555a2bf95edcbd442edfaf", "picker.js": "78764760cb693ce4178e9b25ca857b885bfcbc5d6c97321438fb7b6862731554", "calendar.js": "aa36be6c38f184f3b8ce9b89adbe05e0dfef858484129d4c699304bbd0d79f24", "profile.js": "40cc47f991e15968bb9a6159f3108a2c22702610628c9b1a48728dec892c0282", "index.html": "6204f7a6907492f1c401cbdad8974acfb885980c2e25083bf57130aa8fcbd241", "forge.webp": "ec15d74a6ed53ae4adc10ad41bf84472f36a450c48fb5fa4a011912fd3467e16", "studio.css": "4364c3c57828386f794a6ddf092b66d1ee5ddc9a33eeefe32d4b7ba719588afe", "food.js": "cbb834841c1a503d8bbb804192c37d8c2711f3a996930cb3a9b36f5693a75b69", "catalog.js": "cf15f8e2fb610375d4908db77f52eda121123d438c655a5d863b23492100a6d6", "update.js": "e42cb1ffd9ee5054740f9930898a28ff6bd92c3afebf548cedb92526088f85d0", "life.js": "3563eb1f2157b9ed15b659edcec91d853c9b10f714d342bf058f49bacd46af72", "manifest.webmanifest": "6ec358f30d34272fddd1b5de7d531692e363afd70335c18b527605f406645671", "forge-512.png": "25fd6ffd2d79a51e46d4422dc7962aa8461b6f04f3e2ef27cd41e94fa5eecf7b", "ai/openai.svg": "5771aa99832ea03f9ccda2d7ececf58464cb40217fc12a1321e7ccd170d73ae0", "ai/memory.js": "4047657f47ef088e90e5f822434b44c3d6088b1e11cebc0e6b0f86124651c0a7", "ai/agent.js": "ade33d1c5dedc1ee52d5fd095dc624f5cfc23ead9aae03a68e0d120b134ceb32", "ai/api.js": "9587775070bf28e72bfe055feabe3688c9a1af205a1a04ea974f295d4317fb07", "ai/daily.js": "9f5780f827d618d7e1b62704a39678a70aa8bb78e6d324c7722ab32c4dca7046", "ai/hub.js": "2bd5d071ff5f332c9293c5839207e69e8d91e3e1a6671c70c526fd3eb6ecf596", "ai/store.js": "936eeb93dde364a8e92864b99a3c5bf93c9647dc6ef73c6dad61dd3ebbcc42ef", "ai/insights.js": "333cf7d45fbb4b1906e7a108f651d180727c1f2136ec5e35db16d58603cbf6e3", "ai/tools.js": "9a00640a119299edffddbe382d95e8ad41ccc8dce5e80aa811e8c5784d62dbad", "ai/context.js": "dc038beb207bcae5850c0bab228d1941bf922678f069454d066ca9f5c736e484", "ai/chat.js": "0ae24ba2d20468b27b24964fcf1762a6bebf4140df24b3387fea64239707c2a7", "ai/proposal.js": "8f30e0e89d33278b1d4418a5e0770eb7c31863505fe7baf98d7396cd1998b847", "ai/models.js": "eabdc666cc9fe6e1310baafe521e76033241b3df4eec7e8f9158df6a2bfcfa12", "ai/commands.js": "e539ab974c6b349f7563fc71aa9ada6d53b57803988746894dfcf8a7fcf621d2", "ai/chat.css": "ef4683a08cbdacc994f1139e4bd40ccf9b7a718d6016e9d2fc2a54264d78fa5e", "ai/claude.svg": "7c232fc80d0a7e861e49c2bafefa9a644f7758b5c5e9cac0278a86bbf308b7ae", "ai/files.js": "6fff628fe8b19fbb2178b1d3afbc14a8b275a606eb9bf86fd984aa515ed570df", "ai/search.js": "064502ffa0f1a7cb1a978cf9373e2554ae2c2e9427aa6ef0d13dd93de32c4102", "ai/routing.js": "db8bb0ea9db058369656556eac763843d8d4491c34844cf5dbe0742cc3863cd2", "ai/shell.js": "f53b209a04138e7e35cb385fc921b6ea7ad32a9c5cb1b6904d5b6431dd7bc05f", "ai/clipboard.js": "def0fa954420e970248b1ba4243d92f9cf8e06a8bfd68501f84647f045023c17", "ai/render.js": "c108314f58d1816515402343071bf9735fd4e53649ed2d1fd6147f262886eb3a", "ai/documents.js": "c950ccb3ce1faa7f42ed15922ab46575a7b292326a8f881324110be7e1b315f1", "ai/workout.js": "9c87609c4c3a8d98e4fd436b8a2c7d316c394b461e6a5103d13c4add0b6cda3b", "ai/attachments.js": "b7fd179f581f0991bfa07ee1f537b601dec6406583982606fd031f05201553ea", "ai/panels.js": "f71b50d7fbfab9b6bd291c54b1ed264e52f5c0ada20f97b314275a179289b459", "ai/vendor/pdf.js": "246b088f414359637e6403753a1e815caa4bd20e9c645be4b5ef4c89f405aafa", "ai/vendor/text.js": "7fa2ba65f819ff9462fdb246b0851f428cbdce14ccf595bb1a8df00aa936e6c9", "ai/vendor/office.js": "8f083ccbcc17d5ca98a9b2da2d59f8771eda169240d76ae2921bfda0566d10d4", "ai/vendor/DOCUMENT-LICENSES.txt": "ffd0f93b96ad4fe51a5cf4e0d44c1bc46f01233731e1d00ae3a4d8328f2ee37a", "ai/vendor/LICENSES.txt": "1d6c1782000392981dbcc0e4f7c1cd455cd40352c9f374d15ab4d58f441bd2ea", "ai/vendor/pdf.worker.js": "88b29a656ecf0b104c2ef1b620be099c523be2a57f27fbb8a42bdac6b8c9a4c0"}
+          def verify(name):
+              url='https://codvvex01.github.io/kgrv-ai-test/'+name+'?v=kgrv-31-test-df9b2b75bf35ae95'
+              with u.urlopen(url,timeout=30) as r:
+                  assert hashlib.sha256(r.read()).hexdigest()==files[name],name
+          with f.ThreadPoolExecutor(5) as pool:list(pool.map(verify,files))
+          print('All files verified',len(files))
+        shell: python
+  public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      ENGINE: ${{ matrix.engine }}
+    steps:
+      - name: Check published application in clean browser
+        run: |
+          npm install --no-fund --no-audit --ignore-scripts playwright@1.58.2
+          node <<'JS'
+          const playwright=require('playwright')
+          const assert=require('node:assert/strict')
+          const url='https://codvvex01.github.io/kgrv-ai-test/'
+          ;(async()=>{
+            // Keep TLS end-to-end. Close only this browser's connection to the public
+            // test host, avoiding the WebKit DevTools offline override.
+            const webkit=process.env.ENGINE==='webkit'
+            const tunnels=new Set()
+            let offline=false,proxy
+            if(webkit){
+              proxy=require('node:http').createServer()
+              proxy.on('connect',(req,client,head)=>{
+                if(offline||req.url!=='codvvex01.github.io:443')return client.destroy()
+                const server=require('node:net').connect(443,'codvvex01.github.io',()=>{
+                  client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+                  if(head.length)server.write(head)
+                  client.pipe(server).pipe(client)
+                })
+                for(const sock of [server,client]){
+                  tunnels.add(sock)
+                  sock.on('error',()=>sock.destroy())
+                  sock.on('close',()=>tunnels.delete(sock))
+                }
+              })
+              await new Promise(resolve=>proxy.listen(0,'127.0.0.1',resolve))
+              proxy.unref()
+            }
+            const browser=await playwright[process.env.ENGINE].launch(webkit?{proxy:{server:'http://127.0.0.1:'+proxy.address().port}}:{})
+            try {
+              const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,locale:'ru-RU',reducedMotion:'reduce'})
+              const p=await context.newPage()
+              p.setDefaultTimeout(22000)
+              const errors=[]
+              p.on('pageerror',e=>errors.push(String(e)))
+              p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url())})
+              p.on('request',r=>{if(r.url().includes('.workers.dev/'))errors.push('Unexpected Worker request')})
+              await p.goto(url)
+              console.log(await p.title(),await p.locator('script[type=module]').getAttribute('src'))
+              await p.waitForSelector('.intelligence')
+              assert.equal(await p.locator('.intelligence').textContent(),'kgrv intelligence')
+              await p.waitForFunction(()=>navigator.serviceWorker.controller)
+              assert.equal(await p.evaluate(async()=>(await navigator.serviceWorker.ready).scope),url)
+              assert.ok((await p.evaluate(()=>caches.keys())).some(k=>k.endsWith('kgrv-31-test-df9b2b75bf35ae95')))
+              await p.reload()
+              await p.waitForSelector('.intelligence')
+              const status=await p.evaluate(async()=>[navigator.serviceWorker.controller?.scriptURL,(await caches.keys()).length])
+              console.log('Controller and cache count',status)
+              assert.equal(status[0],url+'sw.js')
+              const tab=i=>p.click('[data-tab="'+i+'"]')
+              for(const width of [320,390,768]){
+                await p.setViewportSize({width,height:780})
+                for(const [i,s] of ['#cal','.tr-days','.intake','.agenda','#content h1'].entries()){
+                  await tab(i)
+                  await p.waitForSelector(s)
+                  if(i===4)await p.getByRole('heading',{name:'Профиль',exact:true}).first().waitFor()
+                  const dims=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,document.querySelector('#app').scrollWidth,location.hash])
+                  console.log(...dims)
+                  assert.ok(dims[1]<=width+1)
+                }
+              }
+              await p.click('#modules')
+              assert.equal(await p.locator('.modulePrefs input:checked').count(),5)
+              await p.locator('.modulePrefs label').first().click()
+              await p.click('.modulePrefs [type=submit]')
+              await p.waitForSelector('#sheet',{state:'hidden'})
+              await tab(0)
+              await p.waitForSelector('#dayBrief')
+              assert.equal(await p.locator('.focusCol').isVisible(),false)
+              await p.click('.intelligence')
+              await p.click('[data-action=local]')
+              await p.waitForSelector('.aiComposer textarea:enabled')
+              for(const width of [320,390,768]){
+                await p.setViewportSize({width,height:640})
+                const box=p.locator('.aiComposer textarea')
+                await box.fill('')
+                await p.waitForTimeout(100)
+                const dims=await box.evaluate(t=>[t.placeholder,t.clientHeight,t.scrollHeight,t.clientWidth,t.scrollWidth])
+                console.log('Composer',width,dims)
+                assert.equal(dims[0],'Написать сообщение')
+                assert.ok(dims[2]<=dims[1]+1&&dims[4]<=dims[3]+1)
+                await box.fill('текст'.repeat(250))
+                await p.waitForTimeout(150)
+                assert.ok(await box.evaluate(e=>e.clientHeight>50&&e.scrollWidth<=e.clientWidth+1))
+              }
+              await p.click('[data-action=tools]')
+              await p.click('[data-evo=rights]')
+              await p.locator('#sheet details summary').first().click()
+              assert.equal(await p.locator('#sheet input:checked').count(),0)
+              await p.click('[data-evo=save]')
+              await p.click('#confirm [value=ok]')
+              await p.waitForSelector('#sheet',{state:'hidden'})
+              await p.click('[data-action=tools]')
+              await p.click('[data-evo=memory]')
+              await p.click('[data-evo=new]')
+              await p.fill('#sheet textarea','Fixture memory 31')
+              await p.click('[data-evo=save]')
+              await p.click('#confirm [value=ok]')
+              await p.waitForSelector('[data-list]')
+              assert.ok((await p.locator('[data-list]').textContent()).includes('Fixture memory 31'))
+              await p.click('.sheetClose')
+              if(process.env.ENGINE==='chromium'){
+                const health=await p.evaluate(async()=>{
+                  const version=new URL(document.querySelector('script[type=module]').src).search
+                  const m=await import('./ai/search.js'+version)
+                  const result={}
+                  for(const [key,q] of Object.entries({wiki:'Сон',papers:'sleep',guide:'sleep',tech:'javascript',rfc:'HTTP'})){
+                    try{
+                      const rows=await m.search(key,q,new AbortController().signal)
+                      result[key]=[rows.length,rows[0].url,rows[0].title.slice(0,70)]
+                    }catch(e){result[key]=e.message}
+                  }
+                  return result
+                })
+                console.log('Search probes',JSON.stringify(health))
+                assert.ok(Object.values(health).some(Array.isArray))
+              }
+              await p.fill('.aiComposer textarea','Проверка')
+              await p.click('[data-action=back]')
+              await tab(2)
+              await p.click('[data-g=water]')
+              await p.fill('#sheet [name=ml]','225')
+              await p.click('.dailyForm [type=submit]')
+              await p.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
+              await p.waitForSelector('.intake')
+              console.log('Starting offline reload',p.url())
+              if(webkit){
+                assert.ok(tunnels.size>0)
+                offline=true
+                for(const sock of tunnels)sock.destroy()
+                const blocked=await p.evaluate(async()=>{try{await fetch('./?probe=offline',{cache:'no-store'});return false}catch{return true}})
+                console.log('Uncached test request blocked',blocked)
+                assert.ok(blocked)
+              }else await p.context().setOffline(true)
+              try{await p.reload()}catch(err){
+                console.log('reload failed',err.message)
+                const reopened=await p.context().newPage()
+                await reopened.goto(url+'#food')
+                await reopened.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
+                console.log('Offline navigation works in a new tab')
+                throw err
+              }
+              await p.waitForFunction(()=>document.querySelector('.intake')?.textContent.includes('225 мл'))
+              await tab(0)
+              await p.click('.intelligence')
+              await p.click('[data-action=local]')
+              await p.waitForFunction(()=>document.querySelector('.aiComposer textarea')?.value==='Проверка')
+              await p.click('[data-action=tools]')
+              await p.click('[data-evo=memory]')
+              await p.waitForSelector('[data-list]')
+              assert.ok((await p.locator('[data-list]').textContent()).includes('Fixture memory 31'))
+              assert.ok((await p.evaluate(()=>caches.keys())).every(k=>k.startsWith('kgrv-ai-test:')))
+              assert.deepEqual(errors,[])
+              console.log('OK published PWA, navigation, offline journal and chat draft')
+            }finally{await browser.close();for(const sock of tunnels)sock.destroy();proxy?.close()}
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
