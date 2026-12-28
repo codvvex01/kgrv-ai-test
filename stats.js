@@ -1,6 +1,7 @@
-import {pickers,fillRange} from './controls.js?v=kgrv-31-test-9106c6b226c799d9'
-import {state,today,iso,esc,icon,go} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
-import {add} from './calendar.js?v=kgrv-31-test-9106c6b226c799d9'
+import {need,lock,plan as accessPlan} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {pickers,fillRange} from './controls.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {state,today,iso,esc,icon,go} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {add} from './calendar.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 const decimal=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2})
 export const fmt=n=>decimal.format(n)
 const kg=(e,s)=>Number(s.weight)*(e.unit==='фунт'?.45359237:1)*(e.factor||1)
@@ -57,6 +58,7 @@ export function renderProgress(host){
  const choices=[...new Map(hist.flatMap(h=>h.exercises).map(e=>[key(e),e])).values()]
  let period=30,index=-1,metric='vol',from=add(today(),-29),to=today()
  function draw(){
+  if(!accessPlan().paid){index=-1;if(!['count','duration','vol','reps'].includes(metric))metric='vol'}
   const ex=choices[index]
   const opts={count:['Тренировки','шт.'],duration:['Длительность','мин']}
   if(!ex||external(ex))opts.vol=['Объём','кг']
@@ -93,6 +95,7 @@ export function renderProgress(host){
   const arr=[...points],unit=opts[metric][1]
   const days=[7,30,90,180,365,0,-1]
   host.innerHTML=`<section class="insights"><div class="between"><h1>Прогресс</h1><button class="circle" aria-label="История">${icon('history')}</button></div>
+  ${!accessPlan().paid?'<button class="prHint" data-analytics>'+lock('analytics')+' Анализ упражнений и выбор периода</button>':''}
   <div class="selectors"><div class="filter glass"><select data-caption="Упражнение" id="exercise"><option value="-1">Все упражнения</option>${choices.map((e,i)=>`<option value="${i}" ${index===i?'selected':''}>${esc(e.name+' · '+e.equipment+(e.factor===2?' × 2':'')+({extra:' + груз',body:' · свой вес'}[e.mode]||''))}</option>`).join('')}</select></div>
   <div class="filter glass"><select data-caption="Показатель" id="metric">${Object.entries(opts).map(([v,[label]])=>`<option value="${v}" ${v===metric?'selected':''}>${label}</option>`).join('')}</select></div></div>
   <div class="tabs wrap periods">${days.map((n,i)=>`<button aria-label="${['7 дней','30 дней','3 месяца','6 месяцев','Год','Всё время','Выбрать период'][i]}" data-period="${n}" class="${period===n?'active':''}" aria-pressed="${period===n}">${['7 д','30 д','3 мес','6 мес','Год','Все',icon('calendar',18)][i]}</button>`).join('')}</div>
@@ -111,9 +114,11 @@ export function renderProgress(host){
   pickers(host)
   const $=s=>host.querySelector(s)
   $('#logs').onclick=$('.circle').onclick=()=>go(1,'history')
-  $('#exercise').onchange=e=>{index=+e.target.value;metric=index<0?'vol':external(choices[index])?'weight':'reps';draw()}
+  const hint=$('[data-analytics]')
+  if(hint)hint.onclick=()=>need('analytics')
+  $('#exercise').onchange=e=>{if(+e.target.value!==-1&&!need('analytics')){e.target.value='-1';return}index=+e.target.value;metric=index<0?'vol':external(choices[index])?'weight':'reps';draw()}
   $('#metric').onchange=e=>{metric=e.target.value;draw()}
-  host.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{period=+b.dataset.period;to=today();from=period===0?'0001-01-01':add(to,period<0?-29:1-period)
+  host.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{if(![7,30].includes(+b.dataset.period)&&!need('analytics'))return;period=+b.dataset.period;to=today();from=period===0?'0001-01-01':add(to,period<0?-29:1-period)
    if(period>=90){
     const d=new Date(to+'T12:00'),monthDay=d.getDate()
     d.setDate(1);d.setMonth(d.getMonth()-({90:3,180:6,365:12}[period]))

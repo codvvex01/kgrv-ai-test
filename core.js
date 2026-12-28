@@ -1,5 +1,6 @@
-import {signal} from './signals.js?v=kgrv-31-test-9106c6b226c799d9'
-import {icon} from './icons.js?v=kgrv-31-test-9106c6b226c799d9'
+import {requirePlan} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {signal} from './signals.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {icon} from './icons.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -81,6 +82,7 @@ let committing
 export const programRevision=()=>revision
 export const lastProgramChange=()=>read(planKey)
 export function commitProgram(expected,patch,receipt){
+ if(!receipt.undone)requirePlan('ai')
  if(committing||revision!==expected)throw Error('conflict')
  const pending=saveMedia({plan:{expected,patch,receipt}})
  committing=pending

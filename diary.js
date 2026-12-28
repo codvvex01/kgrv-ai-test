@@ -1,4 +1,5 @@
-import {state, save, saveMedia, media, id, today, esc, icon, confirmBox, sheet, closeSheet, download} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
+import {plan,need,lock} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {state, save, saveMedia, media, id, today, esc, icon, confirmBox, sheet, closeSheet, download} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 // Decode locally. Drawing to a fresh canvas drops camera metadata (including GPS).
 export async function resizePhoto(file, max=2048) {
   if (!file?.size || (file.type && !/^image\/(?:png|jpeg|webp|heic|heif|avif|gif|bmp)$/i.test(file.type))) {
@@ -309,6 +310,7 @@ function gallery(box) {
   }).join('')+(list.length?'</div>':'')
   box.innerHTML=`
     ${!list.length?empty('camera','Фотодневник','Сравнивайте снимки по датам и ракурсам. Фото остаются на устройстве.'):''}
+    <p class="muted small" data-slots>${list.length}${plan().paid?' фото':' из 10 фото'}${list.length>=10?lock('photo'):''}</p>
     <div class="grid2 dj-import">
       <button class="btn primary dj-pick">${icon('photo',20)}Выбрать</button>
       <button class="btn dj-camera">${icon('camera',20)}Камера</button>
@@ -320,10 +322,10 @@ function gallery(box) {
     ${groups}`
   const controls=box.querySelectorAll('.dj-import button')
   box.querySelectorAll('input').forEach((input,i)=>{
-    controls[i].onclick=()=>input.click()
+    controls[i].onclick=()=>need('photo',state.photos.length)&&input.click()
     input.onchange=async()=>{
       const file=input.files[0]
-      if (!file) return
+      if (!file||!need('photo',state.photos.length))return
       input.value=''
       const status=box.querySelector('.dj-status')
       status.textContent='Подготовка снимка…'
@@ -374,6 +376,7 @@ function editPhoto(entry,original,thumb) {
   enableDelete(form,entry,'photos')
   form.onsubmit=e=>{
     e.preventDefault()
+    if(!entry&&!need('photo',state.photos.length))return
     const f=new FormData(form), key=entry?.id||id()
     const next={id:key,category:f.get('category'),thumb:entry?.thumb||key+'-small',angle:f.get('angle'),date:f.get('date'),note:String(f.get('note')).trim()}
     const list=entry?state.photos.map(x=>x.id===key?next:x):[...state.photos,next]

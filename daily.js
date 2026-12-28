@@ -1,5 +1,6 @@
-import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
-import {add} from './calendar.js?v=kgrv-31-test-9106c6b226c799d9'
+import {taskType,requirePlan,plan} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {add} from './calendar.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 
 export const blank=()=>({version:1,rows:[],groups:['Завтрак','Обед','Ужин','Перекус'],water:true,quick:[200,350,500],hidden:[],operations:[]})
 export const data=()=>state.daily||blank()
@@ -21,9 +22,22 @@ export function stamped(kind,fields,old){
  const time=Date.now()
  return {...fields,kind,id:old?.id||id(),createdAt:old?.createdAt||time,updatedAt:time,rev:(old?.rev||0)+1}
 }
-export async function change(edit,expected=programRevision(),media={}){
+export function change(edit,expected=programRevision(),media={}){
+ return writeChange(edit,expected,media,false)
+}
+// Only an exact, revision-bound user undo may restore deleted Premium records.
+async function writeChange(edit,expected,media,restoring){
  const next=structuredClone(data())
  edit(next)
+ if(!restoring&&!plan().paid){
+  const before=new Map(data().rows.map(r=>[r.id,r]))
+  for(const row of next.rows){
+   const old=before.get(row.id)
+   const task=x=>x?.kind==='task'&&taskType(x.type)
+   const rule=task(old)||task(row)?'tasks':row.kind==='template'||old?.kind==='template'?'recipes':null
+   if(rule&&(!old||row.rev!==old.rev||JSON.stringify(row)!==JSON.stringify(old)))requirePlan(rule)
+  }
+ }
  await commitDaily(expected,next,media)
  document.dispatchEvent(new Event('dailychange'))
  return programRevision()
@@ -45,12 +59,12 @@ export function notify(message,undo){
 export async function put(row,old,files=[],extra){
  const rev=await change(next=>{upsert(next,row);extra?.(next)},undefined,{put:files})
  closeSheet()
- notify('Записано',()=>change(d=>{d.rows=old?d.rows.map(r=>r.id===row.id?old:r):d.rows.filter(r=>r.id!==row.id)},rev,{del:files.map(([k])=>k)}))
+ notify('Записано',()=>writeChange(d=>{d.rows=old?d.rows.map(r=>r.id===row.id?old:r):d.rows.filter(r=>r.id!==row.id)},rev,{del:files.map(([k])=>k)},true))
 }
 export async function remove(row){
  const files=[]
  if(row.images?.length){
-  const {media}=await import('./core.js?v=kgrv-31-test-9106c6b226c799d9')
+  const {media}=await import('./core.js?v=kgrv-32-test-654eb4bbc68cd3f7')
   for(const k of row.images){const blob=await media(k);if(blob)files.push([k,blob])}
  }
  const rev=await change(next=>{
@@ -58,7 +72,7 @@ export async function remove(row){
   next.rows=next.rows.filter(r=>r.id!==row.id)
  },undefined,{del:row.images||[]})
  closeSheet()
- notify('Запись удалена',()=>change(d=>d.rows.push(row),rev,{put:files}))
+ notify('Запись удалена',()=>writeChange(d=>d.rows.push(row),rev,{put:files},true))
 }
 export function guard(fn){
  let busy=false

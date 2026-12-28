@@ -1,13 +1,14 @@
-import {id,esc,confirmBox} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
-import {book,entry,categories,normalize,sameSubject,sensitive,secret,topics} from './memory.js?v=kgrv-31-test-9106c6b226c799d9'
-import {messages,resolveMemory} from './store.js?v=kgrv-31-test-9106c6b226c799d9'
+import {need} from '../entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {id,esc,confirmBox} from '../core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {book,entry,categories,normalize,sameSubject,sensitive,secret,topics} from './memory.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {messages,resolveMemory} from './store.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 
 // Only the current user's own typed text can supply a candidate. A model can
 // classify those spans, never supply new text, a record ID or an executable.
 const prefix=/^(?:(?:пожалуйста|можешь|прошу|давай|хочу,? чтобы ты)[, ]+)?(?:запомни(?:те|ть|л[аи]?)?|сохрани(?:те|ть)?(?: это)? в (?:общую |долговременную |общей |долговременной )?памят[ьи]|запиши в (?:общую |долговременную )?памят[ьи]|обнови (?:запись в |в )?(?:общей |долговременной )?памят[ьи]|remember)(?=$|[\s,:.!])/iu
 const suffix=/(?:[.,!; ]+)(?:запомни (?:это|меня)|сохрани (?:это )?в (?:общей |общую |долговременной |долговременную )?памят[ьи])[.! ]*$/iu
 const remove=/^(?:пожалуйста[, ]+)?(?:забудь|удали (?:запись |сведения |информацию )?из (?:общей |долговременной )?памяти|сотри из памяти|forget)(?:$|[\s,:.!])/iu
-const durable=/^(?:теперь )?(?:(?:не )?люблю |я (?:всегда |обычно |больше |теперь )?(?:предпочитаю|люблю|не люблю|не ем|тренируюсь|избегаю)|мне (?:не )?нравится|моя (?:новая )?цель|у меня (?:дома |есть )?(?:гантели|штанга|аллергия)|меня зовут|отвечай мне|зови меня|по утрам я|мой любимый)/i
+const durable=/^(?:теперь )?(?:(?:не )?люблю |я (?:всегда |обычно |больше |теперь )?(?:предпочитаю|люблю|не люблю|не ем|тренируюсь|избегаю)|мне (?:не )?нравится|моя (?:новая )?цель|у меня (?:дома |есть )?(?:гантели|штанга|аллергия)|меня зовут|всегда отвечай |отвечай мне|зови меня|по утрам я|мой любимый)/i
 const ignored=/не (?:надо |нужно )?(?:запоминай|сохраняй|надо запоминать|запоминать|сохранять)|не (?:хочу|прошу) запоминать|только (?:на сегодня|в этом чате)/i
 
 // Prefer the object of the user's statement over the model's label.
@@ -63,7 +64,7 @@ export function prepare(q,b,restricted,previous=[]){
  const target=q.replace(remove,'').replace(suffix,'').replace(prefix,'').replace(/^[\s,:.]+(?:что\s+)?/i,'').replace(/[.!\s]+$/,'').trim()
  if(!normalize(target)||/^(это|всё|все|всё это|меня|то|информацию)$/i.test(target))
   return explain('Уточните, какие именно сведения нужно '+(op==='forget'?'удалить. Для полной очистки откройте общую память.':'запомнить.'))
- const parts=op==='forget'?[target]:target.split(/(?:[.!;]\s+|\n+|,? (?:и|а|но) (?=(?:я |не |мне |люблю|предпочитаю|моя |у меня |отвечай |встаю |ложусь |избегаю )))/iu).map(s=>s.trim()).filter(Boolean)
+ const parts=op==='forget'?[target]:target.split(/(?:[.!;]\s+|\n+|,? (?:и|а|но) (?=(?:я |не |мне |люблю|предпочитаю|моя |у меня |отвечай |встаю |ложусь |избегаю )))/iu).map(s=>s.trim()).filter(s=>s&&!/^(?:это|сохрани(?:те)?(?: это)?(?: в (?:общей |общую |долговременной |долговременную )?памят[ьи])?|запомни(?: это)?)[.! ]*$/iu.test(s))
  if(!parts.length||parts.some(s=>s.length>700||!normalize(s))||new Set(parts.map(normalize)).size!==parts.length)
   return explain('Разделите просьбу на отдельные короткие факты без повторений.')
  if(!explicit&&parts.some(s=>b.entries.some(e=>normalize(e.text)===normalize(s))||b.disabled.includes(category(s))))return
@@ -128,6 +129,11 @@ export async function mount(node,card,chat,index){
  }).join('')
  node.innerHTML='<strong>'+label[card.op]+'</strong>'+(blocked?'<small>'+reason+'</small>':html+'<small>Личные записи доступны всем моделям. Для данных разделов действуют разрешения.</small><button class="btn primary" data-memory-apply>'+(remove?'Удалить':'Сохранить')+'</button>')+'<button class="aiLink" data-memory-cancel>Отмена</button><small role="status"></small>'
  for(const el of node.querySelectorAll('[data-part]')){
+  if(!remove&&!update&&rows.length>1){
+   const skip=document.createElement('label')
+   skip.innerHTML='<input type="checkbox" data-exclude> Исключить эту запись'
+   el.append(skip)
+  }
   const select=el.querySelector('[data-old]')
   if(select)select.onchange=()=>{
    const old=rows[+el.dataset.part].choices[select.value]
@@ -145,10 +151,12 @@ export async function mount(node,card,chat,index){
   try{
    let next
    if(button.hasAttribute('data-memory-apply')){
+    if(!remove&&!need('ai'))return
     const entries=b.entries.slice(),touched=new Set()
     let privateNote=false
     const changes=[]
     for(const el of node.querySelectorAll('[data-part]')){
+     if(el.querySelector('[data-exclude]')?.checked)continue
      const {choices}=rows[+el.dataset.part],choice=el.querySelector('[data-old]')?.value
      if(choice==='')throw Error('Выберите запись для изменения.')
      const old=choices[choice]
@@ -172,11 +180,13 @@ export async function mount(node,card,chat,index){
       changes.push((old?old.text+' → ':'')+text)
      }
     }
+    if(!changes.length)throw Error('Выберите сведения или отмените сохранение.')
     if(!await confirmBox((remove?'Удалить из общей памяти? История чата сохранится. ':'Сохранить для следующих чатов и разрешить передачу triklz27.ru? ')+changes.join(' · '),remove?'Удалить':'Подтвердить'))return
     if(privateNote&&!await confirmBox('Эта запись может содержать личные данные. Разрешить её хранение и передачу triklz27.ru в подходящих запросах с любой моделью?','Разрешить'))return
     next={...b,entries,rev:b.rev+1}
    }
    if(!node.isConnected)return
+   if(next&&!remove&&!need('ai'))return
    await resolveMemory(chat,index,card,next)
    node.textContent=done({...card,status:next?'applied':'cancelled'})
    node.onclick=null

@@ -1,5 +1,6 @@
-import {available,modelFor,levels} from './models.js?v=kgrv-31-test-9106c6b226c799d9'
-import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-31-test-9106c6b226c799d9'
+import {confirmed,sessionChanged,trial,plan} from '../entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {available,modelFor,levels} from './models.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 
 const origin='https://kgrv-ai.kagirovvv768.workers.dev/v1/'
 const errors={
@@ -46,6 +47,7 @@ export async function serverError(response,path){
 }
 
 async function request(path,bearer,signal,body){
+ if(trial?.read())throw new ApiError(403,'В тестовом режиме запросы к серверу отключены.')
  if(path!=='activate'&&!bearer)throw new ApiError(401)
  const headers={}
  if(bearer)headers.Authorization='Bearer '+bearer
@@ -55,7 +57,8 @@ async function request(path,bearer,signal,body){
   method:body||path==='logout'?'POST':'GET',body,signal,headers
  })
  if(!response.ok){
-  if(response.status===401&&bearer)await forgetToken(bearer)
+  if(response.status===401&&bearer){await forgetToken(bearer,true);await sessionChanged()}
+  if(response.status===403&&bearer&&path==='status')await confirmed(bearer,{active:false})
   // Never reflect raw server errors, including possible credentials, into UI/logs.
   if(path==='activate'&&[400,401,403,404,409,410,422].includes(response.status))
    throw new ApiError(response.status,'Проверьте промокод. Он может быть недействителен, уже использован или отозван.')
@@ -68,7 +71,11 @@ export async function activate(code,signal){
  const response=await request('activate',null,signal,JSON.stringify({code:code.trim()}))
  const data=await json(response)
  if(response.status!==201||typeof data.token!=='string'||!/^[!-~]{1,4096}$/.test(data.token))throw new ApiError(502)
- try{await setToken(data.token)}
+ try{
+  await setToken(data.token)
+  if(data.expires_at===null||Number.isSafeInteger(data.expires_at))await confirmed(data.token,{...data,active:true})
+  await sessionChanged()
+ }
  catch{throw new ApiError(500,'Доступ активирован, но устройство не сохранило сессию. Свяжитесь с администратором.')}
 }
 export async function logout(signal){
@@ -79,6 +86,7 @@ export async function logout(signal){
   if(data.ok!==true)throw new ApiError(502)
  }catch(e){if(e.status!==401)throw e}
  await forgetToken(bearer)
+ await sessionChanged()
 }
 
 export function catalog(rows){
@@ -92,7 +100,10 @@ export function catalog(rows){
 }
 export async function readStatus(signal,bearer){
  const value=bearer??await token()
- return value?json(await request('status',value,signal)):null
+ if(!value)return null
+ const status=await json(await request('status',value,signal))
+ await confirmed(value,status)
+ return status
 }
 // Both reads require the same session. No generation can start until
 // both responses are validated. Private responses are never cached.
@@ -131,6 +142,7 @@ export async function generate({key,model,effort,messages,images=[],signal,appen
  }
  const body=JSON.stringify(payload)
  await verify?.()
+ if(!plan().paid||bearer!==await token())throw new ApiError(401)
  signal.throwIfAborted()
  onSend?.()
  return readReply(await request('chat/completions',bearer,signal,body),model,append)

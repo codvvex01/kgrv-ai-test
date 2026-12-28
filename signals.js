@@ -1,4 +1,5 @@
-import {keysOnly,labelOK,percent,object} from './themes.js?v=kgrv-31-test-9106c6b226c799d9'
+import {styled} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {keysOnly,labelOK,percent,object} from './themes.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 
 export const categories={workout:'Тренировки',timers:'Таймеры',ui:'Интерфейс',ai:'kgrv intelligence'}
 export const events={
@@ -158,6 +159,7 @@ export function gainFor(settings,key,name){
  return event*(s.files.find(f=>f.id===name)?.volume??100)/100
 }
 export function play(name,key,preview=false){
+ if(!styled()&&name!=='off'){name='alert';key=null}
  if(preview){stopSounds();previewVersion=serial}
  else if(previewVersion===serial)stopSounds()
  const s=app.settings
@@ -206,6 +208,11 @@ export function vibrate(rule){
 export function signal(key){
  if(!app||!Object.hasOwn(events,key))return
  const rule=eventRule(key,app.settings.audio)
+ if(!styled()&&rule.sound!=='off'){
+  vibrate(eventRule(key))
+  play('alert',null).catch(()=>{})
+  return
+ }
  vibrate(rule)
  if(rule.sound!=='off')play(rule.sound,key).catch(()=>{})
 }

@@ -1,0 +1,84 @@
+.pr,.prModal,.planLock{
+ --gold:#ffcb7a;--pr-ink:var(--p-text,#faf9f7);--pr-paper:var(--p-bg,#080809);
+ --pr-soft:color-mix(in srgb,var(--pr-ink) 70%,var(--pr-paper));
+ --pr-edge:color-mix(in srgb,var(--pr-ink) 14%,transparent);
+ color:var(--pr-ink);text-align:left;
+}
+html[data-paint~="accent"] :is(.pr,.prModal,.planLock){--gold:color-mix(in srgb,#ffcb7a 74%,var(--p-accent))}
+.pr{--honey:color-mix(in srgb,var(--gold) 61%,var(--pr-ink));--glaze:color-mix(in srgb,var(--gold) 10%,transparent)}
+.prModal.prModal{margin:auto;padding:0;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:min(468px,calc(100% - 24px));overscroll-behavior:contain;background:var(--pr-paper);border:1px solid var(--pr-edge);color:var(--pr-ink);scrollbar-width:none;box-shadow:0 18px 90px #0006}
+.prModal::before{display:none}
+.prClose{position:absolute;right:10px;top:10px;z-index:2;background:color-mix(in srgb,var(--pr-paper) 80%,transparent)}
+.prPrompt{padding:26px 21px 21px;background:radial-gradient(ellipse at 12% -20%,var(--glaze),transparent 80%)}
+.prLabel,.prMore,.prCheck,.pr .aiOwner{color:var(--honey);font-weight:600;display:inline-flex;gap:6px;align-items:center;font-size:.88rem}
+.prPrompt h2{margin:19px 0 7px;letter-spacing:-.04em}
+.prPrompt p{color:var(--pr-soft);margin-bottom:22px}
+.planLock{display:inline-grid;place-items:center;min-width:22px;height:22px;vertical-align:middle;border-radius:20px;margin-inline:4px;background:color-mix(in srgb,var(--gold) 12%,transparent);color:color-mix(in srgb,var(--gold) 55%,var(--pr-ink));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 21%,transparent)}
+.pr small,.pr b{display:block}
+.pr small,.prHow p{font-size:.82rem;line-height:1.45;color:var(--pr-soft);font-weight:430}
+.prCard.pr{position:relative;display:flex;align-items:center;gap:15px;margin-top:18px;padding:17px;border-radius:24px;background:radial-gradient(ellipse farthest-side at 5% 0%,color-mix(in srgb,var(--gold) 15%,transparent),transparent),linear-gradient(130deg,var(--glaze),transparent),var(--p-card,#101012);box-shadow:inset 0 1px 0 #fff2,inset 0 0 0 1px var(--pr-edge)}
+.prCard b{font-size:1.18rem;letter-spacing:-.035em;margin-bottom:3px}
+.prCard .prMore{margin-top:7px}
+.prTest{margin:8px 0 12px;padding:10px 0 4px;color:inherit;font-size:.85rem}
+.prTest p{color:var(--muted);margin:8px 0}
+.prTest .row{flex-wrap:wrap}
+.prTest button{font-size:.79rem;min-height:40px;padding-inline:12px}
+.prTest button[aria-pressed=true]{color:var(--pr-paper,#111);background:#ffcf80}
+.pr progress{display:block;width:100%;margin-top:8px;height:4px;accent-color:var(--gold)}
+.prPage{position:relative;isolation:isolate;width:min(100%,440px);padding:0 20px max(24px,env(safe-area-inset-bottom));margin:auto;text-align:center;overflow:hidden}
+.prGate.aiGate{display:block;padding:0;scrollbar-width:none}
+.prPage::before{content:"";position:absolute;inset:0 0 auto;height:320px;z-index:-1;background:radial-gradient(ellipse 52% 53% at 50% 20%,color-mix(in srgb,var(--gold) 19%,transparent),transparent)}
+.prHero{height:clamp(110px,18dvh,154px);display:grid;place-items:center;position:relative;isolation:isolate}
+.prHero::before,.prHero::after{content:"";position:absolute;width:91%;height:49%;border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);border-radius:100%;transform:rotate(-14deg);mask-image:linear-gradient(115deg,#000,transparent 37%,transparent 66%,#000);z-index:-1}
+.prHero::after{width:125%;height:68%;opacity:.48;transform:rotate(-14deg)}
+.prOrb,.prCoin{width:clamp(85px,13.4dvh,116px);aspect-ratio:1;display:grid;place-items:center;position:relative;border-radius:50%;background:linear-gradient(144deg,#fff3,transparent 35% 58%,#ffffff18),radial-gradient(ellipse at 48% 100%,#ac692734,transparent 62%),#16130f;box-shadow:inset 0 0 9px #ffe2a840,inset 0 -3px 4px #a5642844,0 13px 22px #110c062b,0 0 33px #ec91211a}
+.prCoin{width:55px;flex-shrink:0}
+.prOrb::before,.prCoin::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from 25deg,#9c7542,#fff9e3,#92633d,#ffd490,#4b321b,#fff9ef,#bc8c43,#9c7542);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude}
+.prOrb i{position:absolute;inset:6%;border-radius:inherit;border:1px solid #ffe0af38;background:linear-gradient(143deg,#fff2,transparent 48%,#fff1 48.6%,transparent 67%)}
+.prK{width:56%;color:var(--gold);filter:drop-shadow(0 1px 0 #fff4d5) drop-shadow(0 4px 2px #0007)}
+.prPage h1{font-size:clamp(1.85rem,8.7vw,2.55rem);line-height:1.06;font-weight:770;letter-spacing:-.065em;margin:0;color:var(--pr-ink)}
+.prPage h1 span{font-weight:520;color:var(--honey)}
+.prLead{margin:8px 0 12px;color:var(--pr-soft);font-size:.95rem;letter-spacing:-.02em}
+.prCurrent{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:3px 8px;font-size:.78rem}
+.prCurrent small{font-size:.78rem}
+.prBenefits{text-align:left;display:grid;gap:13px;margin:22px 4px}
+.prBenefits>div,.prPrice,.prGet{display:flex;gap:13px;align-items:center}
+.prBenefits b{font-size:.95rem;letter-spacing:-.02em}
+.prBenefits i{color:var(--honey);border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--glaze),transparent);box-shadow:inset 0 1px 1px #fff2,inset 0 0 0 1px var(--pr-edge);width:40px;height:40px;flex-shrink:0}
+.pr .prBuy.aiPrice{padding:14px;border:1px solid var(--pr-edge);border-radius:28px;background:linear-gradient(150deg,var(--glaze),transparent 65%),var(--p-card,#131314);box-shadow:inset 0 1px 1px #fff2}
+.prPrice{justify-content:space-between;margin:0 4px 11px;text-align:right}
+.pr .prPrice b{font-size:2.55rem;font-weight:690;letter-spacing:-.06em;line-height:1.18;color:var(--pr-ink)}
+.pr .prPrice strong{font-size:.94rem}
+.pr .prGet{display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:50px;border-radius:100px;font-size:.97rem;font-weight:680;letter-spacing:-.025em;gap:9px;width:100%;color:#25190b;background:linear-gradient(116deg,#ffe6b7,var(--gold) 58%,#f0ab54);box-shadow:inset 0 1px 1px #fff9,0 4px 20px #d9941910}
+.pr summary{list-style:none;cursor:pointer;padding:13px 0;font-weight:550;font-size:.9rem}
+.pr summary::-webkit-details-marker{display:none}
+.pr summary:after{content:"＋";margin-left:8px}
+.pr details[open] summary:after{content:"−"}
+.pr .prCode summary{padding-bottom:1px;color:var(--pr-ink)}
+.prCode form{display:grid;gap:10px;margin-top:14px;text-align:left}
+.prCode input{display:block;margin-top:7px;width:100%;scroll-margin:20px}
+.prBuy .aiStatus:empty{display:none}
+.prBuy .aiStatus{margin:12px auto 0;color:var(--pr-soft)}
+.prHow{padding:6px 10px 14px}
+.prHow .aiOwner{min-height:36px;margin:0}
+.prCompare{border-block:1px solid var(--pr-edge);padding:2px 0}
+.prCompare table{font-size:.8rem;width:100%;border-collapse:collapse;line-height:1.25}
+.prCompare th,.prCompare td{padding:10px 3px;border-top:1px solid var(--pr-edge);text-align:right}
+.prCompare :first-child:is(th,td){text-align:left}
+.prCompare :last-child:is(th,td){color:var(--honey)}
+.prCompare small{margin:10px}
+.prGate .aiLink{margin:8px auto 20px}
+.prArchive{max-width:390px;margin:auto;padding:0 18px 20px;text-align:center}
+.prArchive summary{font-size:.88rem}
+@media(min-width:500px){.prPage{padding-inline:26px}}
+@media(max-height:550px){.prHero{height:90px}.prOrb{width:69px}}
+@media(prefers-reduced-motion:no-preference){
+ .prModal[open],.prOrb{animation:prReveal calc(.32s * var(--motion)) var(--ease)}
+ .prSuccess .prOrb,.prSuccess .prBuy{animation:prGlow calc(.68s * var(--motion)) ease-out}
+}
+@keyframes prReveal{from{transform:translateY(9px) scale(.97);opacity:0}}
+@keyframes prGlow{50%{transform:scale(1.035);box-shadow:0 0 35px #ffc66365}}
+html[data-plan=premium] .planLock{display:none}
+.prHint{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:16px 0;padding:14px;border:1px solid var(--p-border,#8885);background:linear-gradient(130deg,#d9a24e16,#ffffff05);border-radius:24px;font-weight:550;font-size:.95rem;transition:transform .18s}
+.prHint:active{transform:scale(.985)}
+.prCheck[data-restore]{padding:10px 6px}

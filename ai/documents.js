@@ -58,7 +58,7 @@ function unpack(data,Unzip,Inflate){
  return parts
 }
 async function documentText(data,ext){
- const {Unzip,UnzipInflate,SaxesParser}=await import('./vendor/office.js?v=kgrv-31-test-9106c6b226c799d9')
+ const {Unzip,UnzipInflate,SaxesParser}=await import('./vendor/office.js?v=kgrv-32-test-654eb4bbc68cd3f7')
  function parse(xml,{open,close,text}={}){
   if(!xml)throw Error()
   const parser=new SaxesParser()
@@ -158,7 +158,7 @@ async function documentText(data,ext){
 self.onmessage=async({data:{file,ext,image}})=>{
  try{
   if(image){
-   const {photo}=await import('./files.js?v=kgrv-31-test-9106c6b226c799d9')
+   const {photo}=await import('./files.js?v=kgrv-32-test-654eb4bbc68cd3f7')
    const result=await photo(file,new AbortController().signal,image===true?{}:image)
    return self.postMessage({result})
   }

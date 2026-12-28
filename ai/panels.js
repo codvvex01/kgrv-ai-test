@@ -1,8 +1,8 @@
-import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
-import {assistants,models,modelFor,levels} from './models.js?v=kgrv-31-test-9106c6b226c799d9'
-import {active} from './api.js?v=kgrv-31-test-9106c6b226c799d9'
-import {sharedData,permissions,changed} from './workout.js?v=kgrv-31-test-9106c6b226c799d9'
-import * as db from './store.js?v=kgrv-31-test-9106c6b226c799d9'
+import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {assistants,models,modelFor,levels} from './models.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {active} from './api.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import * as db from './store.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -54,7 +54,7 @@ export function chooseModel(view){
  el.querySelector('input').oninput=e=>{
   for(const node of el.querySelectorAll('[data-id]'))node.hidden=!node.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())
  }
- bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-31-test-9106c6b226c799d9')).auto(view)},model:async b=>{
+ bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-32-test-654eb4bbc68cd3f7')).auto(view)},model:async b=>{
   const {id,key:family}=b.dataset
   if(!modelFor(family,id))return
   if(chat.files?.some(f=>f.image)&&!access.vision?.has(id))return toast('Выберите модель с поддержкой фото или уберите изображения.')
@@ -252,7 +252,7 @@ export function settings(view){
    const next=read()
    if(prefs.policy){
     next.policy=structuredClone(prefs.policy)
-    const {writing}=await import('./tools.js?v=kgrv-31-test-9106c6b226c799d9')
+    const {writing}=await import('./tools.js?v=kgrv-32-test-654eb4bbc68cd3f7')
     for(const [d,key] of Object.entries(writing))if(key in next&&next[key]!==!!prefs[key]){
      if(next.policy[d])next.policy[d].propose=next[key]
     }
@@ -267,20 +267,20 @@ export function settings(view){
    if(extra.length&&!await confirmBox('Разрешить всем моделям — '+extra.join(', ')+'. Выбранные данные будут передаваться triklz27.ru по запросу.', 'Разрешить'))return
    await commit(next)
   },
-  rights:async()=>{const hub=await import('./hub.js?v=kgrv-31-test-9106c6b226c799d9');if(el.isConnected)return hub.permissions(view)},
+  rights:async()=>{const hub=await import('./hub.js?v=kgrv-32-test-654eb4bbc68cd3f7');if(el.isConnected)return hub.permissions(view)},
   undoPlan:async()=>{
-   const {undoLast}=await import('./proposal.js?v=kgrv-31-test-9106c6b226c799d9')
+   const {undoLast}=await import('./proposal.js?v=kgrv-32-test-654eb4bbc68cd3f7')
    if(await undoLast(key))closeSheet()
   },
-  memory:async()=>{const hub=await import('./hub.js?v=kgrv-31-test-9106c6b226c799d9');if(el.isConnected)return hub.memory(view)},
+  memory:async()=>{const hub=await import('./hub.js?v=kgrv-32-test-654eb4bbc68cd3f7');if(el.isConnected)return hub.memory(view)},
   wipe:async()=>{
    if(!await confirmBox('Удалить все локальные чаты, черновики и настройки '+assistants[key]+'? Общая память, подписка и тренировки сохранятся.', 'Удалить'))return
    // The legacy originals are stored in the family prefs being cleared.
-   await (await import('./memory.js?v=kgrv-31-test-9106c6b226c799d9')).book()
+   await (await import('./memory.js?v=kgrv-32-test-654eb4bbc68cd3f7')).book()
    await db.clearAssistant(key);closeSheet();view.prefs=await db.preferences(key)
    await view.showChat(db.newChat(key))
   },
-  access:()=>{closeSheet();return view.connect()},
+  access:()=>{closeSheet();return view.handle('upgrade')},
   logout:async()=>{
    if(!await confirmBox('Завершить общую сессию? Для возврата понадобится действующий промокод. Локальные чаты сохранятся.', 'Выйти'))return
    closeSheet();await view.signOut()

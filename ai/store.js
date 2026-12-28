@@ -1,6 +1,6 @@
-import {mergeAccess,splitPrefs,forModel} from './access.js?v=kgrv-31-test-9106c6b226c799d9'
-import {id} from '../core.js?v=kgrv-31-test-9106c6b226c799d9'
-import {modelFor,levels} from './models.js?v=kgrv-31-test-9106c6b226c799d9'
+import {mergeAccess,splitPrefs,forModel} from './access.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {id} from '../core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {modelFor,levels} from './models.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 
 let connection
 export const maxAnswer=200_000
@@ -29,7 +29,7 @@ async function open(){
   if(oldVersion<3)db.createObjectStore('files')
   if(oldVersion<2)req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
  }
- req.onblocked=()=>import("../core.js?v=kgrv-31-test-9106c6b226c799d9").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
+ req.onblocked=()=>import("../core.js?v=kgrv-32-test-654eb4bbc68cd3f7").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
  const db=await result(req)
  db.onversionchange=()=>{db.close();connection=null}
  return db
@@ -268,10 +268,24 @@ export async function clearAssistant(key){
 // A session belongs to both assistants and is never part of chat exports.
 const sessionKey='session'
 export const token=()=>read('prefs',s=>s.get(sessionKey))
-export const setToken=value=>transaction(['prefs'],'readwrite',s=>{s.put(value,sessionKey)})
-export const forgetToken=value=>transaction(['prefs'],'readwrite',s=>{
+const planKey='premium:1:status'
+export const planSnapshot=()=>transaction(['prefs'],'readonly',s=>Promise.all([result(s.get(sessionKey)),result(s.get(planKey))]))
+export async function writePlan(bearer,value){
+ let ok=false
+ await transaction(['prefs'],'readwrite',s=>{
+  const req=s.get(sessionKey)
+  req.onsuccess=()=>{if(bearer&&req.result===bearer){s.put(value,planKey);ok=true}}
+ })
+ return ok
+}
+export const setToken=value=>transaction(['prefs'],'readwrite',s=>{s.delete(planKey);s.put(value,sessionKey)})
+export const forgetToken=(value,expired=false)=>transaction(['prefs'],'readwrite',s=>{
  const req=s.get(sessionKey)
- req.onsuccess=()=>{if(req.result===value)s.delete(sessionKey)}
+ req.onsuccess=()=>{if(req.result===value){
+  s.delete(sessionKey)
+  if(expired)s.put({active:false,end:null},planKey)
+  else s.delete(planKey)
+ }}
 })
 
 // These markers belong to a locally generated reply. Import never restores them.

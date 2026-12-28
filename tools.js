@@ -1,7 +1,7 @@
-import {signal,prime} from './signals.js?v=kgrv-31-test-9106c6b226c799d9'
-import {state,save,icon,sheet,closeSheet,toast} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
-import {solve} from './solver.js?v=kgrv-31-test-9106c6b226c799d9'
-import {fmt} from './stats.js?v=kgrv-31-test-9106c6b226c799d9'
+import {signal,prime} from './signals.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {state,save,icon,sheet,closeSheet,toast} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {solve} from './solver.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {fmt} from './stats.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 let wake,ring,watchFace,miniType,frame
 const pad=n=>String(n).padStart(2,'0')
 const clock=sec=>[Math.floor(sec/3600),Math.floor(sec%3600/60),Math.floor(sec%60)].slice(sec<3600?1:0).map(pad).join(':')

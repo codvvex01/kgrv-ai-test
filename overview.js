@@ -1,10 +1,11 @@
-import {metrics as diaryMetrics} from './diary.js?v=kgrv-31-test-9106c6b226c799d9'
-import {state,today,go,download,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
-import {add} from './calendar.js?v=kgrv-31-test-9106c6b226c799d9'
-import {rows,data,fmt,actions,button,field,form,isDate,requireValue as check} from './daily.js?v=kgrv-31-test-9106c6b226c799d9'
-import {eventsFor} from './schedule.js?v=kgrv-31-test-9106c6b226c799d9'
-import {totals,keys,nutrients} from './nutrition.js?v=kgrv-31-test-9106c6b226c799d9'
-import {volume} from './stats.js?v=kgrv-31-test-9106c6b226c799d9'
+import {plan as accessPlan,need,lock} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {metrics as diaryMetrics} from './diary.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {state,today,go,download,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {add} from './calendar.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {rows,data,fmt,actions,button,field,form,isDate,requireValue as check} from './daily.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {eventsFor} from './schedule.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {totals,keys,nutrients} from './nutrition.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {volume} from './stats.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 
 export function series(source,key){
  const sums=new Map()
@@ -33,10 +34,19 @@ function exportFood(records,csv){
 export function overview(host,view){
  let end=isDate(view?.date)?view.date:today(),start=add(end,-6)
  function draw(){
+  if(!accessPlan().paid){
+   const records=data().rows.filter(r=>['meal','water'].includes(r.kind))
+   host.innerHTML='<section class="gen"><h1>Общий прогресс</h1><section class="panel stack"><h2>Расширенная аналитика</h2><p>Динамика тренировок, питания, восстановления и привычек по периодам.</p>'+button('premium',lock('analytics')+' Подробнее о Premium')+'</section>'+button('sport','Базовая статистика тренировок')+button('food','Питание за день')+'<h2>Экспорт питания</h2><div class="grid2">'+button('csv','CSV')+button('json','JSON')+'</div></section>'
+   actions(host,{sport:()=>go(2),food:()=>go(5),premium:()=>need('analytics'),csv:()=>exportFood(records,true),json:()=>exportFood(records,false)})
+   return
+  }
   const span=(Date.parse(end)-Date.parse(start))/86400000
   const filter=r=>r.date>=start&&r.date<=end
   const meals=rows('meal').filter(filter),water=rows('water').filter(filter),health=rows('health').filter(filter)
   const sport=state.history.filter(filter),total=totals(meals)
+  const previousStart=add(start,-span-1)
+  const prior=rows('meal').filter(r=>r.date>=previousStart&&r.date<start)
+  const previous=totals(prior)
   const measures=state.measurements.filter(filter)
   const tasks=data().rows.filter(x=>x.kind==='task')
   const complete=[],planned=[]
@@ -61,6 +71,7 @@ export function overview(host,view){
   <section class="panel stack"><h2>Спорт</h2>${sport.length?`<strong>Тренировок · ${sport.length}</strong>${plot('Объём',pounds?'фунт':'кг',series(sport.map(s=>({date:s.date,n:volume(s.exercises)*scale})),'n'))}`:'Нет записей'}
   ${button('sport','Спортивный прогресс')}</section>
   <section class="panel stack"><h2>Питание</h2>${meals.length?`<div class="big">${fmt(total.kcal)} ккал</div>${keys.map(k=>plot(nutrients[k],k==='kcal'?'ккал':'г',series(meals,k))).join('')}`:'Нет данных о питании'}
+  ${meals.length&&prior.length?`<details><summary>Сравнить с предыдущим периодом</summary><p class="small muted">${previousStart} — ${add(start,-1)} · суммы по записям, раньше → сейчас</p>${keys.map(k=>'<p class="between">'+nutrients[k]+'<b>'+fmt(previous[k])+' → '+fmt(total[k])+(k==='kcal'?'':' г')+'</b></p>').join('')}</details>`:''}
   ${plot('Вода','мл',series(water,'ml'))}
   <details><summary>Приёмы пищи · ${meals.length}</summary>${meals.sort((a,b)=>a.date.localeCompare(b.date)).map(r=>`<p class="line">${r.date} · ${esc(r.group)} · ${esc(r.name)} · ${fmt(r.kcal)} ккал</p>`).join('')}</details>
   <div class="grid2">${button('csv','CSV')+button('json','JSON')}</div></section>

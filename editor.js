@@ -1,5 +1,6 @@
-import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-31-test-9106c6b226c799d9'
-import { exercise, catalog, modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-31-test-9106c6b226c799d9'
+import {need,lock} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import { exercise, catalog, modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 
 export const weekdays = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье']
 export const clone = obj=>JSON.parse(JSON.stringify(obj))
@@ -362,6 +363,8 @@ function duplicate(p){
   return copy
 }
 export function editProgram(source,finish){
+  const available=()=>source?need('edit',source.id===state.activeId):need('program',state.programs.length)
+  if(!available())return
   const p=source?clone(source):{id:id(),name:'',days:[],archived:false}
   const initial=JSON.stringify(p)
   const cancel=async()=>{
@@ -373,6 +376,7 @@ export function editProgram(source,finish){
       id:id(),name:'Тренировка '+(p.days.length+1),weekday:(p.days.at(-1)?.weekday||0)%7+1,exercises:[]
     },d=>{p.days.push(d);redraw()},redraw)
     const commit=async()=>{
+      if(!available())return
       p.name=p.name.trim()
       if(!valid()||!validProgram(p))return toast('Проверьте название и параметры программы')
       if(!source){
@@ -485,7 +489,8 @@ export function programs(backTo){
   async function importProgram(ev){
     const file=ev.target.files[0]
     ev.target.value=''
-    if(!file)return
+    if(!file||!need('program',state.programs.length))return
+    if(file.size>8*1024*1024)return toast('Файл программы слишком большой')
     let program
     try{
       const data=JSON.parse(await file.text(),(key,value)=>{
@@ -501,8 +506,11 @@ export function programs(backTo){
       }
     }catch{return toast('Файл программы повреждён или имеет другой формат')}
     if(!await confirmBox('Добавить «'+program.name+'»? Дней в программе — '+program.days.length+'.','Импортировать'))return
+    if(!need('program',state.programs.length))return
+    const oldId=state.activeId
+    if(!state.programs.length){program.archived=false;state.activeId=program.id}
     state.programs.push(program)
-    await save(true)
+    try{await save(true)}catch(err){state.programs.pop();state.activeId=oldId;throw err}
     refresh()
   }
   screen(({b,i,back,event,root})=>{
@@ -513,13 +521,16 @@ export function programs(backTo){
         return `<div class="panel stack">
           <div class="between"><div><div class="small ${active?'success':'muted'}"><span>${active?'Активная':p.archived?'В архиве':'Программа'}</span> · ${noun(p.days.length,['день','дня','дней'])}</div><h2>${esc(p.name)}</h2></div>
           ${i('Редактировать',()=>editProgram(p,refresh),'edit')}</div>
+          <details><summary>Посмотреть программу</summary>${p.days.map(day=>'<h3>'+esc(day.name)+'</h3>'+day.exercises.map(x=>'<p>'+esc(x.name)+' · '+x.sets.map(s=>esc(s.weight)+' × '+esc(s.reps)).join(', ')+'</p>').join('')).join('')}</details>
           ${!p.archived?b('Сделать активной',ev=>activate(p,ev.currentTarget),'btn','check',active?'hidden':''):''}
           <div class="tr-actions">
           ${i('Дублировать',async()=>{
+            if(!need('program',state.programs.length))return
             const copy=duplicate(p)
             copy.name+=' · копия'
             state.programs.push(copy)
-            await save();refresh()
+            try{await save()}catch(err){state.programs.pop();throw err}
+            refresh()
           },'copy')}
           ${i('Экспорт программы',()=>jsonFile('программа',{program:p}),'download')}
           ${i(p.archived?'Извлечь из архива':'Архивировать',async()=>{
@@ -538,8 +549,8 @@ export function programs(backTo){
           },'trash','circle danger')}
           </div></div>`
       }).join('')+
-      b('Новая программа',()=>editProgram(null,refresh),'btn primary','plus')+
-      b('Импорт программы',()=>root.querySelector('input').click(),'btn','upload')+
+      b('Новая программа'+(state.programs.length?lock('program'):''),()=>editProgram(null,refresh),'btn primary','plus')+
+      b('Импорт программы',()=>need('program',state.programs.length)&&root.querySelector('input').click(),'btn','upload')+
       `<input hidden type="file" accept=".json,application/json" ${event(importProgram,'change')}>`
   })
 }

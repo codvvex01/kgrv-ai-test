@@ -1,8 +1,10 @@
-import {state,save,saveMedia,id,download,esc,icon,confirmBox} from './core.js?v=kgrv-31-test-9106c6b226c799d9'
-import {fillRange} from './controls.js?v=kgrv-31-test-9106c6b226c799d9'
-import {applyTheme,resolve,paint,baseColors,sections,subsections,overrides,fields,groups,basic,defaultLook,validLook,presets,readTheme,labelOK,contrast} from './themes.js?v=kgrv-31-test-9106c6b226c799d9'
-import {picker} from './picker.js?v=kgrv-31-test-9106c6b226c799d9'
-import {toneNames,categories,events,standard,eventRule,validPattern,patterns,supportsVibration,updateVolume,stopSounds,stopPreview,vibrate,play,inspectSound,forgetSound} from './signals.js?v=kgrv-31-test-9106c6b226c799d9'
+import {plan,need,chooseFree,freeThemes,lock as badge,paused,restoreStyle} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {apply,freePalette} from './appearance.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {state,media,save,saveMedia,id,download,esc,icon,confirmBox} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {fillRange} from './controls.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {applyTheme,resolve,paint,baseColors,sections,subsections,overrides,fields,groups,basic,defaultLook,validLook,presets,readTheme,labelOK,contrast} from './themes.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {picker} from './picker.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {toneNames,categories,events,standard,eventRule,validPattern,patterns,supportsVibration,updateVolume,stopSounds,stopPreview,vibrate,play,inspectSound,forgetSound} from './signals.js?v=kgrv-32-test-654eb4bbc68cd3f7'
 
 const options=(items,selected)=>Object.entries(items).map(([v,label])=>`<option value="${esc(v)}" ${selected===v?'selected':''}>${esc(label)}</option>`).join('')
 const slider=(key,label,value)=>`<label class="volume"><span>${label}</span><output>${value}%</output><input type="range" min="0" max="100" step="1" value="${value}" data-volume="${key}"></label>`
@@ -15,7 +17,7 @@ let ready
 function stylesheet(){
  return ready??=new Promise((ok,no)=>{
   const link=document.createElement('link')
-  link.rel='stylesheet';link.href=new URL('./studio.css?v=kgrv-31-test-9106c6b226c799d9',import.meta.url)
+  link.rel='stylesheet';link.href=new URL('./studio.css?v=kgrv-32-test-654eb4bbc68cd3f7',import.meta.url)
   link.onload=ok;link.onerror=()=>{link.remove();ready=null;no(Error())}
   document.head.append(link)
  })
@@ -44,7 +46,7 @@ export async function openStudio(mode,finished){
  }
  function title(name){$('h2').textContent=name}
  const editor={d,$,body,scroll,preview,persist,tell,title,flush,settings,
-  lock:value=>{locked=value;body.inert=value},
+  lock:value=>{locked=value;body.inert=value;if(!value)changed()},
   sub:fn=>{back=fn;scroll.scrollTop=0}}
  function exit(){
   if(locked)return
@@ -54,7 +56,9 @@ export async function openStudio(mode,finished){
  $('header button').onclick=exit
  d.oncancel=e=>{e.preventDefault();exit()}
  d.onclose=()=>{
+  document.removeEventListener('planchange',changed)
   back?.()
+  if(!plan().paid)apply()
   if(!colors)stopPreview()
   flush();clearTimeout(notice);d.remove()
   window.removeEventListener('pagehide',flush)
@@ -64,9 +68,59 @@ export async function openStudio(mode,finished){
  window.addEventListener('pagehide',flush)
  document.addEventListener('visibilitychange',flush)
  document.body.append(d)
- if(colors)appearance(editor)
+ const premium=plan().paid
+ const changed=()=>{
+  if(!d.open||premium===plan().paid||locked)return
+  flush();stopPreview();apply()
+  d.addEventListener('close',()=>openStudio(mode,finished),{once:true})
+  d.close()
+ }
+ document.addEventListener('planchange',changed)
+ const guard=e=>{
+  if(premium&&!plan().paid&&!e.target.closest('header button:first-child')){
+   e.preventDefault();e.stopImmediatePropagation();need(colors?'themes':'sounds')
+  }
+ }
+ for(const type of ['click','input','change','submit'])d.addEventListener(type,guard,true)
+ if(premium&&paused())restoreStyle()
+ if(!premium)$('[data-reset]').hidden=true
+ if(colors&&!premium)basicThemes(editor)
+ else if(colors)appearance(editor)
  else sounds(editor)
  d.showModal()
+}
+
+function basicThemes({body,$,preview,settings,title,persist}){
+ preview.hidden=true
+ title('Внешний вид')
+ const look=validLook(settings.look)?settings.look:defaultLook()
+ const render=()=>{
+  body.innerHTML='<div class="collection">'+freeThemes.map(name=>{
+   const c=presets[name].colors
+   return `<button data-free="${name}" aria-pressed="${name===freePalette()}"><i style="background:linear-gradient(115deg,${c.bg||'#000'} 35%,${c.card||'#1b1b20'} 36% 61%,${c.accent||'#ff692e'} 62%)"></i>${name}</button>`
+  }).join('')+'</div><button class="prHint" data-premium>'+badge('themes')+'Все темы и редактор</button>'+
+   (look.themes.length?fold('Ваши темы',look.themes.map((item,i)=>'<div class="stack"><b>'+esc(item.name)+'</b><button data-download="'+i+'">Экспорт</button><button class="danger" data-remove="'+i+'">Удалить</button></div>').join('')):'')
+  $('[data-premium]').onclick=()=>need('themes')
+  for(const b of body.querySelectorAll('[data-free]'))b.onclick=()=>{
+   const name=b.dataset.free
+   chooseFree(name)
+   if(!settings.look||freeThemes.includes(look.selected)&&JSON.stringify(look.current)===JSON.stringify(presets[look.selected])){
+    look.selected=name;look.current=clone(presets[name]);settings.look=look;persist()
+   }
+   apply();render()
+  }
+  for(const b of body.querySelectorAll('[data-download]'))b.onclick=()=>{
+   const item=look.themes[b.dataset.download]
+   download('kgrv-theme.json',new Blob([JSON.stringify({format:'kgrv-theme',version:1,...item})],{type:'application/json'}))
+  }
+  for(const b of body.querySelectorAll('[data-remove]'))b.onclick=async()=>{
+   if(!await confirmBox('Удалить тему с устройства?','Удалить'))return
+   const item=look.themes.splice(+b.dataset.remove,1)[0]
+   if(item.name===look.selected){look.selected=freePalette();look.current=clone(presets[look.selected])}
+   settings.look=look;persist();render()
+  }
+ }
+ render()
 }
 
 function appearance({d,$,body,preview,persist,tell,title,sub,scroll,settings}){
@@ -243,6 +297,7 @@ function appearance({d,$,body,preview,persist,tell,title,sub,scroll,settings}){
     const f=file.files[0];if(!f)return
     if(f.size>32768)throw Error()
     const {name,theme}=readTheme(await f.text())
+    if(!d.open||!need('themes'))return
     if(!file.isConnected)return
     let label=name,n=1
     while(Object.hasOwn(presets,label)||look.themes.some(t=>t.name===label))label=name.slice(0,40)+' '+n++
@@ -278,6 +333,19 @@ function sounds({$,body,persist,tell,title,lock,settings,scroll,flush}){
     <input maxlength="55" value="${r.pattern.join(', ')}"></label>`:''}</details>`
  }
  function render(){
+  if(!plan().paid){
+   title('Звуки')
+   body.innerHTML='<div class="master">'+toggle('sound','Звуки приложения')+slider('master','Общая громкость',audio.master)+(supports?toggle('vibrate','Вибрация'):'')+'<button class="btn full" data-tone="alert">Стандартный сигнал</button></div>'+
+    '<button class="prHint" data-premium>'+badge('sounds')+'Коллекция и свои звуки</button>'+
+    (audio.files.length?fold('Ваши файлы',audio.files.map(f=>'<section class="localTone" data-file="'+f.id+'"><b>'+esc(f.name)+'</b><button data-download>Экспорт</button><button class="delete">Удалить звук</button></section>').join('')):'')
+   $('[data-premium]').onclick=()=>need('sounds')
+   fillRange($('[data-volume]'))
+   for(const b of body.querySelectorAll('[data-download]'))b.onclick=async()=>{
+    const blob=await media(b.closest('.localTone').dataset.file)
+    if(blob)download('kgrv-sound.'+({'audio/mpeg':'mp3','audio/wav':'wav','audio/mp4':'m4a','audio/ogg':'ogg'}[blob.type]||'audio'),blob)
+   }
+   return
+  }
   const open=[...body.querySelectorAll('details[open]')].map(e=>e.dataset.event||e.firstElementChild.textContent)
   const top=scroll.scrollTop
   title('Звуки и уведомления')
@@ -310,6 +378,7 @@ function sounds({$,body,persist,tell,title,lock,settings,scroll,flush}){
    lock(true)
    try{
     const {blob}=await inspectSound(file,ext)
+    if(!d.open||!need('sounds'))return
     const name=file.name.replace(/\.[^.]+$/,'').slice(0,48).trim()
     const f={id:'audio_'+id(),volume:100,name:labelOK(name)?name:'Мой звук'}
     flush()
