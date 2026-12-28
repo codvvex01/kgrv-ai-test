@@ -16,6 +16,10 @@ jobs:
                   assert hashlib.sha256(r.read()).hexdigest()==files[name],name
           with f.ThreadPoolExecutor(5) as pool:list(pool.map(verify,files))
           print('All files verified',len(files))
+          try:
+              with u.urlopen('https://t.me/kgrv091',timeout=10) as r:
+                  print('Telegram HTTP',r.status,'same URL',r.url=='https://t.me/kgrv091')
+          except OSError as exc:print('Telegram endpoint unavailable',type(exc).__name__)
         shell: python
   public:
     runs-on: ubuntu-24.04
