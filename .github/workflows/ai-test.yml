@@ -31,6 +31,7 @@ jobs:
       - name: Check published application in clean browser
         run: |
           npm install --no-fund --no-audit --ignore-scripts playwright@1.58.2
+          if [ "$ENGINE" = firefox ]; then export HOME=/root; fi
           node <<'JS'
           const playwright=require('playwright')
           const assert=require('node:assert/strict')
