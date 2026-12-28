@@ -1,5 +1,5 @@
-import {id} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {modelFor,levels} from './models.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {id} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {modelFor,levels} from './models.js?v=kgrv-31-test-180de6fdcaf2c8eb'
 
 let connection
 export const maxAnswer=200_000
@@ -28,7 +28,7 @@ async function open(){
   if(oldVersion<3)db.createObjectStore('files')
   if(oldVersion<2)req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
  }
- req.onblocked=()=>import("../core.js?v=kgrv-31-test-498cd21f9e9c0e5d").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
+ req.onblocked=()=>import("../core.js?v=kgrv-31-test-180de6fdcaf2c8eb").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
  const db=await result(req)
  db.onversionchange=()=>{db.close();connection=null}
  return db
@@ -347,4 +347,25 @@ export async function modifyRecord(name,edit){
   }
  })
  return next
+}
+
+// Resolve the exact, still-pending local card and update the book in one IDB
+// transaction. Success is reported only from transaction.oncomplete.
+export async function resolveMemory(chat,index,command,next){
+ if(chat.temporary)throw Error('conflict')
+ await queue
+ await transaction(['prefs','messages'],'readwrite',(prefs,rows,t)=>{
+  const key=recordKey('memory')
+  const lookup=rows.get([chat.id,index]),current=prefs.get(key)
+  current.onsuccess=()=>{
+   const row=lookup.result,b=current.result,card=row?.memoryCard
+   if(!card||card.id!==command.id||card.status!=='pending'||row.interrupted||row.role!=='assistant')return t.abort()
+   if(next){
+    if(!b?.enabled||b.rev!==card.rev||next.rev!==b.rev+1)return t.abort()
+    prefs.put(next,key)
+   }
+   card.status=next?'applied':'cancelled'
+   rows.put(row,[chat.id,index])
+  }
+ })
 }

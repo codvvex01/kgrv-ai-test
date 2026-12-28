@@ -45,8 +45,10 @@ select[data-caption]{position:absolute!important;width:1px!important;height:1px!
 .setting .pick{max-width:62%;color:#ff8753}.setting .pick span{white-space:normal}
 .setting input[type=number]{width:90px;min-height:42px;text-align:right;padding:8px 12px;color:#ff8753;appearance:textfield;border-color:transparent;border-radius:12px}
 .setting ::-webkit-inner-spin-button{appearance:none}
-.pref{cursor:pointer}
-.pref input{appearance:none;-webkit-appearance:none;flex:none;cursor:pointer;margin:0;width:46px;height:27px;background:#303035;border-radius:20px;position:relative;box-shadow:inset 0 1px 3px #0004;transition:background .22s}
+.pref{cursor:pointer;min-width:0}
+.pref>span{min-width:0;overflow-wrap:anywhere}
+.pref.between{min-height:44px}
+.pref input[role=switch]{appearance:none;-webkit-appearance:none;cursor:pointer;margin:0;border:0;padding:0;width:46px;min-width:46px;max-width:46px;height:27px;min-height:27px;max-height:27px;flex:0 0 46px;background:#303035;border-radius:20px;position:relative;box-shadow:inset 0 1px 3px #0004;transition:background-color calc(.22s * var(--motion))}
 .pref input:checked{background:var(--accent)}
 .pref input:before{content:'';position:absolute;inset:2px auto auto 2px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004;transition:transform calc(.25s * var(--motion)) var(--ease)}
 .pref input:checked:before{transform:translateX(19px)}

@@ -1,10 +1,8 @@
-import {grants} from './daily.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {state,today,id,programRevision} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {program,add} from '../calendar.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {volume} from '../stats.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {bytes,ApiError} from './api.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {memoryFields} from './store.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-
+import {grants} from './daily.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {state,today,id,programRevision} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {program,add} from '../calendar.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {volume} from '../stats.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {bytes,ApiError} from './api.js?v=kgrv-31-test-180de6fdcaf2c8eb'
 export const permissions={
  training:'Тренировочные программы и расписание',
  historyAccess:'История завершённых тренировок',
@@ -158,9 +156,6 @@ function measures(){
 function collect(prefs,need,refs){
  const data={},training={}
  if(prefs.training&&prefs.library&&state.programs.some(p=>named(need.topic,p)))need.detail=true
- if(prefs.enabled)for(const [field,label] of Object.entries(memoryFields)){
-  if(prefs.memory?.[field])data[label]=prefs.memory[field]
- }
  if(need.detail&&prefs.training&&!need.create)selectPrograms(training,refs,need.topic,prefs.library)
  if(need.stats&&prefs.progress||need.history&&prefs.historyAccess)historyData(training,need,prefs)
  if(need.body&&prefs.measurements){
@@ -248,7 +243,7 @@ export async function receiveProposal(scope,answer,key){
   return null
  }
  try{
-  const {planChange,check}=await import('./commands.js?v=kgrv-31-test-498cd21f9e9c0e5d')
+  const {planChange,check}=await import('./commands.js?v=kgrv-31-test-180de6fdcaf2c8eb')
   check(scope.rev===programRevision(),'Данные изменились во время ответа. Повторите запрос.')
   let command
   if(match){

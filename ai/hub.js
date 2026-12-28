@@ -1,13 +1,13 @@
-import {sheet,closeSheet,esc,download,confirmBox,go,toast} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {toggle,guard,field} from '../daily.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {assistants} from './models.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import * as db from './store.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {book,changeBook,entry,categories} from './memory.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {permissions as sources} from './workout.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {modes,stats} from './routing.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {engines,search} from './search.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {insights} from './insights.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {sheet,closeSheet,esc,download,confirmBox,go,toast} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {toggle,guard,field} from '../daily.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {assistants} from './models.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import * as db from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {book,changeBook,entry,categories,reviewReason,sensitive,secret,sameSubject,normalize} from './memory.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {permissions as sources} from './workout.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {modes,stats} from './routing.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {engines,search} from './search.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {insights} from './insights.js?v=kgrv-31-test-180de6fdcaf2c8eb'
 
 const button=(key,title,cls='btn')=>'<button type="button" class="'+cls+'" data-evo="'+key+'">'+esc(title)+'</button>'
 const date=t=>new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
@@ -55,15 +55,25 @@ export async function tools(view){
  }
  return root
 }
-async function memory(view){
+export async function memory(view){
  const b=await book(),list=[...b.entries].sort((a,b)=>b.updated-a.updated)
  const refresh=patch=>changeBook(b,patch).then(()=>memory(view))
+ if(!view.dialog.open)return
  const root=panel('Общая память',toggle('enabled','Использовать в обычных чатах и планах',b.enabled)+
-  '<small>Общая для всех моделей. Сохраняются только подтверждённые записи. Записи старше 180 дней, возраст старше 90 дней не передаются. Отдельные заметки Genesis доступны в настройках Claude и GPT.</small>'+
+  '<small>Для всех 17 моделей. Напишите «Запомни…» или «Забудь…» в чате и подтвердите действие. Постоянные записи не истекают. Изменяемые сведения нужно периодически подтверждать.</small>'+
   button('new','Добавить запись','btn primary')+'<details><summary>Категории</summary>'+Object.entries(categories).map(([k,l])=>toggle(k,l,!b.disabled.includes(k))).join('')+'</details>'+
   '<input type="search" placeholder="Поиск по памяти"><div class="stack" data-list></div>'+
   button('export','Экспорт общей памяти')+button('clear','Очистить общую память','btn danger')+back,{
    back:()=>tools(view),new:()=>edit(view,b),edit:n=>edit(view,b,list[n]),
+   renew:async n=>{
+    const item=list[n]
+    if(secret(item.text))throw Error('Сначала удалите ключи и пароли из записи.')
+    const conflict=b.entries.find(e=>e.id!==item.id&&!e.review&&sameSubject(e,item))
+    if(conflict&&!await confirmBox('Значение может противоречить записи «'+conflict.text+'». Учитывать подтверждаемое значение?','Продолжить'))return
+    if(!await confirmBox('Сведения актуальны? '+item.text+' При включённой памяти они могут передаваться triklz27.ru для всех моделей.','Подтвердить'))return
+    if(!await consent(item))return
+    await refresh({entries:b.entries.map(e=>e.id===item.id?{...e,review:false,updated:Date.now()}:e)})
+   },
    remove:async n=>{if(await confirmBox('Удалить запись?','Удалить'))return refresh({entries:b.entries.filter(e=>e.id!==list[n].id)})},
    clear:async()=>{if(await confirmBox('Очистить все общие записи?','Очистить'))return refresh({enabled:false,entries:[]})},
    export:()=>download('kgrv-memory.json',new Blob([JSON.stringify({version:1,entries:list},null,2)],{type:'application/json'}))
@@ -71,16 +81,28 @@ async function memory(view){
  const search=root.querySelector('[type=search]')
  function draw(){
   root.querySelector('[data-list]').innerHTML=list.map((e,i)=>(categories[e.category]+' '+e.text).toLowerCase().includes(search.value.toLowerCase())?
-   '<section class="line"><strong>'+categories[e.category]+'</strong> · '+(e.episode?'Событие':'Факт')+'<p>'+esc(e.text)+'</p><small>'+esc(e.source)+' · Создано '+date(e.created)+' · Обновлено '+date(e.updated)+(Date.now()-e.updated>(e.category==='age'?90:180)*86400000?' · Устарело':'')+'</small><div class="between">'+button('edit:'+i,'Изменить','aiLink')+button('remove:'+i,'Удалить','aiLink')+'</div></section>':'').join('')||'<small>Нет записей</small>'
+   '<section class="line"><strong>'+categories[e.category]+'</strong> · '+(e.episode?'Событие':'Факт')+'<p>'+esc(e.text)+'</p><small>'+esc(e.source)+(e.source.startsWith('Архив')?' · Перенесено ':' · Создано ')+date(e.created)+' · Обновлено '+date(e.updated)+(reviewReason(e)?' · '+reviewReason(e):'')+'</small>'+(reviewReason(e)?button('renew:'+i,'Подтвердить актуальность','aiLink'):'')+'<div class="between">'+button('edit:'+i,'Изменить','aiLink')+button('remove:'+i,'Удалить','aiLink')+'</div></section>':'').join('')||'<small>Нет записей</small>'
  }
  draw();search.oninput=draw
  root.onchange=guard(async e=>{
   if(e.target.type!=='checkbox')return
   const enabled=root.querySelector('[name=enabled]').checked
   const disabled=[...root.querySelectorAll('details input:not(:checked)')].map(x=>x.name)
-  if(enabled&&!b.enabled&&!await confirmBox('Передавать подходящие общие записи поставщику triklz27.ru в чатах обеих групп?','Разрешить')){e.target.checked=false;return}
-  Object.assign(b,await changeBook(b,{enabled,disabled}))
+  const switches=root.querySelectorAll('input[type=checkbox]')
+  switches.forEach(n=>n.disabled=true)
+  try{
+   if(enabled&&!b.enabled&&!await confirmBox('Передавать подходящие общие записи поставщику triklz27.ru для всех 17 моделей?','Разрешить'))return
+   Object.assign(b,await changeBook(b,{enabled,disabled}))
+  }catch(e){
+   if(e.message==='conflict'){if(root.isConnected)await memory(view);throw Error('Память изменилась. Проверьте переключатели.')}
+   throw e
+  }finally{
+   switches.forEach(n=>{n.checked=n.name==='enabled'?b.enabled:!b.disabled.includes(n.name);n.disabled=false})
+  }
  })
+}
+function consent(item){
+ return !(sensitive(item.text)||['age','diet'].includes(item.category))||confirmBox('Запись может содержать чувствительные сведения. Разрешить их хранение и использование в общей памяти?','Разрешить')
 }
 function edit(view,b,old){
  const root=panel('Запись памяти',select('category','Категория',categories,old?.category)+
@@ -93,9 +115,14 @@ function edit(view,b,old){
    back:()=>memory(view),save:async()=>{
     const read=k=>root.querySelector('[name='+k+']')
     const category=read('category').value
-    const domain=read('domain').value||({age:'health',food:'food',diet:'food',equipment:'training',likes:'training',avoid:'training',training:'training',routine:'task',habits:'task'}[category]||'')
+    const domain=read('domain').value
     const item=entry({text:root.querySelector('textarea').value,priority:+read('priority').value,category,domain,episode:read('episode').checked},old)
+    if(secret(item.text))throw Error('Не сохраняйте пароли и ключи.')
+    if(b.entries.some(e=>e.id!==item.id&&normalize(e.text)===normalize(item.text)))throw Error('Такая запись уже существует.')
+    const conflict=b.entries.find(e=>e.id!==item.id&&sameSubject(e,item))
+    if(conflict&&!await confirmBox('Возможное противоречие с записью «'+conflict.text+'». Учитывать новое значение вместо старого?','Продолжить'))return
     if(!await confirmBox('Подтверждаете эти сведения и согласны сохранить их на устройстве? '+(domain?'Передача зависит от разрешений раздела «'+domains[domain]+'».':'При включении памяти они могут передаваться triklz27.ru.'),'Сохранить'))return
+    if(!await consent(item))return
     await changeBook(b,{entries:[...b.entries.filter(e=>e.id!==item.id),item]})
     await memory(view)
    }
@@ -122,7 +149,7 @@ function permissions(view){
   })
 }
 async function activity(view){
- const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-31-test-498cd21f9e9c0e5d').then(m=>m.lastAgentChange())])
+ const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-31-test-180de6fdcaf2c8eb').then(m=>m.lastAgentChange())])
  if(!view.dialog.open)return
  const log=(jobs||[]).filter(j=>last?.id!==j.id||last.undone)
  if(last?.ops)log.unshift({...last,status:'applied'})

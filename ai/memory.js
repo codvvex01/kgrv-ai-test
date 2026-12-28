@@ -1,6 +1,6 @@
-import {bytes} from './api.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {loadRecord,modifyRecord,memoryFields} from './store.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {id} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {bytes} from './api.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {loadRecord,modifyRecord,memoryFields,preferences} from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {id} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
 
 export const categories={
  goals:'Цели',preferences:'Предпочтения',habits:'Привычки',training:'Тренировки',
@@ -10,7 +10,49 @@ export const categories={
  instructions:'Инструкции',pending:'Незавершённые дела',facts:'Факты',age:'Возраст'
 }
 export const blankBook=()=>({rev:0,enabled:false,disabled:[],entries:[]})
-export async function book(){return await loadRecord('memory')||blankBook()}
+// Legacy consent was limited to a family. Keep the original prefs intact and
+// require a separate review before a migrated note can leave this device.
+export function migrate(value,legacy){
+ const b=value||blankBook()
+ if(b.unified)return b
+ const entries=b.entries.slice()
+ for(const [family,p] of Object.entries(legacy))for(const category of Object.keys(memoryFields)){
+  const text=p.memory?.[category]?.trim()
+  if(!text||entries.some(e=>e.category===category&&e.text===text))continue
+  entries.push({...entry({text,category,priority:2,domain:''}),source:'Архив Genesis · '+family,review:true})
+ }
+ return {...b,entries,rev:b.rev+1,unified:true}
+}
+export async function book(){
+ const b=await loadRecord('memory')
+ if(b?.unified)return b
+ const [claude,gpt]=await Promise.all([preferences('claude'),preferences('chatgpt')])
+ return modifyRecord('memory',value=>migrate(value,{Claude:claude,GPT:gpt}))
+}
+const days={age:90,pending:14,routine:45,habits:90,equipment:365}
+export function reviewReason(e,now=Date.now()){
+ if(e.review)return 'Подтвердите перенос в общую память'
+ const period=days[e.category]||(/(?:сейчас|сегодня|на этой неделе|временно|мой вес|я вешу)/i.test(e.text)&&!['instructions','goals','style','preferences'].includes(e.category)?14:0)
+ return period&&now-e.updated>=period*86400000?'Проверьте актуальность':''
+}
+export const sensitive=s=>/(?:аллерг|диагноз|инвалид|заболев|травм|лекарств|болезн|диабет|астм|давлени|сердц|заболел|инсулин|психиатр|беремен|здоров|депрес|ориентаци|религи|вич|политич|адрес|телефон|зарплат|паспорт|(?:мне|возраст)\s*\d+|@|\d[\d() +–-]{8,})/i.test(s)
+export const secret=s=>/(?:парол|секретн.{0,8}ключ|промокод|токен|api[_ -]?key|bearer\s|sk-[a-zA-Z0-9_-]{10}|код доступа)/i.test(s)
+export const normalize=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\d]+/gu,' ').trim()
+export function subject(e){
+ const s=normalize(e.text)
+ if(e.category==='age'||/^мне \d+ (?:лет|год)/.test(s))return 'age'
+ const key=e.text.match(/^([^:=]{2,45})[:=]/)?.[1]
+ if(key)return normalize(key)
+ if(/^(?:меня зовут|мое имя|зови меня) /.test(s))return 'name'
+ if(/^(?:теперь )?(?:моя |моя новая |моя главная )?цель /.test(s))return 'goal'
+ if(/(?:отвечай|пиши) (?:мне )?(?:кратко|коротко|подробно|развернуто)/.test(s))return 'style'
+ const target=s.match(/^(?:(?:теперь|я|больше|не|уже) )*(?:люблю|ем|избегаю|предпочитаю|нравится) (.+)/)?.[1]
+ if(target)return 'pref '+target.split(' ').map(w=>w.slice(0,5)).join(' ')
+}
+export function sameSubject(a,b){
+ const key=subject(a)
+ return !!key&&key===subject(b)
+}
 export function changeBook(old,patch){
  return modifyRecord('memory',value=>{
   if((value?.rev||0)!==old.rev)return null
@@ -19,13 +61,14 @@ export function changeBook(old,patch){
 }
 export function entry(fields,old){
  const {category,domain,priority,episode}=fields
+ if(typeof fields.text!=='string')throw Error('Проверьте текст записи')
  const text=fields.text.trim()
  if(!text||text.length>700||!Object.hasOwn(categories,category)||![1,2,3].includes(priority))throw Error('Проверьте запись')
  return {category,domain,priority,text,episode:!!episode,id:old?.id||id(),created:old?.created||Date.now(),updated:Date.now(),source:old?.source||'Вручную'}
 }
 const hints={
  training:/тренир|нагруз|программ|жим|силов|спорт|упражнен|подход|бег|восстанов|прогресс/,
- food:/питан|(?:^|\s)ед[ауые](?:\s|$)|меню|блюд|завтрак|обед|ужин|рацион|диет|продукт|белк|ккал/,
+ food:/овсян|готовить|перекус|завтрак|питан|(?:^|\s)ед[ауые](?:\s|$)|меню|блюд|завтрак|обед|ужин|рацион|диет|продукт|белк|ккал/,
  life:/задач|расписан|привыч|распоряд|недел|день|план|цел[ьи]|календар/,
  health:/сон|спал|сна|устал|здоров|самочувств|восстанов|отдых/,
  care:/уход|процедур|кож|волос/
@@ -38,30 +81,29 @@ const themes={training:['training','equipment','likes','avoid','goals','age'],fo
 const words=s=>new Set(s.toLowerCase().match(/[\p{L}\d]{3,}/gu)?.map(w=>w.slice(0,5))||[])
 export function retrieve(b,prefs,query,allow,limit=2400,now=Date.now()){
  const ts=topics(query),relevant=new Set(ts.flatMap(k=>themes[k])),terms=words(query)
- const items=b.enabled?b.entries.filter(e=>!b.disabled.includes(e.category)&&(!e.domain||allow(e.domain))):[]
- // Existing family notes never become shared records.
- if(prefs.enabled)for(const category of Object.keys(memoryFields)){
-  const text=prefs.memory?.[category]
-  if(text&&!b.disabled.includes(category))items.push({category,text,priority:2})
- }
+ if(!b.enabled)return []
+ const items=b.entries.filter(e=>!e.review&&!secret(e.text)&&!b.disabled.includes(e.category)&&(!e.domain||allow(e.domain)))
+ const recall=/что (?:ты )?(?:обо мне )?(?:помнишь|знаешь обо мне|я люблю|я предпочитаю)|что ты обо мне знаешь|(?:мои|у меня) предпочтения|что я просил.{0,8}запомнить|что мне нравится/i.test(query)
  const scored=[],latest=new Map()
  // For explicit key=value notes, only use the newest statement per key.
  // A stale replacement also supersedes the older value.
  for(const e of items){
-  const key=e.category==='age'?'age':e.text.match(/^([^:=]{2,45})[:=]/)?.[1]?.trim().toLowerCase()
+  const key=subject(e)
   if(!key)continue
   const prior=latest.get(key)
   if(!prior||(prior.updated||0)<=(e.updated||0))latest.set(key,e)
  }
  for(const e of items){
-  const key=e.category==='age'?'age':e.text.match(/^([^:=]{2,45})[:=]/)?.[1]?.trim().toLowerCase()
+  const key=subject(e)
   if(key&&latest.get(key)!==e)continue
   const age=e.updated?(now-e.updated)/86400000:0
-  if(age>180||e.category==='age'&&age>90)continue
+  if(reviewReason(e,now))continue
   const hits=[...words(e.text+' '+categories[e.category])].filter(w=>terms.has(w)).length
-  const context=relevant.has(e.category)||['instructions','style'].includes(e.category)
+  const tags=topics(e.text)
+  const context=recall||relevant.has(e.category)||tags.some(k=>ts.includes(k))||
+   e.category==='preferences'&&!tags.length&&ts.some(k=>k==='food'||k==='training')||['instructions','style'].includes(e.category)
   if(!hits&&!context)continue
-  scored.push({e,score:hits*4+Number(context)*3+e.priority-age/60})
+  scored.push({e,score:hits*4+Number(context)*3+e.priority-Math.min(1,age/90)})
  }
  const result=[],seen=new Set()
  for(const {e} of scored.sort((a,b)=>b.score-a.score||b.e.updated-a.e.updated)){

@@ -1,8 +1,8 @@
-import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {assistants,models,modelFor,levels} from './models.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {active} from './api.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import {sharedData,permissions,changed} from './workout.js?v=kgrv-31-test-498cd21f9e9c0e5d'
-import * as db from './store.js?v=kgrv-31-test-498cd21f9e9c0e5d'
+import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {assistants,models,modelFor,levels} from './models.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {active} from './api.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-31-test-180de6fdcaf2c8eb'
+import * as db from './store.js?v=kgrv-31-test-180de6fdcaf2c8eb'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -54,7 +54,7 @@ export function chooseModel(view){
  el.querySelector('input').oninput=e=>{
   for(const node of el.querySelectorAll('[data-id]'))node.hidden=!node.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())
  }
- bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-31-test-498cd21f9e9c0e5d')).auto(view)},model:async b=>{
+ bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-31-test-180de6fdcaf2c8eb')).auto(view)},model:async b=>{
   const {id,key:family}=b.dataset
   if(!modelFor(family,id))return
   if(chat.files?.some(f=>f.image)&&!access.vision?.has(id))return toast('Выберите модель с поддержкой фото или уберите изображения.')
@@ -216,7 +216,7 @@ function chatActions(view,c,back,selected){
   }
  })
 }
-const toggle=(field,label,value)=>`<label class="between line"><span>${label}</span><input type="checkbox" role="switch" name="${field}" ${value?'checked':''}></label>`
+const toggle=(field,label,value)=>`<label class="between line pref"><span>${label}</span><input type="checkbox" role="switch" name="${field}" ${value?'checked':''}></label>`
 export function settings(view){
  const {prefs,key,access}=view
  const el=panel('kgrv intelligence',`<h3>Подписка</h3>
@@ -231,17 +231,13 @@ export function settings(view){
  ${Object.entries(permissions).map(([field,label])=>toggle(field,label,prefs[field])).join('')}
  <p class="muted small">Для редактирования включите программы и предложения. Изменения сохраняются только после вашего подтверждения. Новая программа с нуля не требует доступа к существующим.</p>
  <button class="aiLink" data-do="undoPlan" hidden>Отменить последнее изменение программы</button>
- ${toggle('enabled','Память семейства '+assistants[key],prefs.enabled)}
- <p class="muted small">Заполняйте вручную. Передаются только подходящие к запросу записи. Общая память для всех моделей доступна в инструментах. Фрагменты прошлых ответов могут содержать эти данные. Для чистого контекста начните новый чат.</p>
- ${Object.entries(db.memoryFields).map(([field,label])=>`<label>${label}<textarea rows="2" maxlength="700" name="${field}">${esc(prefs.memory[field])}</textarea></label>`).join('')}
+ ${textButton('memory','Общая память','settings')}
  <details><summary>Посмотреть дополнительные данные</summary><pre></pre></details>
  ${textButton('save','Сохранить настройки','check','primary')}
- ${textButton('clear','Очистить память','trash')}
  ${textButton('wipe','Удалить данные '+assistants[key],'trash','danger')}`)
  const input=name=>el.querySelector('[name="'+name+'"]')
- const read=()=>({library:input('training').checked,enabled:input('enabled').checked,
-  ...Object.fromEntries(Object.keys(permissions).map(k=>[k,input(k).checked])),
-  memory:Object.fromEntries(Object.keys(db.memoryFields).map(k=>[k,input(k).value.trim()]).filter(([,v])=>v))})
+ const read=()=>({library:input('training').checked,
+  ...Object.fromEntries(Object.keys(permissions).map(k=>[k,input(k).checked]))})
  const preview=()=>{if(el.querySelector('details').open)el.querySelector('pre').textContent=JSON.stringify(sharedData(read(),view.chat?.draft||undefined),null,2)}
  el.querySelector('details').ontoggle=preview
  el.oninput=preview
@@ -256,7 +252,7 @@ export function settings(view){
    const next=read()
    if(prefs.policy){
     next.policy=structuredClone(prefs.policy)
-    const {writing}=await import('./tools.js?v=kgrv-31-test-498cd21f9e9c0e5d')
+    const {writing}=await import('./tools.js?v=kgrv-31-test-180de6fdcaf2c8eb')
     for(const [d,key] of Object.entries(writing))if(key in next&&next[key]!==!!prefs[key]){
      next.policy[d].propose=next[key]
     }
@@ -268,17 +264,18 @@ export function settings(view){
    }
    const extra=Object.keys(permissions).filter(k=>next[k]&&!prefs[k]).map(k=>permissions[k])
    if(next.library&&!prefs.library&&prefs.training)extra.push('Другие сохранённые программы')
-   if(next.enabled&&!prefs.enabled)extra.push('Память')
    if(extra.length&&!await confirmBox('Разрешить '+assistants[key]+' — '+extra.join(', ')+'. Выбранные данные будут передаваться triklz27.ru по запросу.', 'Разрешить'))return
    await commit(next)
   },
   undoPlan:async()=>{
-   const {undoLast}=await import('./proposal.js?v=kgrv-31-test-498cd21f9e9c0e5d')
+   const {undoLast}=await import('./proposal.js?v=kgrv-31-test-180de6fdcaf2c8eb')
    if(await undoLast(key))closeSheet()
   },
-  clear:async()=>{if(await confirmBox('Удалить все записи памяти '+assistants[key]+'?', 'Очистить'))await commit({memory:{},enabled:false})},
+  memory:async()=>{const hub=await import('./hub.js?v=kgrv-31-test-180de6fdcaf2c8eb');if(el.isConnected)return hub.memory(view)},
   wipe:async()=>{
-   if(!await confirmBox('Удалить все локальные чаты, черновики, память и настройки '+assistants[key]+'? Подписка и тренировки сохранятся.', 'Удалить'))return
+   if(!await confirmBox('Удалить все локальные чаты, черновики и настройки '+assistants[key]+'? Общая память, подписка и тренировки сохранятся.', 'Удалить'))return
+   // The legacy originals are stored in the family prefs being cleared.
+   await (await import('./memory.js?v=kgrv-31-test-180de6fdcaf2c8eb')).book()
    await db.clearAssistant(key);closeSheet();view.prefs=await db.preferences(key)
    await view.showChat(db.newChat(key))
   },
