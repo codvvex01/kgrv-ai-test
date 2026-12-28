@@ -1,9 +1,9 @@
-import {signal} from '../signals.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {description} from '../catalog.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {validProgram,weekdays,noun} from '../editor.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {preferences,proposalStatus} from './store.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {check,planChange,PlanError} from './commands.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {signal} from '../signals.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {description} from '../catalog.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {validProgram,weekdays,noun} from '../editor.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {preferences,proposalStatus} from './store.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {check,planChange,PlanError} from './commands.js?v=kgrv-31-test-df9b2b75bf35ae95'
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const labels={edit:'Изменение программы',rebuild:'Переработка программы',create:'Новая программа',copy:'Копия программы',deload:'Облегчённая неделя'}
@@ -22,7 +22,7 @@ function prescription(e){
  }
  return parts.map(({n,text})=>n+' × '+text).join(' / ')
 }
-function differences(before,after){
+export function differences(before,after){
  const groups=[]
  for(const d of after.days){
   const old=before?.days.find(day=>day.id===d.id)
@@ -44,7 +44,7 @@ function differences(before,after){
   groups.push({title:'Удалён день · '+dayName(d),rows:d.exercises.map(e=>({name:'Удалено · '+e.name,from:prescription(e)}))})
  return groups
 }
-function details(groups){
+export function details(groups){
  return groups.map(g=>`<section class="aiDayDiff"><strong>${esc(g.title)}</strong>${g.rows.map(r=>
   `<div class="aiExerciseDiff"><b>${esc(r.name)}</b>${r.from?'<small>Было · '+esc(r.from)+'</small>':''}${r.to?'<small>Стало · '+esc(r.to)+'</small>':''}</div>`).join('')}</section>`).join('')
 }
@@ -86,6 +86,8 @@ export async function applyProposal(plan,proposal,chat,index){
  const {id,key,rev,targetId}=proposal
  check(rev===programRevision()&&key===chat.key,conflict)
  const prefs=await preferences(key)
+ const tools=await import('./tools.js?v=kgrv-31-test-df9b2b75bf35ae95')
+ check(tools.writable(prefs,'training')&&(!targetId||tools.readable(prefs,'training')),'Доступ отключён')
  check(prefs.changes===true&&(!targetId||prefs.training===true),'Доступ отключён. Проверьте разрешения в настройках ассистента.')
  if(targetId&&targetId!==state.activeId)check(prefs.library===true,'Доступ к другим программам отключён.')
  check(await proposalStatus(chat,index,id)==='pending','Это предложение уже закрыто.')

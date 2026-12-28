@@ -1,6 +1,6 @@
-import {assistantTheme} from '../themes.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {icon,toast} from '../core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {assistants,mark} from './models.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {assistantTheme} from '../themes.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {icon,toast} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {assistants,mark} from './models.js?v=kgrv-31-test-df9b2b75bf35ae95'
 
 export const action=(act,glyph,title,cls='')=>`<button type="button" class="${cls}" data-action="${act}" aria-label="${title}" title="${title}">${icon(glyph,20)}</button>`
 
@@ -8,7 +8,7 @@ export const action=(act,glyph,title,cls='')=>`<button type="button" class="${cl
 export function layout(name){
  return `<div class="aiChoices">
   <button class="glass" data-action="model" disabled>Выберите модель ${icon('down',14)}</button>
-  <button class="glass" data-action="effort" hidden></button></div>
+  <button class="glass" data-action="effort" hidden></button><button class="glass" data-action="tools" aria-label="Инструменты" disabled>Ещё</button></div>
   <div class="aiScroll"><div class="aiMessages"></div></div>
   <div class="aiFooter">
    ${action('bottom','down','К последнему сообщению','circle aiJump')}
@@ -21,7 +21,7 @@ export function layout(name){
   </div>`
 }
 let module
-const load=()=>module??=import('./chat.js?v=kgrv-30-test-4-0d0806a002ef1b4e').catch(e=>{module=null;throw e})
+const load=()=>module??=import('./chat.js?v=kgrv-31-test-df9b2b75bf35ae95').catch(e=>{module=null;throw e})
 const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
 idle(()=>load().catch(()=>{}))
 

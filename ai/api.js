@@ -1,5 +1,5 @@
-import {available,modelFor,levels} from './models.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {available,modelFor,levels} from './models.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-31-test-df9b2b75bf35ae95'
 
 const origin='https://kgrv-ai.kagirovvv768.workers.dev/v1/'
 const errors={
@@ -90,7 +90,7 @@ export function validateSelection({status,models},key,model,effort){
  if(!modelFor(key,model)||!models.has(model))throw new ApiError(404,'Модель недоступна. Выберите другую.')
  if(effort&&!models.get(model).includes(effort))throw new ApiError(400,'Уровень мышления недоступен. Измените выбор.')
 }
-export async function generate({key,model,effort,messages,images=[],signal,append,onAccess}){
+export async function generate({key,model,effort,messages,images=[],signal,append,onAccess,verify,onSend}){
  const bearer=await token()
  if(!bearer)throw new ApiError(401)
  const access=await inspect(bearer,signal)
@@ -105,7 +105,10 @@ export async function generate({key,model,effort,messages,images=[],signal,appen
   payload.messages=[...messages.slice(0,-1),{role:'user',content:[{type:'text',text:last.content},...images]}]
  }
  const body=JSON.stringify(payload)
- await readReply(await request('chat/completions',bearer,signal,body),model,append)
+ await verify?.()
+ signal.throwIfAborted()
+ onSend?.()
+ return readReply(await request('chat/completions',bearer,signal,body),model,append)
 }
 export const bytes=text=>new TextEncoder().encode(text).length
 
@@ -164,10 +167,12 @@ async function* events(response){
 }
 
 export async function readReply(response,model,append){
- let complete=false,length=0
+ let complete=false,length=0,usage
  function consume(row){
   if(row.error)throw new ApiError(502)
   if(row.model&&row.model!==model)throw new ApiError(409,'Сервер вернул другую модель. Ответ отклонён.')
+  if(row.usage&&[row.usage.prompt_tokens,row.usage.completion_tokens].every(x=>Number.isSafeInteger(x)&&x>=0))
+   usage={input:row.usage.prompt_tokens,output:row.usage.completion_tokens}
   const choice=row.choices?.[0]
   if(!choice)return
   const text=choice.delta?.content??choice.message?.content
@@ -187,4 +192,5 @@ export async function readReply(response,model,append){
   }
  }else{consume(await json(response));complete=true}
  if(!complete||!length)throw new ApiError(502,'Ответ пуст или поток прерван.')
+ return usage
 }

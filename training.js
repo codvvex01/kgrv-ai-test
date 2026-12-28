@@ -1,10 +1,10 @@
-import {signal} from './signals.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {records} from './stats.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import { startRest, tick } from './tools.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {signal} from './signals.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {records} from './stats.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import { startRest, tick } from './tools.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-31-test-df9b2b75bf35ae95'
 
 const entries=s=>s.exercises.flatMap((e,j)=>e.sets.map((set,k)=>({e,set,j,k})))
 const pending=x=>!x.set.done && !x.set.skipped

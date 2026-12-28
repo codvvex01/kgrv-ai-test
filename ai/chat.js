@@ -1,15 +1,15 @@
-import {extend,receiveDay,mountDaily} from './daily.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {assistantTheme} from '../themes.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {signal} from '../signals.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import * as db from './store.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import * as api from './api.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {action,layout} from './shell.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {copy} from './clipboard.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {receiveDay,mountDaily} from './daily.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {assistantTheme} from '../themes.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {signal} from '../signals.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {assistants,mark,modelFor,models,levels} from './models.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import * as db from './store.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import * as api from './api.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {receiveProposal,changed} from './workout.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {action,layout} from './shell.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {copy} from './clipboard.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-31-test-df9b2b75bf35ae95'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -116,6 +116,7 @@ class Workspace{
   if(act==='copy')return copy(this.copies.get(button.closest('article')))
   if(this.task||this.processing||this.switching)return
   switch(act){
+   case 'tools':return (await import('./hub.js?v=kgrv-31-test-df9b2b75bf35ae95')).tools(this)
    case 'attach':return pick(this)
    case 'local':return this.resume()
    case 'connect':return this.connect()
@@ -282,14 +283,14 @@ class Workspace{
   this.dialog.dataset.assistant=key
   assistantTheme(key)
  }
- async select(model,effort,key=this.key){
+ async select(model,effort,key=this.key,auto=null){
   await this.flush()
-  const chat={...this.chat,key,model,effort}
+  const chat={...this.chat,key,model,effort,auto}
   await db.saveChat(chat,null,{switchFrom:this.chat.key})
   Object.assign(this.chat,chat)
   await this.family(key)
   Object.assign(this.prefs,{model,effort})
-  await db.savePrefs(key,{model,effort})
+  if(!chat.temporary)await db.savePrefs(key,{model,effort})
   this.sync()
  }
  async flush(){
@@ -378,6 +379,15 @@ class Workspace{
    </section>`
   }
   if(chat.count)this.bottom()
+  if(!chat.temporary&&(this.prefs.sleepRead||this.prefs.historyAccess||this.prefs.progress||this.prefs.taskRead)){
+   const check=async()=>{
+    if(!this.dialog.open||this.page!==page)return
+    const [{insights},filters,prefs]=await Promise.all([import('./insights.js?v=kgrv-31-test-df9b2b75bf35ae95'),db.loadRecord('dismissals'),db.preferences(this.key)])
+    if(!this.dialog.open||this.page!==page)return
+    this.$('[data-action=tools]').classList.toggle('hasInsight',!!insights(prefs,filters).length)
+   }
+   ;(window.requestIdleCallback||setTimeout)(()=>check().catch(()=>{}))
+  }
  }
  resize(){
   const input=this.$('textarea')
@@ -412,9 +422,14 @@ class Workspace{
   level.hidden=!options?.length
   level.innerHTML=(levels[effort]||'Мышление')+' '+icon('down',14)
   const line=this.$('.aiConnection')
+  const tools=this.$('[data-action=tools]')
+  tools.textContent=this.chat.temporary?'Временный':this.chat.agent?'Агент':'Ещё'
+  if(this.chat.auto){level.hidden=true;pick.textContent='Авто · по задаче'}
   if(!navigator.onLine)line.textContent=api.offline
   else if(this.checking)line.textContent='Проверяем доступ…'
   else if(!valid)line.innerHTML=`<button data-action="connect" ${busy?'disabled':''}>${status?'Подписка неактивна':'Проверить доступ'} · kgrv AI ${icon('right',14)}</button>`
+  else if(this.chat.search)line.textContent='К запросу добавлены фрагменты · '+this.chat.search.length
+  else if(this.chat.auto)line.textContent=''
   else if(!models[this.key].some(([id])=>allowed.has(id)))line.textContent='Для этого ассистента нет доступных моделей.'
   else if(model&&!options)line.textContent='Эта модель недоступна. Выберите другую.'
   else if(effort&&!options?.includes(effort))line.textContent='Уровень недоступен. Выберите модель или уровень заново.'
@@ -430,7 +445,7 @@ class Workspace{
   const allowed=this.access.models.get(model)
   this.$('[data-action=send]').disabled=!!this.task||!!this.checking||!navigator.onLine||
    !api.active(this.access.status)||!!this.processing||(!draft.trim()&&!files.length)||
-   !!(model&&files.some(f=>f.image)&&!this.access.vision?.has(model))||!!(model&&!allowed)||!!(effort&&!allowed?.includes(effort))
+   !this.chat.auto&&(!!(model&&files.some(f=>f.image)&&!this.access.vision?.has(model))||!!(model&&!allowed)||!!(effort&&!allowed?.includes(effort)))
  }
  bottom(smooth=false){
   const scroll=this.$('.aiScroll')
@@ -473,12 +488,22 @@ class Workspace{
   text.textContent=row.content
   if(user)attachHistory(this,el,row.files)
   if(!user&&!row.interrupted){
-   if(row.proposal?.daily){mountDaily(text,row.proposal,this.chat,index).catch(()=>text.textContent='Предложение недоступно.')}else if(row.proposal){
+   if(row.evidence?.length||row.sources?.length){
+    const info=document.createElement('details')
+    info.className='small evo'
+    info.innerHTML='<summary>Основания ответа</summary>'+(row.evidence||[]).map(esc).join('<br>')
+    text.after(info)
+    if(row.sources)import('./hub.js?v=kgrv-31-test-df9b2b75bf35ae95').then(m=>info.insertAdjacentHTML('beforeend',m.links(row.sources)))
+   }
+   if(row.proposal?.agent){
     const chat=this.chat
-    import('./proposal.js?v=kgrv-30-test-4-0d0806a002ef1b4e').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
+    import('./agent.js?v=kgrv-31-test-df9b2b75bf35ae95').then(m=>m.mountAgent(text,row.proposal,chat,index)).then(()=>{if(this.follow&&text.isConnected)this.bottom()}).catch(()=>text.textContent='План недоступен. Проверьте разрешения или повторите запрос.')
+   }else if(row.proposal?.daily){mountDaily(text,row.proposal,this.chat,index).catch(()=>text.textContent='Предложение недоступно.')}else if(row.proposal){
+    const chat=this.chat
+    import('./proposal.js?v=kgrv-31-test-df9b2b75bf35ae95').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
      if(text.isConnected&&this.follow)this.bottom()
     }).catch(()=>{text.textContent='Предложение недоступно. Запросите новое.'})
-   }else this.formatLater(text,row.content)
+   }else if(!row.sources)this.formatLater(text,row.content)
   }
   return el
  }
@@ -488,7 +513,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js?v=kgrv-30-test-4-0d0806a002ef1b4e').then(({render})=>{
+  import('./render.js?v=kgrv-31-test-df9b2b75bf35ae95').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0
@@ -526,9 +551,11 @@ class Workspace{
   const edit=act==='edit'
   if(!await confirmBox('Создать новый чат с этим вопросом и последними сообщениями перед ним? Исходный чат сохранится.',edit?'Редактировать':'Создать и повторить'))return
   const next=db.newChat(this.key,chat)
+  if(chat.temporary)Object.assign(next,{temporary:true,transcript:[],blobs:new Map(chat.blobs)})
   next.count=rows.length
   next.last=rows.at(-1)?.time||0
   next.draft=source.content
+  if(source.sources)next.search=source.sources
   next.files=source.files||[]
   await db.saveChat(next,rows.map((row,i)=>[i,row]),{source:chat})
   await this.showChat(next)
@@ -537,11 +564,12 @@ class Workspace{
  }
  async send(retry=false){
   if(this.task||this.checking)return
-  const chat=this.chat,{model,effort}=chat
+  const chat=this.chat
+  let {model,effort}=chat
   if(!navigator.onLine)return toast(api.offline)
   if(!api.active(this.access.status))return this.connect()
-  if(!model)return chooseModel(this)
-  try{api.validateSelection(this.access,this.key,model,effort)}
+  if(!model&&!chat.auto)return chooseModel(this)
+  try{if(!chat.auto)api.validateSelection(this.access,this.key,model,effort)}
   catch(e){return toast(api.errorText(e))}
   const files=chat.files||[]
   const content=chat.draft.trim()||(files.length?'Проанализируй вложения.':'')
@@ -549,6 +577,7 @@ class Workspace{
   const task=this.begin(150000)
   const input=this.$('textarea'),box=this.$('.aiMessages')
   let answer='',pending,streamText,frame,queued='',error='',sent=false,scope,received
+  let request,usage,routing,started,first,kind,sources
   const paint=()=>{
    frame=0
    if(!queued||!pending?.isConnected)return
@@ -558,8 +587,9 @@ class Workspace{
    if(this.follow)this.bottom()
   }
   const append=text=>{
+   first??=performance.now()
    answer+=text
-   if(scope?.requested)return
+   if(scope?.requested||scope?.reads&&answer.trimStart().startsWith('{'))return
    queued+=text
    if(!frame)frame=requestAnimationFrame(paint)
   }
@@ -569,6 +599,17 @@ class Workspace{
    const previous=await db.messages(chat,Math.max(0,chat.count-18))
    const question=retry?previous.pop():{role:'user',content,time:Date.now(),model,files}
    if(question?.role!=='user')return
+   sources=question.sources||chat.search
+   routing=await import('./routing.js?v=kgrv-31-test-df9b2b75bf35ae95')
+   kind=question.files?.some(f=>f.image)?'image':chat.agent?'agent':question.files?.length||question.content.length>600||/анализ|сравн|программ|план|причин/i.test(question.content)?'complex':'text'
+   if(chat.auto){
+    const result=routing.rank(this.access,question,chat.auto,chat.agent,await routing.stats(),chat.model)
+    if(result.key!==this.key&&!await confirmBox('Авто выбрал '+result.label+'. Переключить чат и использовать разрешения '+assistants[result.key]+'?','Переключить'))return
+    if(task.signal.aborted)return
+    model=result.model;effort=result.effort
+    await this.select(model,effort,result.key,chat.auto)
+    question.model=model
+   }
    const payload=await prepareMessage(this,question,task.signal)
    if(!payload||task.signal.aborted)return
    const saved=await db.preferences(this.key)
@@ -576,18 +617,19 @@ class Workspace{
     this.prefs=saved
     return toast('Настройки передачи данных изменились. Проверьте их перед отправкой.')
    }
-   const request=workoutRequest(saved,question,previous.filter(r=>!r.model||modelFor(this.key,r.model)),payload.text)
-   if(!await extend(request,saved,question))return
-   if(changed(saved,await db.preferences(this.key)))return toast('Разрешения изменились. Повторите запрос.')
-   scope=request.scope
-   // Exclude whole pairs after revocation, keeping the original pairing intact.
-   const safe=previous.map(row=>row.role==='assistant'&&(row.proposal||row.dailyProposal||row.model&&!modelFor(this.key,row.model)||row.shared?.some(k=>!saved[k]||k.endsWith('Read')))
-    ?{...row,interrupted:true}:row)
-   const messages=api.context(request.system,safe,payload.text)
+   const status=this.$('.aiConnection')
+   if(chat.agent)status.textContent='Подбираем разрешённые записи…'
+   const {build}=await import('./context.js?v=kgrv-31-test-df9b2b75bf35ae95')
+   request=await build({chat,key:this.key,prefs:saved,question,previous,payload,sources,agent:chat.agent&&!sources})
+   if(!request||task.signal.aborted)return
+   const {messages,verify}=request
+   await verify()
    if(task.signal.aborted)return
+   scope=request.scope
+   if(sources)question.sources=sources
    const now=question.time
    if(!retry){
-    const changes={...chat,count:chat.count+1,draft:'',files:[],last:now,title:chat.title||(chat.draft.trim()||files[0]?.name||content).replace(/\s+/g,' ').slice(0,65)}
+    const changes={...chat,search:null,count:chat.count+1,draft:'',files:[],last:now,title:chat.title||(chat.draft.trim()||files[0]?.name||content).replace(/\s+/g,' ').slice(0,65)}
     await db.saveChat(changes,[[chat.count,question]])
     Object.assign(chat,changes)
     input.value=''
@@ -606,9 +648,30 @@ class Workspace{
    streamText=document.createTextNode('')
    pending.querySelector('.aiText').append(streamText)
    box.append(pending);this.bottom()
-   if(scope.canEdit)pending.querySelector('[role=status]').textContent='Проверяю программу…'
-   await api.generate({key:this.key,model,effort,messages,images:payload.images,signal:task.signal,append,onAccess:a=>this.setAccess(a)})
-   if(!task.signal.aborted)received=receiveDay(scope.daily,answer,this.key)??await receiveProposal(scope,answer,this.key)
+   if(scope.canEdit)pending.querySelector('[role=status]').textContent='Готовим предложение…'
+   status.textContent=''
+   if(scope.agent)pending.querySelector('[role=status]').textContent='Готовим план…'
+   const generate=messages=>api.generate({key:this.key,model,effort,messages,images:payload.images,signal:task.signal,append,onAccess:a=>this.setAccess(a),verify,onSend:()=>{started=performance.now()}})
+   usage=await generate(messages)
+   task.signal.throwIfAborted()
+   if(scope.agent||scope.reads){
+    const agent=await import('./agent.js?v=kgrv-31-test-df9b2b75bf35ae95')
+    const more=await agent.additional(scope,answer,saved,request)
+    task.signal.throwIfAborted()
+    if(more?.messages){
+     if(!chat.temporary)routing.record({model,at:Date.now(),first:Math.round(first-started),kind,usage,ok:true}).catch(()=>{})
+     answer=queued='';first=started=usage=undefined
+     streamText.data=''
+     pending.classList.add('waiting')
+     pending.querySelector('[role=status]').textContent='Анализируем дополнительную выборку…'
+     usage=await generate(more.messages)
+     task.signal.throwIfAborted()
+    }
+    if(more?.message)received=more
+    else if(scope.agent)received=agent.receiveAgent(scope,answer,this.key,saved)
+    else if(/"read"\s*:/.test(answer))received={message:'Нужны уточнения. Укажите раздел и период.'}
+    if(received?.proposal)await agent.logJob(received.proposal,'pending').catch(()=>{})
+   }else if(!sources)received=receiveDay(scope.daily,answer,this.key)??await receiveProposal(scope,answer,this.key)
   }catch(e){
    if(e.status===401||e.status===403){this.setAccess(emptyAccess());this.hasSession=!!await db.token()}
    if(e.name==='QuotaExceededError'||e.message==='conflict')localError(e)
@@ -617,8 +680,12 @@ class Workspace{
    cancelAnimationFrame(frame)
    input.readOnly=false
    pending?.remove()
+   if(started&&!chat.temporary)routing.record({model,at:Date.now(),first:Math.round((first||performance.now())-started),kind,usage,ok:!!answer&&!error&&(!scope?.agent||!!received?.proposal),cancelled:task.signal.aborted}).catch(()=>{})
    if(answer){
     const row={role:'assistant',content:received?.message||answer,time:Date.now(),model,interrupted:!!error}
+    if(request?.privateContext)row.privateContext=true
+    if(request?.evidence.length)row.evidence=request.evidence
+    if(sources)row.sources=sources
     if(received?.proposal&&!error&&!task.signal.aborted)row.proposal=received.proposal
     if(scope?.shared?.length)row.shared=scope.shared
     const index=chat.count++

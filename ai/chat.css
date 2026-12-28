@@ -196,3 +196,12 @@
 .aiPlanButtons .btn{flex:auto;margin:0;padding:10px 13px}
 .aiPlanButtons .primary{background:var(--accent)}
 .aiPlan p:empty{display:none}
+.aiChoices{flex-wrap:wrap}
+.aiChoices [data-action=tools]{margin-inline-start:auto;color:var(--accent)}
+.evo,.aiPlan section{min-width:0;overflow-wrap:anywhere}
+.evo small,.evo summary{color:var(--muted);line-height:1.55}
+.evo a,.aiReply .evo summary{color:var(--accent)}
+.evo summary{cursor:pointer;padding:9px 0}
+.aiReply .evo{margin-top:8px}
+.aiPlan [data-step] input,.aiPlan [data-step] textarea,.aiPlan [data-step] label{min-width:0;width:100%;font-size:1rem}
+.aiChoices .hasInsight::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}

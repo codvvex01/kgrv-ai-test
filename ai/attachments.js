@@ -1,13 +1,13 @@
-import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {attachment,saveChat} from './store.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {ApiError,bytes} from './api.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {attachment,saveChat} from './store.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {ApiError,bytes} from './api.js?v=kgrv-31-test-df9b2b75bf35ae95'
 
 const pictures='image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif'
 const docs='.pdf,.docx,.txt,.md,.xlsx,.csv,.pptx,.json,.html,.css,.js,.ts,.py,.xml'
 const size=n=>n<1024?n+' Б':n<1048576?Math.ceil(n/1024)+' КБ':(n/1048576).toFixed(1)+' МБ'
 const warning='Для этой модели сервер не подтвердил анализ фото. Снимки остаются на устройстве.'
 const label=f=>f.ext.toUpperCase()+' · '+size(f.size)
-const supported=view=>view.access.vision?.has(view.chat?.model)
+const supported=view=>view.chat?.auto?view.access.vision?.size>0:view.access.vision?.has(view.chat?.model)
 function asURL(blob){
  return new Promise((ok,no)=>{
   const reader=new FileReader()
@@ -133,7 +133,7 @@ export function pick(view){
    if([...current,...batch].reduce((n,f)=>n+f.size,0)>24*1024**2)return toast('Общий размер вложений — до 24 МБ.')
    edit(view,async(signal,status)=>{
     const files=current.slice(),add=[]
-    const {prepare}=await import('./files.js?v=kgrv-30-test-4-0d0806a002ef1b4e')
+    const {prepare}=await import('./files.js?v=kgrv-31-test-df9b2b75bf35ae95')
     for(const [i,file] of batch.entries()){
      signal.throwIfAborted()
      status.textContent='Обработка '+(i+1)+' из '+batch.length+'…'

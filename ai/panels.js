@@ -1,8 +1,8 @@
-import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {assistants,models,modelFor,levels} from './models.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {active} from './api.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import {sharedData,permissions,changed} from './workout.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
-import * as db from './store.js?v=kgrv-30-test-4-0d0806a002ef1b4e'
+import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {assistants,models,modelFor,levels} from './models.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {active} from './api.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-31-test-df9b2b75bf35ae95'
+import * as db from './store.js?v=kgrv-31-test-df9b2b75bf35ae95'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -47,18 +47,18 @@ export function chooseModel(view){
  const {key,chat,access}=view
  const known=active(access.status)
  const el=panel('Модель',`<p class="muted small">${known?'По данным сервера.':'Доступность будет проверена после подключения.'} ${disclaimer}</p>
- <input type="search" aria-label="Поиск модели" placeholder="Поиск модели">
+ <button class="btn" data-do="auto">Авто · по задаче</button><input type="search" aria-label="Поиск модели" placeholder="Поиск модели">
  ${Object.entries(models).map(([family,items])=>`<section><h3>${family==='claude'?'Claude':'GPT'}</h3>
  ${items.map(([id,label,cost])=>`<button class="full line between" data-do="model" data-key="${family}" data-id="${id}" ${known&&!access.models.has(id)?'disabled':''}>
  <span>${label}</span><span class="muted">×${cost} ${chat.model===id?icon('check',16):''}</span></button>`).join('')}</section>`).join('')}`)
  el.querySelector('input').oninput=e=>{
   for(const node of el.querySelectorAll('[data-id]'))node.hidden=!node.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())
  }
- bind(el,{model:async b=>{
+ bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-31-test-df9b2b75bf35ae95')).auto(view)},model:async b=>{
   const {id,key:family}=b.dataset
   if(!modelFor(family,id))return
   if(chat.files?.some(f=>f.image)&&!access.vision?.has(id))return toast('Выберите модель с поддержкой фото или уберите изображения.')
-  if(chat.model!==id&&(chat.count||chat.files?.length||key!==family&&chat.draft)&&!await confirmBox('Переключиться на '+modelFor(family,id)[1]+'? При отправке будут доступны до 18 последних сообщений и только выбранные вложения ('+(chat.files?.length||0)+'). Память и права — только '+assistants[family]+'. Чат перейдёт в эту группу.','Переключить'))return
+  if(chat.model!==id&&(chat.count||chat.files?.length||key!==family&&chat.draft)&&!await confirmBox('Переключиться на '+modelFor(family,id)[1]+'? При отправке будут доступны до 18 последних сообщений и только выбранные вложения ('+(chat.files?.length||0)+'). Общая память и настройки '+assistants[family]+'. Чат перейдёт в эту группу.','Переключить'))return
   await view.select(id,id===chat.model&&access.models.get(id)?.includes(chat.effort)?chat.effort:'',family)
   closeSheet()
  }})
@@ -223,15 +223,16 @@ export function settings(view){
  <p class="muted small" data-subscription>${view.checking?'Проверяем доступ…':esc(subscription(access.status))}</p>
  ${textButton('access',active(access.status)?'Обновить подписку':'Подключить доступ','shield')}
  ${view.hasSession?textButton('logout','Выйти из обоих ассистентов','back'):''}
- <h3>Конфиденциальность</h3>
+ <button data-do="tools" class="btn">Инструменты и общая память</button><h3>Конфиденциальность</h3>
  <p class="muted small">Сообщение и недавнюю переписку обрабатывает сторонний поставщик triklz27.ru. Текст файлов и сжатые фото передаются с вашего подтверждения. Вложения хранятся на устройстве.</p>
  <h3>Данные приложения</h3>
+ ${prefs.policy?'<small>Дополнительные разрешения в инструментах могут ограничивать использование этих источников.</small>':''}
  <p class="muted small">Разрешения действуют только для ${assistants[key]}. По теме запроса triklz27.ru получит выборку из разрешённых разделов. Программы включают сохранённые планы, рабочие веса и настройки тренировок. Фото, заметки и профиль исключены.</p>
  ${Object.entries(permissions).map(([field,label])=>toggle(field,label,prefs[field])).join('')}
  <p class="muted small">Для редактирования включите программы и предложения. Изменения сохраняются только после вашего подтверждения. Новая программа с нуля не требует доступа к существующим.</p>
  <button class="aiLink" data-do="undoPlan" hidden>Отменить последнее изменение программы</button>
  ${toggle('enabled','Использовать память',prefs.enabled)}
- <p class="muted small">Заполняйте вручную. При включении эти записи также передаются с каждым запросом. Фрагменты прошлых ответов могут содержать эти данные. Для чистого контекста начните новый чат.</p>
+ <p class="muted small">Заполняйте вручную. Передаются только подходящие к запросу записи. Общая память для всех моделей доступна в инструментах. Фрагменты прошлых ответов могут содержать эти данные. Для чистого контекста начните новый чат.</p>
  ${Object.entries(db.memoryFields).map(([field,label])=>`<label>${label}<textarea rows="2" maxlength="700" name="${field}">${esc(prefs.memory[field])}</textarea></label>`).join('')}
  <details><summary>Посмотреть дополнительные данные</summary><pre></pre></details>
  ${textButton('save','Сохранить настройки','check','primary')}
@@ -245,13 +246,21 @@ export function settings(view){
  el.querySelector('details').ontoggle=preview
  el.oninput=preview
  const commit=async patch=>{
-  await db.savePrefs(key,patch)
+  await db.savePrefs(key,patch,prefs)
   view.prefs=await db.preferences(key)
   view.sync();closeSheet()
  }
  bind(el,{
+  tools:async()=>{closeSheet();return view.handle("tools")},
   save:async()=>{
    const next=read()
+   if(prefs.policy){
+    next.policy=structuredClone(prefs.policy)
+    const {writing}=await import('./tools.js?v=kgrv-31-test-df9b2b75bf35ae95')
+    for(const [d,key] of Object.entries(writing))if(key in next&&next[key]!==!!prefs[key]){
+     next.policy[d].propose=next[key]
+    }
+   }
    const saved=await db.preferences(key)
    if(changed(saved,prefs)){
     view.prefs=saved;view.sync();settings(view)
@@ -264,7 +273,7 @@ export function settings(view){
    await commit(next)
   },
   undoPlan:async()=>{
-   const {undoLast}=await import('./proposal.js?v=kgrv-30-test-4-0d0806a002ef1b4e')
+   const {undoLast}=await import('./proposal.js?v=kgrv-31-test-df9b2b75bf35ae95')
    if(await undoLast(key))closeSheet()
   },
   clear:async()=>{if(await confirmBox('Удалить все записи памяти '+assistants[key]+'?', 'Очистить'))await commit({memory:{},enabled:false})},
