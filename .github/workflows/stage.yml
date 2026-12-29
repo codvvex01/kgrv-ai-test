@@ -1,0 +1,54 @@
+name: Control Center · Pages activation compatibility
+on:
+  push:
+    branches: [checks/promo-stage]
+permissions: {}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm test D1 configuration and activation preflight without redeeming a code
+        shell: python
+        run: |
+          import json,urllib.request as u
+          origin='https://codvvex01.github.io'
+          api='https://kgrv-control-stage.kagirovvv768.workers.dev/v1/'
+          for method,path in [('OPTIONS','activate'),('GET','config')]:
+              headers={'Origin':origin}
+              if method=='OPTIONS':
+                  headers.update({'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'})
+              with u.urlopen(u.Request(api+path,method=method,headers=headers),timeout=15) as r:
+                  print(method,path,r.status)
+                  assert r.url==api+path and r.headers['Access-Control-Allow-Origin']==origin
+                  assert not r.headers.get('Access-Control-Allow-Credentials')
+                  if method=='OPTIONS':
+                      assert r.status==204 and 'POST' in r.headers['Access-Control-Allow-Methods']
+                      assert 'content-type' in r.headers['Access-Control-Allow-Headers'].lower()
+                  else:
+                      config=json.load(r)
+                      assert r.status==200 and config['test'] is True and len(config['data']['models'])==17
+          print('Stage contract OK')
+      - name: Check published service worker and Pages contents
+        if: always()
+        shell: python
+        run: |
+          import json,hashlib,base64,urllib.request as u,re,concurrent.futures as f
+          base='https://codvvex01.github.io/kgrv-ai-test/'
+          build='kgrv-33-test-107372c6840d5c40'
+          def get(name):
+              url=base+name+'?v='+build
+              with u.urlopen(url,timeout=20) as r:
+                  assert r.status==200 and r.url==url
+                  return r.read()
+          sw=get('sw.js')
+          assert hashlib.sha256(sw).hexdigest()=='0fc1bf9c33b299d1bd7474c37cf7c04ea9d73fbacf987d28c0cc0a695b22e5c4'
+          files=json.loads(re.search('const INTEGRITY=(.*)',sw.decode())[1].rstrip(';'))
+          def verify(name):
+              assert re.fullmatch(r'[a-zA-Z0-9_./-]+',name) and '..' not in name
+              data=get(name)
+              assert 'sha256-'+base64.b64encode(hashlib.sha256(data).digest()).decode()==files[name],name
+              assert b'kgrv-ai.kagirovvv768.workers.dev' not in data,name
+              if name=='ai/api.js': assert b'kgrv-control-stage.kagirovvv768.workers.dev' in data
+          with f.ThreadPoolExecutor(5) as pool:list(pool.map(verify,files))
+          print('Verified service worker and',len(files),'assets')
