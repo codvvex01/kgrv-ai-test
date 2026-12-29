@@ -44,6 +44,10 @@ jobs:
             }finally{await browser.close()}
           })().catch(e=>{console.error(e.message);process.exitCode=1})
           JS
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
       - name: Check published service worker and Pages contents
         if: success()
         shell: python
