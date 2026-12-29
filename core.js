@@ -1,6 +1,6 @@
-import {requirePlan} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {signal} from './signals.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {icon} from './icons.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {requirePlan} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {signal} from './signals.js?v=kgrv-33-test-107372c6840d5c40'
+import {icon} from './icons.js?v=kgrv-33-test-107372c6840d5c40'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -82,7 +82,13 @@ let committing
 export const programRevision=()=>revision
 export const lastProgramChange=()=>read(planKey)
 export function commitProgram(expected,patch,receipt){
- if(!receipt.undone)requirePlan('ai')
+ if(!receipt.undone){
+  requirePlan('ai')
+  for(const op of receipt.ops||[]){
+   if(op==='habit')requirePlan('habits')
+   if(op==='task'||op==='calendar')requirePlan('tasks')
+  }
+ }
  if(committing||revision!==expected)throw Error('conflict')
  const pending=saveMedia({plan:{expected,patch,receipt}})
  committing=pending

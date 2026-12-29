@@ -1,13 +1,14 @@
-import {need,plan} from '../entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {sheet,closeSheet,esc,download,confirmBox,go} from '../core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {toggle,guard} from '../daily.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {models} from './models.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import * as db from './store.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {book,changeBook,entry,categories,reviewReason,sensitive,secret,sameSubject,normalize} from './memory.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {permissions as sources} from './workout.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {modes,stats} from './routing.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {insights} from './insights.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {allows as enabledAI} from '../entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {need,plan} from '../entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {sheet,closeSheet,esc,download,confirmBox,go} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
+import {toggle,guard} from '../daily.js?v=kgrv-33-test-107372c6840d5c40'
+import {models} from './models.js?v=kgrv-33-test-107372c6840d5c40'
+import * as db from './store.js?v=kgrv-33-test-107372c6840d5c40'
+import {book,changeBook,entry,categories,reviewReason,sensitive,secret,sameSubject,normalize} from './memory.js?v=kgrv-33-test-107372c6840d5c40'
+import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-33-test-107372c6840d5c40'
+import {permissions as sources} from './workout.js?v=kgrv-33-test-107372c6840d5c40'
+import {modes,stats} from './routing.js?v=kgrv-33-test-107372c6840d5c40'
+import {insights} from './insights.js?v=kgrv-33-test-107372c6840d5c40'
 
 const button=(key,title,cls='btn')=>'<button type="button" class="'+cls+'" data-evo="'+key+'">'+esc(title)+'</button>'
 const date=t=>new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
@@ -30,7 +31,7 @@ export async function tools(view){
  const [p,filters]=await Promise.all([db.preferences(view.key),db.loadRecord('dismissals')])
  if(!view.dialog.open||view.chat!==chat)return
  view.prefs=p
- const tips=!plan().paid||chat.temporary?[]:insights(p,filters)
+ const tips=!enabledAI('ai')||chat.temporary?[]:insights(p,filters)
  view.$('[data-action=tools]').classList.remove('hasInsight')
  const root=panel('Инструменты',
   (chat.temporary?'<b>Временный чат</b><p class="small muted">Без истории на диске, памяти и данных приложения. Закроется при смене чата.</p>':
@@ -105,14 +106,14 @@ export async function memory(view){
  draw();search.oninput=()=>draw()
  root.onchange=guard(async e=>{
   if(e.target.type!=='checkbox')return
-  if(!plan().paid&&e.target.checked){e.target.checked=!e.target.checked;need('ai');return}
+  if(!enabledAI('ai')&&e.target.checked){e.target.checked=!e.target.checked;need('ai');return}
   const enabled=root.querySelector('[name=enabled]').checked
   const disabled=[...root.querySelectorAll('details input:not(:checked)')].map(x=>x.name)
   const switches=root.querySelectorAll('input[type=checkbox]')
   switches.forEach(n=>n.disabled=true)
   try{
    if(enabled&&!b.enabled&&!await confirmBox('Передавать подходящие общие записи поставщику triklz27.ru для всех 17 моделей?','Разрешить'))return
-   if(!plan().paid&&(enabled&&!b.enabled||b.disabled.some(k=>!disabled.includes(k)))&&!need('ai'))return
+   if(!enabledAI('ai')&&(enabled&&!b.enabled||b.disabled.some(k=>!disabled.includes(k)))&&!need('ai'))return
    Object.assign(b,await changeBook(b,{enabled,disabled}))
   }catch(e){
    if(e.message==='conflict'){if(root.isConnected)await memory(view);throw Error('Память изменилась. Проверьте переключатели.')}
@@ -183,14 +184,14 @@ export function permissions(view){
  paint()
 }
 async function activity(view){
- const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-32-test-654eb4bbc68cd3f7').then(m=>m.lastAgentChange())])
+ const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-33-test-107372c6840d5c40').then(m=>m.lastAgentChange())])
  if(!view.dialog.open)return
  const log=(jobs||[]).filter(j=>last?.id!==j.id||last.undone)
  if(last?.ops)log.unshift({...last,status:'applied'})
  const status={new:'Новая задача',clarify:'Уточнение',planning:'Формирование',running:'Выполнение',error:'Ошибка',pending:'Ожидает подтверждения',applied:'Выполнено',undone:'Отменено',cancelled:'Отклонено'}
  panel('Запросы и действия',button('diagnose','Экспорт диагностики','aiLink')+'<small>Без переписки, значений полей и данных профиля.</small><details open><summary>Планы агента</summary>'+log.map(j=>'<p class="line">'+date(j.at)+' · '+status[j.status]+'<br>'+j.ops.map(k=>registry[k].label).join(' · ')+'</p>').join('')+'</details>'+
   '<p>Последние запросы чата на устройстве · '+usage.length+'</p><small>Вход и выход в токенах указываются только по данным API. Тарифы недоступны.</small>'+
-  usage.map(x=>'<div class="line"><b>'+esc(x.model)+'</b><br><small>'+date(x.at)+' · '+(x.ok?'Ответ':x.cancelled?'Остановлено':'Ошибка')+(x.usage?' · вход '+x.usage.input+' · выход '+x.usage.output:'')+'</small></div>').join('')+back,{diagnose:async()=>{const {report}=await import('./diagnostics.js?v=kgrv-32-test-654eb4bbc68cd3f7');download('kgrv-diagnostics.json',new Blob([JSON.stringify(await report(),null,2)],{type:'application/json'}))},back:()=>tools(view)})
+  usage.map(x=>'<div class="line"><b>'+esc(x.model)+'</b><br><small>'+date(x.at)+' · '+(x.ok?'Ответ':x.cancelled?'Остановлено':'Ошибка')+(x.usage?' · вход '+x.usage.input+' · выход '+x.usage.output:'')+'</small></div>').join('')+back,{diagnose:async()=>{const {report}=await import('./diagnostics.js?v=kgrv-33-test-107372c6840d5c40');download('kgrv-diagnostics.json',new Blob([JSON.stringify(await report(),null,2)],{type:'application/json'}))},back:()=>tools(view)})
 }
 export async function auto(view){
  if(!need('ai'))return

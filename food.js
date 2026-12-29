@@ -1,8 +1,9 @@
-import {plan as accessPlan,need,lock,requirePlan} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {today,go,esc,icon,sheet,media,id,toast,download,closeSheet} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {add} from './calendar.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {button,actions,form,number,when,now,rows,data,fmt,dec,field,select,toggle,put,notify,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,isDate,isTime,busyDay,text} from './daily.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {keys,nutrients,sources,units,bases,macros,portion,recipe,totals,validFood} from './nutrition.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {allows} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {plan as accessPlan,need,lock,requirePlan} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {today,go,esc,icon,sheet,media,id,toast,download,closeSheet} from './core.js?v=kgrv-33-test-107372c6840d5c40'
+import {add} from './calendar.js?v=kgrv-33-test-107372c6840d5c40'
+import {button,actions,form,number,when,now,rows,data,fmt,dec,field,select,toggle,put,notify,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,isDate,isTime,busyDay,text} from './daily.js?v=kgrv-33-test-107372c6840d5c40'
+import {keys,nutrients,sources,units,bases,macros,portion,recipe,totals,validFood} from './nutrition.js?v=kgrv-33-test-107372c6840d5c40'
 
 const inputName=(value='')=>field('name','Название',value,'text','required maxlength="120"')
 const group=g=>select('group','Приём пищи',[...new Set([...data().groups,...(g?[g]:[])])],g)
@@ -14,7 +15,8 @@ const result=x=>`<strong>${fmt(x.kcal)} ккал</strong><p class="muted small">
 const valid=r=>{check(validFood(r));return r}
 const addTemplate=(d,r)=>upsert(d,stamped('template',{...r,images:[]}))
 async function record(r,old,saveAs,files=[]){
- if(saveAs||r.kind==='template'||(!old&&r.items))requirePlan('recipes')
+ if(saveAs||r.kind==='template')requirePlan(r.items?'recipes':'saved')
+ if(!old&&r.items)requirePlan(r.source===sources[2]?'vision':'recipes')
  valid(r)
  await put(r,old,files,saveAs?d=>addTemplate(d,r):null)
 }
@@ -33,17 +35,17 @@ function water(date,old){
  v=>put(valid(stamped('water',{date:v.date,time:v.time,ml:number(v.ml,10000,1)},old)),old),old)
  f.querySelectorAll('[data-g=ml]').forEach((b,i)=>b.onclick=()=>f.elements.ml.value=data().quick[i])
 }
-function guardSaving(f,template){
+function guardSaving(f,template,key='saved'){
  const box=f.elements.saveAs
- if(box)box.onchange=()=>{if(box.checked&&!need('recipes'))box.checked=false}
- if(template&&!accessPlan().paid){
+ if(box)box.onchange=()=>{if(box.checked&&!need(key))box.checked=false}
+ if(template&&!allows(key)){
   for(const n of f.elements)if(n.dataset.g!=='delete')n.disabled=true
   const submit=f.querySelector('[type=submit]')
-  submit.disabled=false;submit.type='button';submit.textContent='Изменить с Premium';submit.onclick=()=>need('recipes')
+  submit.disabled=false;submit.type='button';submit.textContent='Изменить с Premium';submit.onclick=()=>need(key)
  }
 }
 function manual(date,x={},old){
- if(!old&&x.id&&!need('recipes'))return
+ if(!old&&x.id&&!need(x.items?'recipes':'saved'))return
  if(x.items)return composition(date,x,old)
  const template=old?.kind==='template'
  const f=form(template?'Изменить продукт':old?'Изменить запись':'Записать еду',when(date,old?.time||busyDay(date))+group(x.group)+inputName(x.name)+amounts(x)+
@@ -147,10 +149,10 @@ export function composition(date,x={},old,images=[],back,remember){
   remember({...x,items,chosenTime:v.time,chosenDate:v.date,name:f.querySelector('.dishName input').value,amount:v.portionG,yieldG:v.yieldG,note:v.note,group:v.group})
  })
  watch(f,calc,estimate)
- guardSaving(f,old?.kind==='template')
+ guardSaving(f,old?.kind==='template','recipes')
 }
 function library(date){
- if(!accessPlan().paid&&!rows('template').length&&!need('recipes'))return
+ if(!allows('saved')&&!allows('recipes')&&!rows('template').length&&!need('recipes'))return
  const el=sheet('<h2>Продукты и рецепты</h2><section class="stack">'+button('recipe','+ Свой рецепт')+'<input type="search" placeholder="Поиск по названию" aria-label="Поиск продуктов"><div class="matches"></div></section>')
  actions(el,{recipe:()=>composition(date)})
  const search=el.querySelector('input'),out=el.querySelector('.matches')
@@ -160,20 +162,20 @@ function library(date){
   if(found.length>limit){out.insertAdjacentHTML('beforeend',button('more','Ещё'));actions(out,{more:()=>draw(limit+30)})}
   out.querySelectorAll('[data-use]').forEach(b=>{
    const x=found[b.dataset.use]
-   b.onclick=()=>need('recipes')&&manual(date,x)
+   b.onclick=()=>need(x.items?'recipes':'saved')&&manual(date,x)
    if(b.nextElementSibling)b.nextElementSibling.onclick=()=>manual(x.date,x,x)
   })
  }
  search.oninput=()=>draw();draw()
 }
 function copyMeal(records){
- if(!need('recipes'))return
+ if(!need('saved'))return
  form('Копировать приём пищи',field('date','На дату',today(),'date','required')+group(records[0].group)+
  '<p class="small muted">'+records.map(r=>esc(r.name)).join(' · ')+' · без снимков</p>',
  async v=>{
   check(isDate(v.date))
   const copies=records.map(r=>valid(stamped('meal',{...r,images:[],date:v.date,group:v.group})))
-  if(!need('recipes'))return
+  if(!need('saved'))return
   const rev=await change(d=>copies.forEach(row=>upsert(d,row)))
   closeSheet()
   notify('Скопировано · '+copies.length,()=>change(d=>{d.rows=d.rows.filter(r=>!copies.some(c=>c.id===r.id))},rev))
@@ -210,7 +212,7 @@ export function food(host,view){
   <div class="between">${button('library','Продукты и рецепты'+lock('recipes'),'accentLink')+button('stats','Статистика','accentLink')}</div>
   <div>${groups.map(g=>`<section class="mealGroup"><div class="between"><h3>${esc(g)}</h3>${meals.some(x=>x.group===g)?button('copyGroup','Копировать','accentLink'):''}${button('group','＋','circle')}</div>${all.map((r,i)=>r.group===g?entry(r,i):'').join('')}</section>`).join('')}
   ${data().water?all.map((r,i)=>r.kind==='water'?entry(r,i):'').join(''):''}</div></section>`
-  const map={settings:options,water:()=>water(d),meal:()=>manual(d),photo:async()=> (await import('./vision.js?v=kgrv-32-test-654eb4bbc68cd3f7')).analyze(d),library:()=>library(d),stats:()=>go(7,{date:d})}
+  const map={settings:options,water:()=>water(d),meal:()=>manual(d),photo:async()=> (await import('./vision.js?v=kgrv-33-test-107372c6840d5c40')).analyze(d),library:()=>library(d),stats:()=>go(7,{date:d})}
   actions(host,map)
   host.querySelectorAll('[data-g=group]').forEach((b,i)=>{b.ariaLabel='Добавить · '+groups[i];b.onclick=()=>manual(d,{group:groups[i]})})
   host.querySelectorAll('[data-g=copyGroup]').forEach(b=>b.onclick=()=>copyMeal(meals.filter(r=>r.group===b.parentNode.querySelector('h3').textContent)))

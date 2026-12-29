@@ -1,6 +1,7 @@
-import {models} from './models.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {loadRecord,modifyRecord} from './store.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {ApiError} from './api.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {rules} from '../remote.js?v=kgrv-33-test-107372c6840d5c40'
+import {models} from './models.js?v=kgrv-33-test-107372c6840d5c40'
+import {loadRecord,modifyRecord} from './store.js?v=kgrv-33-test-107372c6840d5c40'
+import {ApiError} from './api.js?v=kgrv-33-test-107372c6840d5c40'
 export const modes={balanced:'Сбалансированный',quality:'Сложные задачи',speed:'Скорость'}
 export const stats=async()=>await loadRecord('usage')||[]
 export function record(row){
@@ -12,7 +13,7 @@ export function rank(access,question,mode,agent,history,current){
  const kind=images?'image':agent?'agent':complex?'complex':'text'
  const choices=[]
  for(const [key,list] of Object.entries(models))for(const [model,label] of list){
-  if(!access.models.has(model)||images&&!access.vision?.has(model))continue
+  if(!rules.models.some(m=>m.id===model&&m.auto&&m.enabled)||!access.models.has(model)||images&&!access.vision?.has(model))continue
   const samples=history.filter(r=>r.model===model&&r.kind===kind&&!r.cancelled).slice(0,12)
   const success=samples.filter(r=>r.ok)
   const latency=success.length?success.reduce((a,r)=>a+r.first,0)/success.length:2500

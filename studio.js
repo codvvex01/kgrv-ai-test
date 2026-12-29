@@ -1,10 +1,11 @@
-import {plan,need,chooseFree,freeThemes,lock as badge,paused,restoreStyle} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {apply,freePalette} from './appearance.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {state,media,save,saveMedia,id,download,esc,icon,confirmBox} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {fillRange} from './controls.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {applyTheme,resolve,paint,baseColors,sections,subsections,overrides,fields,groups,basic,defaultLook,validLook,presets,readTheme,labelOK,contrast} from './themes.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {picker} from './picker.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {toneNames,categories,events,standard,eventRule,validPattern,patterns,supportsVibration,updateVolume,stopSounds,stopPreview,vibrate,play,inspectSound,forgetSound} from './signals.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {allows} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {plan,need,chooseFree,freeThemes,lock as badge,paused,restoreStyle} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {apply,freePalette} from './appearance.js?v=kgrv-33-test-107372c6840d5c40'
+import {state,media,save,saveMedia,id,download,esc,icon,confirmBox} from './core.js?v=kgrv-33-test-107372c6840d5c40'
+import {fillRange} from './controls.js?v=kgrv-33-test-107372c6840d5c40'
+import {applyTheme,resolve,paint,baseColors,sections,subsections,overrides,fields,groups,basic,defaultLook,validLook,presets,readTheme,labelOK,contrast} from './themes.js?v=kgrv-33-test-107372c6840d5c40'
+import {picker} from './picker.js?v=kgrv-33-test-107372c6840d5c40'
+import {toneNames,categories,events,standard,eventRule,validPattern,patterns,supportsVibration,updateVolume,stopSounds,stopPreview,vibrate,play,inspectSound,forgetSound} from './signals.js?v=kgrv-33-test-107372c6840d5c40'
 
 const options=(items,selected)=>Object.entries(items).map(([v,label])=>`<option value="${esc(v)}" ${selected===v?'selected':''}>${esc(label)}</option>`).join('')
 const slider=(key,label,value)=>`<label class="volume"><span>${label}</span><output>${value}%</output><input type="range" min="0" max="100" step="1" value="${value}" data-volume="${key}"></label>`
@@ -17,7 +18,7 @@ let ready
 function stylesheet(){
  return ready??=new Promise((ok,no)=>{
   const link=document.createElement('link')
-  link.rel='stylesheet';link.href=new URL('./studio.css?v=kgrv-32-test-654eb4bbc68cd3f7',import.meta.url)
+  link.rel='stylesheet';link.href=new URL('./studio.css?v=kgrv-33-test-107372c6840d5c40',import.meta.url)
   link.onload=ok;link.onerror=()=>{link.remove();ready=null;no(Error())}
   document.head.append(link)
  })
@@ -68,16 +69,17 @@ export async function openStudio(mode,finished){
  window.addEventListener('pagehide',flush)
  document.addEventListener('visibilitychange',flush)
  document.body.append(d)
- const premium=plan().paid
+ const permitted=()=>colors?allows('themes'):allows('sounds')||allows('custom')
+ const premium=permitted()
  const changed=()=>{
-  if(!d.open||premium===plan().paid||locked)return
+  if(!d.open||premium===permitted()||locked)return
   flush();stopPreview();apply()
   d.addEventListener('close',()=>openStudio(mode,finished),{once:true})
   d.close()
  }
  document.addEventListener('planchange',changed)
  const guard=e=>{
-  if(premium&&!plan().paid&&!e.target.closest('header button:first-child')){
+  if(premium&&!permitted()&&!e.target.closest('header button:first-child')){
    e.preventDefault();e.stopImmediatePropagation();need(colors?'themes':'sounds')
   }
  }
@@ -333,7 +335,7 @@ function sounds({$,body,persist,tell,title,lock,settings,scroll,flush}){
     <input maxlength="55" value="${r.pattern.join(', ')}"></label>`:''}</details>`
  }
  function render(){
-  if(!plan().paid){
+  if(!allows('sounds')&&!allows('custom')){
    title('Звуки')
    body.innerHTML='<div class="master">'+toggle('sound','Звуки приложения')+slider('master','Общая громкость',audio.master)+(supports?toggle('vibrate','Вибрация'):'')+'<button class="btn full" data-tone="alert">Стандартный сигнал</button></div>'+
     '<button class="prHint" data-premium>'+badge('sounds')+'Коллекция и свои звуки</button>'+
@@ -378,7 +380,7 @@ function sounds({$,body,persist,tell,title,lock,settings,scroll,flush}){
    lock(true)
    try{
     const {blob}=await inspectSound(file,ext)
-    if(!d.open||!need('sounds'))return
+    if(!d.open||!need('custom'))return
     const name=file.name.replace(/\.[^.]+$/,'').slice(0,48).trim()
     const f={id:'audio_'+id(),volume:100,name:labelOK(name)?name:'Мой звук'}
     flush()
@@ -408,6 +410,7 @@ function sounds({$,body,persist,tell,title,lock,settings,scroll,flush}){
    if(key==='vibrate'&&!n.checked)navigator.vibrate?.(0)
   }else if(row&&n.tagName==='SELECT'){
    const k=row.dataset.event
+   if(!n.hasAttribute('data-vib')&&n.value!=='off'&&n.value!=='alert'&&!need(n.value.startsWith('audio_')?'custom':'sounds')){render();return}
    const r=audio.events[k]={...rule(k),[n.hasAttribute('data-vib')?'vibration':'sound']:n.value}
    row.querySelector('summary small').textContent=voices()[r.sound]
    if(supports)row.querySelector('.pattern').hidden=r.vibration!=='custom'

@@ -1,5 +1,8 @@
+import {rules,test} from './remote.js?v=kgrv-33-test-107372c6840d5c40'
+import {flagOK} from './policy.js?v=kgrv-33-test-107372c6840d5c40'
 // Local projections only. The Worker independently authorizes every generation.
 export const policies=Object.freeze({
+ habits:['Привычки','Планирование привычек'],saved:['Сохранённые блюда','Библиотека блюд'],custom:['Свои звуки','Импорт звуков'],
  program:['Несколько программ','Создавайте дополнительные программы. В Free можно выбрать одну из сохранённых.',1],
  edit:['Редактирование программы','Сделайте эту программу активной или откройте все программы с Premium.'],
  analytics:['Расширенная аналитика','Сравнивайте периоды, упражнения и показатели на графиках.'],
@@ -11,13 +14,13 @@ export const policies=Object.freeze({
  sounds:['Коллекция звуков','12 сигналов, собственные файлы и настройка отдельных событий.'],
  ai:['kgrv intelligence','17 моделей, общая память, рекомендации и агентный режим.']
 })
-export const freeThemes=['Original','AMOLED','Light']
+export const freeThemes=[...rules.themes]
+export const taskKey=t=>t==='Привычка'?'habits':'tasks'
+if(typeof document!=='undefined')document.addEventListener('configchange',()=>{
+ freeThemes.splice(0,freeThemes.length,...rules.themes)
+ document.dispatchEvent(new CustomEvent('planchange',{detail:{config:true}}))
+})
 export const taskType=type=>type==='Задача'||type==='Привычка'
-const previewKey='kgrv-ai-test:preview'
-export const trial={
- read(){try{const mode=localStorage.getItem(previewKey);return ['free','premium'].includes(mode)?mode:''}catch{return ''}},
- set(mode){if(mode)localStorage.setItem(previewKey,mode);else localStorage.removeItem(previewKey)}
-}
 let receipt=null,phase='checking',expiry,channel,pending,last=0,previous='',sequence=0
 const online=()=>typeof navigator==='undefined'||navigator.onLine!==false
 export function describe(r,mode,now=Date.now(),network=online()){
@@ -27,15 +30,14 @@ export function describe(r,mode,now=Date.now(),network=online()){
   phase:!network?'offline':mode|| (paid?'active':expired?'expired':'free')}
 }
 export function plan(){
- const mock=trial?.read()
- const status=describe(mock?mock==='premium'?{active:true,end:null}:null:receipt,mock?'':phase)
- return {...status,mock}
+ return describe(receipt,phase)
 }
 export function allows(key,value=0){
  if(!Object.hasOwn(policies,key))return false
+ if(rules.flags[key]&&!(key==='themes'&&freeThemes.includes(value)))return flagOK(rules,key,plan().paid,test)
  if(plan().paid)return true
  switch(key){
-  case 'program': case 'photo':return Number.isInteger(value)&&value>=0&&value<policies[key][2]
+  case 'program': case 'photo':return Number.isInteger(value)&&value>=0&&value<rules[key]
   case 'edit':return value===true
   case 'themes':return freeThemes.includes(value)
   default:return false
@@ -43,19 +45,19 @@ export function allows(key,value=0){
 }
 export function need(key,value){
  if(allows(key,value))return true
- import('./premium.js?v=kgrv-32-test-654eb4bbc68cd3f7').then(m=>m.offer(key))
+ import('./premium.js?v=kgrv-33-test-107372c6840d5c40').then(m=>m.offer(key))
  return false
 }
 export function requirePlan(key,value){
  if(!need(key,value))throw Error('Для этого действия нужен Premium')
 }
-export const lock=key=>allows(key,key==='photo'?10:key==='program'?1:undefined)?'':'<span class="planLock" aria-label="Premium"><svg width="12" height="14" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="3"/><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2"/></svg></span>'
+export const lock=key=>allows(key,key==='photo'?rules.photo:key==='program'?rules.program:undefined)?'':'<span class="planLock" aria-label="Premium"><svg width="12" height="14" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="3"/><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2"/></svg></span>'
 const styleKey='kgrv:style:'+new URL('./',import.meta.url).pathname
 let hold=false,choice=''
 try{hold=localStorage.getItem(styleKey)==='paused';choice=localStorage.getItem(styleKey+':free')||''}catch{}
 export const paused=()=>hold
-export const styled=()=>!hold&&plan().paid
-export const freeChoice=()=>choice
+export const styled=(k='themes')=>allows(k)&&(!hold||!plan().paid)
+export const freeChoice=()=>freeThemes.includes(choice)?choice:''
 export function chooseFree(name){
  if(!freeThemes.includes(name))return
  choice=name
@@ -74,14 +76,14 @@ function publish(){
  clearTimeout(expiry)
  const state=plan()
  if(state.remaining>0)expiry=setTimeout(publish,Math.min(state.remaining+10,2e9))
- const next=[state.paid,state.phase,state.end,state.start,state.mock].join('/')
+ const next=[state.paid,state.phase,state.end,state.start].join('/')
  if(next===previous)return
  if(!state.paid&&(previous.startsWith('true/')||state.expired))suspend(true)
  previous=next
  document.documentElement.dataset.plan=state.paid?'premium':'free'
  document.dispatchEvent(new CustomEvent('planchange',{detail:state}))
 }
-const store=()=>import('./ai/store.js?v=kgrv-32-test-654eb4bbc68cd3f7')
+const store=()=>import('./ai/store.js?v=kgrv-33-test-107372c6840d5c40')
 async function load(){
  const seq=++sequence,db=await store()
  const [bearer,r]=await db.planSnapshot()
@@ -106,7 +108,7 @@ export async function sessionChanged(){
 }
 export async function verifyPlan(force=false){
  if(pending)return pending
- if(trial?.read()||!online())return publish()
+ if(!online())return publish()
  if(!force&&Date.now()-last<60000)return publish()
  const controller=new AbortController()
  const timer=setTimeout(()=>controller.abort(),12000)
@@ -114,7 +116,7 @@ export async function verifyPlan(force=false){
   const db=await store(),bearer=await db.token()
   if(!bearer)return load()
   phase='checking';publish()
-  const api=await import('./ai/api.js?v=kgrv-32-test-654eb4bbc68cd3f7')
+  const api=await import('./ai/api.js?v=kgrv-33-test-107372c6840d5c40')
   await api.readStatus(controller.signal,bearer)
  })().catch(e=>{phase=[401,403].includes(e.status)?'':'error';publish()})
  .finally(()=>{pending=null;clearTimeout(timer)})
@@ -138,10 +140,4 @@ export async function startPlan(){
  document.addEventListener('visibilitychange',resume)
  window.addEventListener('pageshow',e=>{if(e.persisted)resume()})
  try{if(await load())verifyPlan(true)}catch{phase='error';publish()}
-}
-export function simulate(mode){
- if(!trial)return
- trial.set(mode)
- publish();channel?.postMessage('status')
- if(!trial.read())verifyPlan(true)
 }

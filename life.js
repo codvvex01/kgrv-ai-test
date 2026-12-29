@@ -1,8 +1,9 @@
-import {plan as tariff,need,lock,taskType} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {today,go,esc,icon,sheet,closeSheet,confirmBox,toast,programRevision} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {plan,add,calendar} from './calendar.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {button,actions,form,number,rows,data,fmt,dec,field,select,toggle,put,remove,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,text,isDate} from './daily.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {kinds,repeats,states,defaultTask,validLife,eventsFor,exception,hours} from './schedule.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {taskKey,allows} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {plan as tariff,need,lock,taskType} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {today,go,esc,icon,sheet,closeSheet,confirmBox,toast,programRevision} from './core.js?v=kgrv-33-test-107372c6840d5c40'
+import {plan,add,calendar} from './calendar.js?v=kgrv-33-test-107372c6840d5c40'
+import {button,actions,form,number,rows,data,fmt,dec,field,select,toggle,put,remove,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,text,isDate} from './daily.js?v=kgrv-33-test-107372c6840d5c40'
+import {kinds,repeats,states,defaultTask,validLife,eventsFor,exception,hours} from './schedule.js?v=kgrv-33-test-107372c6840d5c40'
 
 const dateField=d=>field('date','Дата',d,'date','required')
 const title=x=>field('name','Название',x,'text','required maxlength="120"')
@@ -32,7 +33,7 @@ function health(date,old=rows('health',date)[0]){
  f.oninput()
 }
 export function editTask(date,type,old,preset={}){
- if(!old&&taskType(type)&&!need('tasks'))return
+ if(!old&&taskType(type)&&!need(taskKey(type)))return
  const x=old||{...defaultTask(date,type),...preset}
  const f=form(old?'Изменить серию':x.type, title(x.name)+select('type','Раздел',kinds,x.type)+
  field('category','Категория',x.category,'text','list="categories" maxlength="80"')+'<datalist id="categories"><option>Кожа</option><option>Волосы</option><option>Гигиена</option><option>Уход за телом</option></datalist>'+
@@ -47,10 +48,10 @@ export function editTask(date,type,old,preset={}){
   check(validLife(row)&&(!row.remind||row.time),'Проверьте время, повторение и название')
   await put(row,old)
  },null,'Сохранить')
- if(old&&taskType(old.type)&&!tariff().paid){
+ if(old&&taskType(old.type)&&!allows(taskKey(old.type))){
   for(const n of f.elements)n.disabled=true
   const submit=f.querySelector('[type=submit]')
-  submit.disabled=false;submit.type='button';submit.textContent='Изменить с Premium';submit.onclick=()=>need('tasks')
+  submit.disabled=false;submit.type='button';submit.textContent='Изменить с Premium';submit.onclick=()=>need(taskKey(old.type))
  }
  const toggleDays=()=>f.querySelector('.days').hidden=f.elements.repeat.value!==repeats.week
  f.elements.repeat.onchange=toggleDays;toggleDays()
@@ -61,7 +62,7 @@ export function editTask(date,type,old,preset={}){
 }
 export function instance(e){
  const r=e.row
- if(taskType(r.type)&&!tariff().paid)return editTask(r.date,r.type,r)
+ if(taskType(r.type)&&!allows(taskKey(r.type)))return editTask(r.date,r.type,r)
  const f=form('Только этот день',title(e.title)+dateField(e.date)+field('time','Время',e.time,'time')+
  select('status','Состояние',states,states[e.status])+button('series','Изменить серию')+button('skip','Убрать этот экземпляр','danger'),
  v=>{check(text(v.name)&&isDate(v.date));return put(exception(e,{title:v.name,moved:v.date,time:v.time,status:states.indexOf(v.status)}),r)},null,'Сохранить')
@@ -86,7 +87,7 @@ export function life(host,view){
   <div class="between"><h2>Распорядок</h2>${button('progress','Прогресс','accentLink')}</div>
   <div class="gStrip">${['',...kinds].map(k=>`<button class="btn" aria-pressed="${filter===k}" data-filter="${k}">${k==='Уход'?'Внешность':k||'Все'}</button>`).join('')}</div>
   ${filter==='Уход'?'<p class="small muted">Утро, день и вечер · уход за собой</p>':''}
-  ${!tariff().paid&&(!filter||taskType(filter))?'<button class="prHint" data-g="plan">'+lock('tasks')+' Задачи и привычки · Premium</button>':''}
+  ${!allows(taskKey(filter))&&(!filter||taskType(filter))?'<button class="prHint" data-g="plan">'+lock('tasks')+' Задачи и привычки · Premium</button>':''}
   <section class="agenda">${plan(d).map(x=>button('sport',esc(x.day.name)+(x.done?' · Выполнено':' · Спорт'),'line full')).join('')}
   ${items.slice(0,limit).map(({row:r,title,time,status},i)=>`<article class="line" data-idx="${i}" draggable="true">
    <div class="row"><button data-toggle aria-label="Готово" class="circle" aria-pressed="${status===1}">${status===1?icon('check'):status===2?'–':'○'}</button>
@@ -97,7 +98,7 @@ export function life(host,view){
   ${items.length>limit?button('more','Показать ещё') : ''}
   ${button('create',filter==='Уход'?'+ Процедура':'+ Добавить','btn primary')+button('templates','Шаблоны распорядка')}
   <details class="seriesList"><summary>Все серии и история</summary></details></section>`
-  const map={plan:()=>need('tasks'),more:()=>{limit+=40;document.dispatchEvent(new Event('dailychange'))},health:()=>health(d),photos:()=>go(3,'photos'),diary:()=>go(3),calendar:()=>calendar(d),sport:()=>go(1),create:()=>editTask(d,filter||'Привычка'),templates:()=>templates(d),progress:()=>go(7,{date:d})}
+  const map={plan:()=>need(taskKey(filter)),more:()=>{limit+=40;document.dispatchEvent(new Event('dailychange'))},health:()=>health(d),photos:()=>go(3,'photos'),diary:()=>go(3),calendar:()=>calendar(d),sport:()=>go(1),create:()=>editTask(d,filter||'Привычка'),templates:()=>templates(d),progress:()=>go(7,{date:d})}
   actions(host,map)
   const series=host.querySelector('.seriesList')
   series.ontoggle=()=>{
@@ -109,12 +110,12 @@ export function life(host,view){
   host.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.dispatchEvent(new Event('dailychange'))})
   function reorder(from,to){
    if(from===to||to<0||to>=items.length||from<0)return
-   if(taskType(items[from].row.type)&&!need('tasks'))return
+   if(taskType(items[from].row.type)&&!need(taskKey(items[from].row.type)))return
    const sorted=items.slice()
    sorted.splice(to,0,sorted.splice(from,1)[0])
    return change(n=>{
     sorted.forEach((e,i)=>{
-     if(!tariff().paid&&taskType(e.row.type))return
+     if(taskType(e.row.type)&&!allows(taskKey(e.row.type)))return
      const r=n.rows.find(x=>x.id===e.row.id)
      upsert(n,exception({...e,row:r},{order:i+1}))
     })
@@ -122,7 +123,7 @@ export function life(host,view){
   }
   let drag=-1
   host.querySelectorAll('[data-idx]').forEach((a,i)=>{
-   const e=items[i],update=status=>(!taskType(e.row.type)||need('tasks'))&&change(n=>upsert(n,exception(e,{status})))
+   const e=items[i],update=status=>(!taskType(e.row.type)||need(taskKey(e.row.type)))&&change(n=>upsert(n,exception(e,{status})))
    a.querySelectorAll('[name^=step]').forEach(input=>input.onchange=guard(async()=>{
     const r=e.row,lines=r.description.split('\n'),j=+input.name.slice(4)
     lines[j]=(input.checked?'✓ ':'')+lines[j].replace(/^✓ /,'')

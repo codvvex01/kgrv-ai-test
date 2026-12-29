@@ -1,11 +1,12 @@
-import {plan as accessPlan,need,lock} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {metrics as diaryMetrics} from './diary.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {state,today,go,download,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {add} from './calendar.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {rows,data,fmt,actions,button,field,form,isDate,requireValue as check} from './daily.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {eventsFor} from './schedule.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {totals,keys,nutrients} from './nutrition.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {volume} from './stats.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {allows} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {plan as accessPlan,need,lock} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {metrics as diaryMetrics} from './diary.js?v=kgrv-33-test-107372c6840d5c40'
+import {state,today,go,download,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-33-test-107372c6840d5c40'
+import {add} from './calendar.js?v=kgrv-33-test-107372c6840d5c40'
+import {rows,data,fmt,actions,button,field,form,isDate,requireValue as check} from './daily.js?v=kgrv-33-test-107372c6840d5c40'
+import {eventsFor} from './schedule.js?v=kgrv-33-test-107372c6840d5c40'
+import {totals,keys,nutrients} from './nutrition.js?v=kgrv-33-test-107372c6840d5c40'
+import {volume} from './stats.js?v=kgrv-33-test-107372c6840d5c40'
 
 export function series(source,key){
  const sums=new Map()
@@ -34,7 +35,7 @@ function exportFood(records,csv){
 export function overview(host,view){
  let end=isDate(view?.date)?view.date:today(),start=add(end,-6)
  function draw(){
-  if(!accessPlan().paid){
+  if(!allows('analytics')){
    const records=data().rows.filter(r=>['meal','water'].includes(r.kind))
    host.innerHTML='<section class="gen"><h1>Общий прогресс</h1><section class="panel stack"><h2>Расширенная аналитика</h2><p>Динамика тренировок, питания, восстановления и привычек по периодам.</p>'+button('premium',lock('analytics')+' Подробнее о Premium')+'</section>'+button('sport','Базовая статистика тренировок')+button('food','Питание за день')+'<h2>Экспорт питания</h2><div class="grid2">'+button('csv','CSV')+button('json','JSON')+'</div></section>'
    actions(host,{sport:()=>go(2),food:()=>go(5),premium:()=>need('analytics'),csv:()=>exportFood(records,true),json:()=>exportFood(records,false)})

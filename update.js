@@ -4,7 +4,7 @@ export function watchUpdates(state){
  const sw=navigator.serviceWorker
  const root=new URL('./',import.meta.url)
  const script=new URL('sw.js',root).href
- const build=new URL(import.meta.url).searchParams.get('v')||'kgrv-32-test-654eb4bbc68cd3f7'
+ const build=new URL(import.meta.url).searchParams.get('v')||'kgrv-33-test-107372c6840d5c40'
  const key='kgrv:update:'+root.pathname
  let busy=false,reloading=false,used=false,lastCheck=0
  const protect=()=>{used=true}
@@ -41,6 +41,7 @@ export function watchUpdates(state){
    }else if(!reg.installing)await reg.update()
   }catch{
    // Offline startup, a partial deployment or a transient CDN failure is recoverable.
+   if(navigator.onLine)window.dispatchEvent(new Event('pwa-error'))
    lastCheck=0
   }finally{busy=false;identify()}
  }

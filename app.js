@@ -1,15 +1,17 @@
-import {startPlan,taskType,plan} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {watchUpdates} from './update.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {eventsFor} from './schedule.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {initSound} from './signals.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {applyTheme} from './themes.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {seed} from './catalog.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {initNav} from './nav.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {apply} from './appearance.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {home} from './home.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {renderProgress} from './stats.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {tick} from './tools.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {connect,rules} from './remote.js?v=kgrv-33-test-107372c6840d5c40'
+import {allows,taskKey} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {startPlan,taskType,plan} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {watchUpdates} from './update.js?v=kgrv-33-test-107372c6840d5c40'
+import {eventsFor} from './schedule.js?v=kgrv-33-test-107372c6840d5c40'
+import {initSound} from './signals.js?v=kgrv-33-test-107372c6840d5c40'
+import {applyTheme} from './themes.js?v=kgrv-33-test-107372c6840d5c40'
+import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-33-test-107372c6840d5c40'
+import {seed} from './catalog.js?v=kgrv-33-test-107372c6840d5c40'
+import {initNav} from './nav.js?v=kgrv-33-test-107372c6840d5c40'
+import {apply} from './appearance.js?v=kgrv-33-test-107372c6840d5c40'
+import {home} from './home.js?v=kgrv-33-test-107372c6840d5c40'
+import {renderProgress} from './stats.js?v=kgrv-33-test-107372c6840d5c40'
+import {tick} from './tools.js?v=kgrv-33-test-107372c6840d5c40'
 const testRoot=new URL('/kgrv-ai-test/',location.origin)
 if(new URL('./',import.meta.url).href!==testRoot.href||![testRoot.pathname,testRoot.pathname+'index.html'].includes(location.pathname))throw Error('Неверный путь тестовой версии')
 const pane=document.querySelector('#app'),host=document.querySelector('#content')
@@ -58,7 +60,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js?v=kgrv-32-test-654eb4bbc68cd3f7'),null,()=>import('./diary.js?v=kgrv-32-test-654eb4bbc68cd3f7'),()=>import('./profile.js?v=kgrv-32-test-654eb4bbc68cd3f7')]
+const sections=[null,()=>import('./training.js?v=kgrv-33-test-107372c6840d5c40'),null,()=>import('./diary.js?v=kgrv-33-test-107372c6840d5c40'),()=>import('./profile.js?v=kgrv-33-test-107372c6840d5c40')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))
@@ -112,9 +114,9 @@ async function route(i,view,restore){
   if(i===2)draw=renderProgress
   if(i===3){const diary=await load(i);draw=diary.renderDiary;if(token===seq)cleanup=diary.cleanupDiary}
   if(i===4)draw=(await load(i)).profile
-  if(i===5)draw=(await import('./food.js?v=kgrv-32-test-654eb4bbc68cd3f7')).food
-  if(i===6)draw=(await import('./life.js?v=kgrv-32-test-654eb4bbc68cd3f7')).life
-  if(i===7)draw=(await import('./overview.js?v=kgrv-32-test-654eb4bbc68cd3f7')).overview
+  if(i===5)draw=(await import('./food.js?v=kgrv-33-test-107372c6840d5c40')).food
+  if(i===6)draw=(await import('./life.js?v=kgrv-33-test-107372c6840d5c40')).life
+  if(i===7)draw=(await import('./overview.js?v=kgrv-33-test-107372c6840d5c40')).overview
   if(token!==seq)return
   applyTheme(undefined,['home','sport','progress','diary','profile','nutrition','life','progress'][i])
   pane.scrollTop=0;host.replaceChildren(root)
@@ -128,12 +130,13 @@ async function route(i,view,restore){
 try{
  await initDB(seed)
  await startPlan()
+ connect()
  initSound(state,media)
  document.addEventListener('stylechange',apply)
  let lastPaid=plan().paid
- document.addEventListener('planchange',()=>{
-  if(active===4)import('./premium.js?v=kgrv-32-test-654eb4bbc68cd3f7').then(m=>m.refreshCard())
-  if(lastPaid===plan().paid)return
+ document.addEventListener('planchange',event=>{
+  if(active===4)import('./premium.js?v=kgrv-33-test-107372c6840d5c40').then(m=>m.refreshCard())
+  if(lastPaid===plan().paid&&!event.detail?.config)return
   lastPaid=plan().paid
   apply()
   document.dispatchEvent(new Event('dailychange'))
@@ -149,7 +152,7 @@ try{
   }
   if(active===3){
    const slots=document.querySelector('[data-slots]')
-   if(slots)slots.textContent=state.photos.length+(lastPaid?' фото':' из 10 фото')
+   if(slots)slots.textContent=state.photos.length+(lastPaid?' фото':' из '+rules.photo+' фото')
   }
  })
  apply();select=initNav(document.querySelector('#nav'),async i=>{
@@ -167,7 +170,7 @@ try{
   const time=new Date().toTimeString().slice(0,5),date=today()
   if(minute===date+time)return
   minute=date+time
-  if(eventsFor(date).some(e=>(!taskType(e.row.type)||plan().paid)&&e.row.remind&&!e.status&&e.time===time))toast('Время запланированного действия','success')
+  if(eventsFor(date).some(e=>(!taskType(e.row.type)||allows(taskKey(e.row.type)))&&e.row.remind&&!e.status&&e.time===time))toast('Время запланированного действия','success')
  }
  setInterval(remind,15000)
  document.addEventListener('visibilitychange',remind)

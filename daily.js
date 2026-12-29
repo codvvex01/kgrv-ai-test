@@ -1,6 +1,7 @@
-import {taskType,requirePlan,plan} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {add} from './calendar.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {taskKey} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {taskType,requirePlan,plan} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-33-test-107372c6840d5c40'
+import {add} from './calendar.js?v=kgrv-33-test-107372c6840d5c40'
 
 export const blank=()=>({version:1,rows:[],groups:['Завтрак','Обед','Ужин','Перекус'],water:true,quick:[200,350,500],hidden:[],operations:[]})
 export const data=()=>state.daily||blank()
@@ -29,12 +30,16 @@ export function change(edit,expected=programRevision(),media={}){
 async function writeChange(edit,expected,media,restoring){
  const next=structuredClone(data())
  edit(next)
- if(!restoring&&!plan().paid){
+ if(!restoring){
   const before=new Map(data().rows.map(r=>[r.id,r]))
   for(const row of next.rows){
    const old=before.get(row.id)
    const task=x=>x?.kind==='task'&&taskType(x.type)
-   const rule=task(old)||task(row)?'tasks':row.kind==='template'||old?.kind==='template'?'recipes':null
+   const rule=task(row)?taskKey(row.type):row.kind==='template'?(row.items?'recipes':'saved'):null
+   if(old&&JSON.stringify(row)!==JSON.stringify(old)){
+    if(task(old))requirePlan(taskKey(old.type))
+    if(old.kind==='template')requirePlan(old.items?'recipes':'saved')
+   }
    if(rule&&(!old||row.rev!==old.rev||JSON.stringify(row)!==JSON.stringify(old)))requirePlan(rule)
   }
  }
@@ -64,7 +69,7 @@ export async function put(row,old,files=[],extra){
 export async function remove(row){
  const files=[]
  if(row.images?.length){
-  const {media}=await import('./core.js?v=kgrv-32-test-654eb4bbc68cd3f7')
+  const {media}=await import('./core.js?v=kgrv-33-test-107372c6840d5c40')
   for(const k of row.images){const blob=await media(k);if(blob)files.push([k,blob])}
  }
  const rev=await change(next=>{

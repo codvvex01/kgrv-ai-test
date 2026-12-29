@@ -1,6 +1,6 @@
-import {mergeAccess,splitPrefs,forModel} from './access.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {id} from '../core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {modelFor,levels} from './models.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {mergeAccess,splitPrefs,forModel} from './access.js?v=kgrv-33-test-107372c6840d5c40'
+import {id} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
+import {modelFor,levels} from './models.js?v=kgrv-33-test-107372c6840d5c40'
 
 let connection
 export const maxAnswer=200_000
@@ -29,7 +29,7 @@ async function open(){
   if(oldVersion<3)db.createObjectStore('files')
   if(oldVersion<2)req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
  }
- req.onblocked=()=>import("../core.js?v=kgrv-32-test-654eb4bbc68cd3f7").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
+ req.onblocked=()=>import("../core.js?v=kgrv-33-test-107372c6840d5c40").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
  const db=await result(req)
  db.onversionchange=()=>{db.close();connection=null}
  return db
@@ -266,9 +266,9 @@ export async function clearAssistant(key){
 }
 
 // A session belongs to both assistants and is never part of chat exports.
-const sessionKey='session'
+const sessionKey='control-stage:v1:session'
 export const token=()=>read('prefs',s=>s.get(sessionKey))
-const planKey='premium:1:status'
+const planKey='control-stage:v1:plan'
 export const planSnapshot=()=>transaction(['prefs'],'readonly',s=>Promise.all([result(s.get(sessionKey)),result(s.get(planKey))]))
 export async function writePlan(bearer,value){
  let ok=false

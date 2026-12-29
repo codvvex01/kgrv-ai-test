@@ -1,5 +1,6 @@
-import {plan,need,lock} from './entitlement.js?v=kgrv-32-test-654eb4bbc68cd3f7'
-import {state, save, saveMedia, media, id, today, esc, icon, confirmBox, sheet, closeSheet, download} from './core.js?v=kgrv-32-test-654eb4bbc68cd3f7'
+import {rules} from './remote.js?v=kgrv-33-test-107372c6840d5c40'
+import {plan,need,lock} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
+import {state, save, saveMedia, media, id, today, esc, icon, confirmBox, sheet, closeSheet, download} from './core.js?v=kgrv-33-test-107372c6840d5c40'
 // Decode locally. Drawing to a fresh canvas drops camera metadata (including GPS).
 export async function resizePhoto(file, max=2048) {
   if (!file?.size || (file.type && !/^image\/(?:png|jpeg|webp|heic|heif|avif|gif|bmp)$/i.test(file.type))) {
@@ -310,7 +311,7 @@ function gallery(box) {
   }).join('')+(list.length?'</div>':'')
   box.innerHTML=`
     ${!list.length?empty('camera','Фотодневник','Сравнивайте снимки по датам и ракурсам. Фото остаются на устройстве.'):''}
-    <p class="muted small" data-slots>${list.length}${plan().paid?' фото':' из 10 фото'}${list.length>=10?lock('photo'):''}</p>
+    <p class="muted small" data-slots>${list.length}${plan().paid?' фото':' из '+rules.photo+' фото'}${list.length>=10?lock('photo'):''}</p>
     <div class="grid2 dj-import">
       <button class="btn primary dj-pick">${icon('photo',20)}Выбрать</button>
       <button class="btn dj-camera">${icon('camera',20)}Камера</button>
