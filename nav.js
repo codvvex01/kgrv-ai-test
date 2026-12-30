@@ -1,4 +1,4 @@
-import {installMap} from './optics.js?v=kgrv-33-test-107372c6840d5c40';
+import {installMap} from './optics.js?v=kgrv-34-test-e2072953e71119f2';
 
 const tabs = [
   ['Главная', 'M13.55 2 3.8 13.25h6.92L9.8 22l10.4-12H13z'],
@@ -207,7 +207,7 @@ export function initNav(element,onChange) {
     if(!optics && !loading && quality!=='low') {
       loading=true;
       try {
-        const {glass}=await import('./glass.js?v=kgrv-33-test-107372c6840d5c40');
+        const {glass}=await import('./glass.js?v=kgrv-34-test-e2072953e71119f2');
         optics=glass(lens,schedule);
       } catch {
         // The CSS rim and refraction maps do not depend on WebGL.

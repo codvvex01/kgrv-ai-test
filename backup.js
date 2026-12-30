@@ -1,8 +1,8 @@
-import {safeTree,validateDaily} from './validation.js?v=kgrv-33-test-107372c6840d5c40'
-import {validLook} from './themes.js?v=kgrv-33-test-107372c6840d5c40'
-import {validAudio,inspectSound,fileLimit} from './signals.js?v=kgrv-33-test-107372c6840d5c40'
-import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js?v=kgrv-33-test-107372c6840d5c40'
-import {validProgram,validExercise} from './editor.js?v=kgrv-33-test-107372c6840d5c40'
+import {safeTree,validateDaily} from './validation.js?v=kgrv-34-test-e2072953e71119f2'
+import {validLook} from './themes.js?v=kgrv-34-test-e2072953e71119f2'
+import {validAudio,inspectSound,fileLimit} from './signals.js?v=kgrv-34-test-e2072953e71119f2'
+import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js?v=kgrv-34-test-e2072953e71119f2'
+import {validProgram,validExercise} from './editor.js?v=kgrv-34-test-e2072953e71119f2'
 const lists=['programs','history','custom','moves','measurements','photos','metrics']
 const str=x=>typeof x==='string',num=x=>Number.isFinite(x)&&x>=0
 const date=x=>str(x)&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x
@@ -17,7 +17,11 @@ function validate(v){
   check(Array.isArray(a)&&a.every(x=>uid(x.id))&&new Set(a.map(x=>x.id)).size===a.length)
  }
  check(v.programs.every(validProgram)&&v.history.every(session)&&(!v.session||(session(v.session)&&num(v.session.pauseMs)&&num(v.session.pausedAt))))
- check(v.custom.every(e=>str(e.name)&&str(e.muscle)&&str(e.equipment)&&['weight','body','extra','time','distance'].includes(e.mode)))
+ check(v.custom.every(e=>str(e.name)&&str(e.muscle)&&str(e.equipment)&&['weight','body','extra','time','distance','assist','timeWeight','distanceWeight'].includes(e.mode)&&
+  ['pics','tools','primary','secondary'].every(k=>e[k]===undefined||Array.isArray(e[k])&&e[k].every(uid))&&
+  ['steps','setup','description','notes','category','motion'].every(k=>e[k]===undefined||str(e[k]))))
+ const lib=v.exerciseLibrary
+ check(!lib||lib.version===1&&typeof lib.grid==='boolean'&&[lib.stars,lib.views].every(a=>Array.isArray(a)&&a.every(uid)))
  check(v.metrics.every(m=>str(m.name)&&str(m.unit)))
  check(v.moves.every(m=>date(m.from)&&date(m.to)&&uid(m.day)))
  check(v.measurements.every(m=>date(m.date)&&str(m.note)&&m.values&&Object.values(m.values).every(Number.isFinite)))
@@ -34,10 +38,10 @@ function validate(v){
  check(!v.activeId||v.programs.some(p=>p.id===v.activeId))
 }
 const audioKeys=v=>(v.settings.audio?.files||[]).map(f=>f.id)
-const keys=v=>[...audioKeys(v),...(v.daily?.rows||[]).flatMap(r=>r.images||[]),v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])].filter(Boolean)
+const keys=v=>[...v.custom.flatMap(x=>x.pics||[]),...audioKeys(v),...(v.daily?.rows||[]).flatMap(r=>r.images||[]),v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])].filter(Boolean)
 async function codec(data){
- if(typeof Worker==='undefined')return (await import('./backup-codec.js?v=kgrv-33-test-107372c6840d5c40')).archive(data)
- const worker=new Worker(new URL('./backup-codec.js?v=kgrv-33-test-107372c6840d5c40',import.meta.url),{type:'module'})
+ if(typeof Worker==='undefined')return (await import('./backup-codec.js?v=kgrv-34-test-e2072953e71119f2')).archive(data)
+ const worker=new Worker(new URL('./backup-codec.js?v=kgrv-34-test-e2072953e71119f2',import.meta.url),{type:'module'})
  let timer
  try{
   return await new Promise((ok,no)=>{
@@ -61,7 +65,7 @@ async function decode(url){
 export async function exportBackup(full){
  try{
   const data=structuredClone(state),files=[]
-  if(!full){data.profile.avatar=null;data.photos=[]}
+  if(!full){data.profile.avatar=null;data.photos=[];for(const x of data.custom)delete x.pics}
   if(data.daily){
    data.daily.operations=[]
    if(!full)for(const r of data.daily.rows)delete r.images
@@ -77,7 +81,7 @@ export async function inspect(text){
  const payload=await codec({text})
  safeTree(payload)
  check((payload?.version===1||payload?.version===2&&payload.schemaVersion===3&&payload.manifest?.records===(payload.data.daily?.rows.length||0)&&payload.manifest?.media===payload.files.length)&&payload.format==='KGRV_AI_TEST')
- const {data,files}=payload;validate(data);data.daily??=null
+ const {data,files}=payload;validate(data);data.daily??=null;data.exerciseLibrary??=null
  const needed=keys(data),put=[]
  check(new Set(needed).size===needed.length&&files.length===needed.length)
  const images=new Map(files)
@@ -113,6 +117,10 @@ function merge(data,put){
    next.daily.groups=[...new Set([...next.daily.groups,...data.daily.groups])].slice(0,20)
   }
  }
+ if(data.exerciseLibrary){
+  next.exerciseLibrary??=structuredClone(data.exerciseLibrary)
+  for(const k of ['stars','views'])next.exerciseLibrary[k]=[...new Set([...next.exerciseLibrary[k],...data.exerciseLibrary[k]])]
+ }
  const existing=new Set(keys(state))
  return {next,put:put.filter(([k])=>!existing.has(k)&&keys(next).includes(k))}
 }
@@ -146,6 +154,11 @@ export async function rollback(){
    list.splice(list.indexOf(f),1)
    for(const event of Object.values(data.settings.audio.events))if(event.sound===f.id)event.sound='off'
   }
+ }
+ for(const x of data.custom)if(x.pics){
+  const keep=[]
+  for(const k of x.pics)if(await media(k))keep.push(k)
+  x.pics=keep
  }
  if(data.profile.avatar&&!await media(data.profile.avatar))data.profile.avatar=null
  for(const r of data.daily?.rows||[])if(r.images){

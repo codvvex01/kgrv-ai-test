@@ -1,6 +1,6 @@
-import {requirePlan} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {signal} from './signals.js?v=kgrv-33-test-107372c6840d5c40'
-import {icon} from './icons.js?v=kgrv-33-test-107372c6840d5c40'
+import {requirePlan} from './entitlement.js?v=kgrv-34-test-e2072953e71119f2'
+import {signal} from './signals.js?v=kgrv-34-test-e2072953e71119f2'
+import {icon} from './icons.js?v=kgrv-34-test-e2072953e71119f2'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -52,7 +52,7 @@ export function confirmBox(message,okText='Подтвердить'){
  d.returnValue='';d.showModal()
  return new Promise(r=>d.onclose=()=>r(d.returnValue==='ok'))
 }
-export function fresh(){return {daily:null,schema:1,created:today(),profile:{name:'',avatar:null},settings:{unit:'кг',step:2.5,autoRest:true,autofill:true,warmup:true,sound:true,vibrate:true,quality:'auto',glass:.9,motion:.9,opacity:.6,font:16},programs:[],activeId:'',history:[],session:null,custom:[],moves:[],measurements:[],photos:[],metrics:[],rest:null,watch:{elapsed:0,start:0,laps:[]},plates:{target:100,bar:20,stock:[[25,2],[20,4],[15,2],[10,2],[5,2],[2.5,2],[1.25,2]]}}}
+export function fresh(){return {exerciseLibrary:null,daily:null,schema:1,created:today(),profile:{name:'',avatar:null},settings:{unit:'кг',step:2.5,autoRest:true,autofill:true,warmup:true,sound:true,vibrate:true,quality:'auto',glass:.9,motion:.9,opacity:.6,font:16},programs:[],activeId:'',history:[],session:null,custom:[],moves:[],measurements:[],photos:[],metrics:[],rest:null,watch:{elapsed:0,start:0,laps:[]},plates:{target:100,bar:20,stock:[[25,2],[20,4],[15,2],[10,2],[5,2],[2.5,2],[1.25,2]]}}}
 export const state=fresh()
 let db,revision=0,queue=Promise.resolve()
 function result(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
@@ -137,7 +137,7 @@ export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
     // Retain media of current and previous snapshots only. Explicit photo
     // deletion still removes both sizes immediately in this transaction.
     data.put(old.value,'previous')
-    const retained=new Set([value,old.value].flatMap(v=>[v.profile.avatar,...(v.daily?.rows||[]).flatMap(r=>r.images||[]),...v.photos.flatMap(p=>[p.id,p.thumb]),...(v.settings.audio?.files||[]).map(f=>f.id)]))
+    const retained=new Set([value,old.value].flatMap(v=>[v.profile.avatar,...v.custom.flatMap(e=>e.pics||[]),...(v.daily?.rows||[]).flatMap(r=>r.images||[]),...v.photos.flatMap(p=>[p.id,p.thumb]),...(v.settings.audio?.files||[]).map(f=>f.id)]))
     const all=files.getAllKeys()
     all.onsuccess=()=>{for(const key of all.result)if(!retained.has(key))files.delete(key)}
    }
@@ -165,7 +165,7 @@ export async function replaceAll(next,put=[],wipe=false){
 export async function journal(){
  const key='migration:genesis:1'
  if(await read(key))return
- const refs=[state.profile.avatar,...state.photos.flatMap(p=>[p.id,p.thumb]),...(state.settings.audio?.files||[]).map(r=>r.id)].filter(Boolean)
+ const refs=[state.profile.avatar,...state.custom.flatMap(e=>e.pics||[]),...state.photos.flatMap(p=>[p.id,p.thumb]),...(state.settings.audio?.files||[]).map(r=>r.id)].filter(Boolean)
  const t=db.transaction(['data','media'],'readwrite')
  const saved=new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(Error('Не удалось проверить хранилище. Сохраните копию в профиле.'))})
  const files=t.objectStore('media')

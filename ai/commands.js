@@ -1,6 +1,7 @@
-import {id,state} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
-import {catalog,modes,weighted,exercise,makeSet} from '../catalog.js?v=kgrv-33-test-107372c6840d5c40'
-import {validProgram} from '../editor.js?v=kgrv-33-test-107372c6840d5c40'
+import {exactName} from '../library/identity.js?v=kgrv-34-test-e2072953e71119f2'
+import {id,state} from '../core.js?v=kgrv-34-test-e2072953e71119f2'
+import {catalog,modes,weighted,exercise,makeSet} from '../catalog.js?v=kgrv-34-test-e2072953e71119f2'
+import {validProgram} from '../editor.js?v=kgrv-34-test-e2072953e71119f2'
 
 // All indexes address the original snapshot, never a shifting array.
 export class PlanError extends Error{constructor(message){super(message);this.name='PlanError'}}
@@ -38,26 +39,30 @@ function patch(e,op){
   for(let i=work.length;i<count;i++)e.sets.push({...last,id:id()})
   work=e.sets.filter(s=>!s.warmup)
  }
- const limit=e.mode==='time'?7200:e.mode==='distance'?100000:200
+ const limit=e.mode.startsWith('time')?7200:e.mode.startsWith('distance')?100000:200
  for(const s of own(op,'set')?[at(work,op.set)]:work){
   if(own(op,'weight')){
    check(weighted(e),'У этого упражнения нет рабочего веса.')
    s.weight=op.weight===null?null:number(op.weight,0,2000,false)
   }
-  if(own(op,'reps'))s.reps=s.max=number(op.reps,1,limit,e.mode!=='distance')
-  if(own(op,'max'))s.max=number(op.max,s.reps,limit,e.mode!=='distance')
+  if(own(op,'reps'))s.reps=s.max=number(op.reps,1,limit,!e.mode.startsWith('distance'))
+  if(own(op,'max'))s.max=number(op.max,s.reps,limit,!e.mode.startsWith('distance'))
   if(own(op,'rest'))s.rest=number(op.rest,0,1800)
  }
 }
 function buildExercise(o,unit){
  fields(o,['name','mode','unit','muscle','equipment',...spec])
- const name=title(o.name),known=catalog.find(c=>c.name===name)
+ const name=title(o.name),indexed=exactName(name),known=indexed||catalog.find(c=>c.name===name)
  const mode=own(o,'mode')?o.mode:known?.mode||'weight'
  check(typeof mode==='string'&&own(modes,mode))
  if(own(o,'unit'))check(['кг','фунт'].includes(o.unit))
  const e=exercise({name,mode,muscle:own(o,'muscle')?title(o.muscle):known?.muscle||'Другое',
   equipment:own(o,'equipment')?title(o.equipment):known?.equipment||'Другое'},o.unit||unit,[makeSet()])
  check(['sets','reps','rest'].every(k=>own(o,k)))
+ if(indexed&&e.muscle===indexed.group&&e.equipment===indexed.equipment&&mode===indexed.mode){
+  e.libraryId=indexed.id
+  if(indexed.one)e.factor=1
+ }
  patch(e,o)
  return e
 }

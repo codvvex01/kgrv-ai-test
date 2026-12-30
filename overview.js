@@ -1,12 +1,12 @@
-import {allows} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {plan as accessPlan,need,lock} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {metrics as diaryMetrics} from './diary.js?v=kgrv-33-test-107372c6840d5c40'
-import {state,today,go,download,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-33-test-107372c6840d5c40'
-import {add} from './calendar.js?v=kgrv-33-test-107372c6840d5c40'
-import {rows,data,fmt,actions,button,field,form,isDate,requireValue as check} from './daily.js?v=kgrv-33-test-107372c6840d5c40'
-import {eventsFor} from './schedule.js?v=kgrv-33-test-107372c6840d5c40'
-import {totals,keys,nutrients} from './nutrition.js?v=kgrv-33-test-107372c6840d5c40'
-import {volume} from './stats.js?v=kgrv-33-test-107372c6840d5c40'
+import {allows} from './entitlement.js?v=kgrv-34-test-e2072953e71119f2'
+import {plan as accessPlan,need,lock} from './entitlement.js?v=kgrv-34-test-e2072953e71119f2'
+import {metrics as diaryMetrics} from './diary.js?v=kgrv-34-test-e2072953e71119f2'
+import {state,today,go,download,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-34-test-e2072953e71119f2'
+import {add} from './calendar.js?v=kgrv-34-test-e2072953e71119f2'
+import {rows,data,fmt,actions,button,field,form,isDate,requireValue as check} from './daily.js?v=kgrv-34-test-e2072953e71119f2'
+import {eventsFor} from './schedule.js?v=kgrv-34-test-e2072953e71119f2'
+import {totals,keys,nutrients} from './nutrition.js?v=kgrv-34-test-e2072953e71119f2'
+import {volume} from './stats.js?v=kgrv-34-test-e2072953e71119f2'
 
 export function series(source,key){
  const sums=new Map()

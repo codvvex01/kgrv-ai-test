@@ -1,7 +1,7 @@
-import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox } from './core.js?v=kgrv-33-test-107372c6840d5c40'
-import { volume, records } from './stats.js?v=kgrv-33-test-107372c6840d5c40'
-import { description, target } from './catalog.js?v=kgrv-33-test-107372c6840d5c40'
-import { screen, exerciseCount, setCount, clone, editDay, jsonFile } from './editor.js?v=kgrv-33-test-107372c6840d5c40'
+import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox } from './core.js?v=kgrv-34-test-e2072953e71119f2'
+import { volume, records } from './stats.js?v=kgrv-34-test-e2072953e71119f2'
+import { description, target } from './catalog.js?v=kgrv-34-test-e2072953e71119f2'
+import { screen, exerciseCount, setCount, clone, chooseExercise, editDay, jsonFile } from './editor.js?v=kgrv-34-test-e2072953e71119f2'
 
 export const duration = seconds=>{
   const n=Math.max(Math.floor(seconds),0)
@@ -55,6 +55,7 @@ export function showEntry(item,backTo){
   const refresh=data=>showEntry(data,backTo)
   screen(({b,i,back})=>back('Тренировка',backTo,i('Экспорт записи',()=>jsonFile('тренировка',{history:[item]}),'download'))+
     details(item)+(item.notes?'<p class="tr-notes">'+esc(item.notes)+'</p>':'')+
+    '<details><summary>Карточки упражнений</summary>'+completed(item).map(e=>b(esc(e.name),()=>chooseExercise({current:e}),'btn full')).join('')+'</details>'+
     b('Редактировать',()=>editEntry(item,refresh,()=>refresh(item)),'btn','edit')+
     b('Удалить запись',async()=>{
       if(await confirmBox('Удалить запись из истории?','Удалить')){

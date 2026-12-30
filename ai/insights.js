@@ -1,9 +1,9 @@
-import {today,state} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
-import {add} from '../calendar.js?v=kgrv-33-test-107372c6840d5c40'
-import {eventsFor} from '../schedule.js?v=kgrv-33-test-107372c6840d5c40'
-import {rows} from '../daily.js?v=kgrv-33-test-107372c6840d5c40'
-import {volume} from '../stats.js?v=kgrv-33-test-107372c6840d5c40'
-import {readable} from './tools.js?v=kgrv-33-test-107372c6840d5c40'
+import {today,state} from '../core.js?v=kgrv-34-test-e2072953e71119f2'
+import {add} from '../calendar.js?v=kgrv-34-test-e2072953e71119f2'
+import {eventsFor} from '../schedule.js?v=kgrv-34-test-e2072953e71119f2'
+import {rows} from '../daily.js?v=kgrv-34-test-e2072953e71119f2'
+import {volume} from '../stats.js?v=kgrv-34-test-e2072953e71119f2'
+import {readable} from './tools.js?v=kgrv-34-test-e2072953e71119f2'
 
 const avg=a=>a.reduce((s,n)=>s+n,0)/a.length
 export function insights(p,filters={},date=today()){

@@ -1,4 +1,4 @@
-import {id} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
+import {id} from '../core.js?v=kgrv-34-test-e2072953e71119f2'
 
 const office='application/vnd.openxmlformats-officedocument.'
 const mime={
@@ -107,7 +107,7 @@ function decodeFile(file,ext,signal,image){
  signal.throwIfAborted()
  clearTimeout(release)
  return new Promise((ok,no)=>{
-  const worker=decoder??=new Worker(new URL('./documents.js?v=kgrv-33-test-107372c6840d5c40',import.meta.url),{type:'module'})
+  const worker=decoder??=new Worker(new URL('./documents.js?v=kgrv-34-test-e2072953e71119f2',import.meta.url),{type:'module'})
   const stop=()=>finish('Обработка прервана.')
   const timer=setTimeout(()=>finish('Превышено время обработки. Проверьте файл.'),20000)
   function finish(error,text){
@@ -127,9 +127,9 @@ function decodeFile(file,ext,signal,image){
  })
 }
 async function pdf(file,signal){
- const {getDocument,GlobalWorkerOptions}=await import('./vendor/pdf.js?v=kgrv-33-test-107372c6840d5c40')
+ const {getDocument,GlobalWorkerOptions}=await import('./vendor/pdf.js?v=kgrv-34-test-e2072953e71119f2')
  signal.throwIfAborted()
- GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.js?v=kgrv-33-test-107372c6840d5c40',import.meta.url).href
+ GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.js?v=kgrv-34-test-e2072953e71119f2',import.meta.url).href
  const data=await file.arrayBuffer()
  signal.throwIfAborted()
  const task=getDocument({data,isEvalSupported:false,useWasm:false,

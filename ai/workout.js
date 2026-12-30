@@ -1,8 +1,9 @@
-import {grants} from './daily.js?v=kgrv-33-test-107372c6840d5c40'
-import {state,today,id,programRevision} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
-import {program,add} from '../calendar.js?v=kgrv-33-test-107372c6840d5c40'
-import {volume} from '../stats.js?v=kgrv-33-test-107372c6840d5c40'
-import {bytes,ApiError} from './api.js?v=kgrv-33-test-107372c6840d5c40'
+import {comparable} from '../library/identity.js?v=kgrv-34-test-e2072953e71119f2'
+import {grants} from './daily.js?v=kgrv-34-test-e2072953e71119f2'
+import {state,today,id,programRevision} from '../core.js?v=kgrv-34-test-e2072953e71119f2'
+import {program,add} from '../calendar.js?v=kgrv-34-test-e2072953e71119f2'
+import {volume} from '../stats.js?v=kgrv-34-test-e2072953e71119f2'
+import {bytes,ApiError} from './api.js?v=kgrv-34-test-e2072953e71119f2'
 export const permissions={
  training:'Тренировочные программы и расписание',
  historyAccess:'История завершённых тренировок',
@@ -132,9 +133,9 @@ function historyData(data,need,prefs){
      best=Math.max(best,external?(s.weight||0)*(e.unit==='фунт'?.45359237:1)*e.factor:s.reps)
     }
     if(!best)continue
-    const key=JSON.stringify([e.name,e.mode,e.equipment,e.factor])
+    const key=comparable(e)
     const val=+best.toFixed(2)
-    if(!records.has(key))records.set(key,[short(e.name),external?'кг':e.mode==='time'?'с':e.mode==='distance'?'м':'повт.',val,val,val])
+    if(!records.has(key))records.set(key,[short(e.name),external?'кг':e.mode.startsWith('time')?'с':e.mode.startsWith('distance')?'м':'повт.',val,val,val])
     const r=records.get(key)
     r[2]=val;r[4]=Math.max(r[4],val)
    }
@@ -251,7 +252,7 @@ export async function receiveProposal(scope,answer,key){
   return null
  }
  try{
-  const {planChange,check}=await import('./commands.js?v=kgrv-33-test-107372c6840d5c40')
+  const {planChange,check}=await import('./commands.js?v=kgrv-34-test-e2072953e71119f2')
   check(scope.rev===programRevision(),'Данные изменились во время ответа. Повторите запрос.')
   let command
   if(match){

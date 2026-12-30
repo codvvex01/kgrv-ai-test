@@ -1,6 +1,6 @@
-import {need,lock} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-33-test-107372c6840d5c40'
-import { exercise, catalog, modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-33-test-107372c6840d5c40'
+import {need,lock} from './entitlement.js?v=kgrv-34-test-e2072953e71119f2'
+import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-34-test-e2072953e71119f2'
+import { modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-34-test-e2072953e71119f2'
 
 export const weekdays = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье']
 export const clone = obj=>JSON.parse(JSON.stringify(obj))
@@ -16,12 +16,15 @@ const notesOK = obj=>obj.notes===undefined || typeof obj.notes==='string'
 const positive = v=>Number.isFinite(v) && v>=0 && v<=Number.MAX_SAFE_INTEGER
 const items = arr=>Array.isArray(arr) && arr.every(x=>x && string(x.id)) && new Set(arr.map(x=>x.id)).size===arr.length
 export function validExercise(e) {
-  return !!(e && notesOK(e) && string(e.id) && string(e.name) && string(e.muscle) && string(e.equipment) &&
+  return !!(e && (e.libraryId===undefined||typeof e.libraryId==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(e.libraryId)) && notesOK(e) && string(e.id) && string(e.name) && string(e.muscle) && string(e.equipment) &&
     Object.keys(modes).includes(e.mode) && ['кг','фунт'].includes(e.unit) && [1,2].includes(e.factor) &&
+    (e.tempo==null||typeof e.tempo==='string'&&e.tempo.length<=40) &&
     items(e.sets) && e.sets.every(s=>
+      (s.rpe==null||positive(s.rpe)&&s.rpe<=10)&&(s.rir==null||positive(s.rir)&&Number.isSafeInteger(s.rir))&&
+      (s.seconds==null||positive(s.seconds)&&s.seconds>0)&&
       (s.weight===null || positive(s.weight)) && positive(s.reps) && s.reps>0 && positive(s.max) &&
       (s.done || s.max>=s.reps) && positive(s.rest) && Number.isSafeInteger(s.rest) &&
-      (e.mode==='distance'||Number.isSafeInteger(s.reps)&&Number.isSafeInteger(s.max)) &&
+      (e.mode.startsWith('distance')||Number.isSafeInteger(s.reps)&&Number.isSafeInteger(s.max)) &&
       typeof s.warmup==='boolean' && typeof s.done==='boolean' && (!s.done||!weighted(e)||s.weight!=null)))
 }
 export function validProgram(p){
@@ -146,52 +149,10 @@ function sortable(el,arr,redraw){
 }
 
 const choices=values=>Object.fromEntries(values.map(x=>[x,x]))
-const norm=s=>s.toLocaleLowerCase('ru').replaceAll('ё','е')
-export function chooseExercise(backTo,onPick,filter={text:'',muscle:'',equipment:''}){
-  const data=[...state.custom,...catalog]
-  const refresh=()=>chooseExercise(backTo,onPick,filter)
-  const create=()=> {
-    const x={name:filter.text.trim(),muscle:filter.muscle||muscles[0],equipment:filter.equipment||gear[0],mode:'weight'}
-    screen(({b,input,back,select,valid})=>back('Своё упражнение',refresh)+input('Название',x,'name','text','required')+
-      select('Группа мышц',x,'muscle',choices(muscles))+select('Оборудование',x,'equipment',choices(gear))+
-      select('Нагрузка',x,'mode',modes)+b('Добавить',async()=>{
-        if(!valid()||!string(x.name))return toast('Укажите название')
-        x.name=x.name.trim()
-        if(data.some(e=>norm(e.name)===norm(x.name)))return toast('Это название уже есть в каталоге')
-        state.custom.push({...x,id:id()})
-        await save()
-        onPick(exercise(x,state.settings.unit))
-      },'btn primary','plus'),false,true)
-  }
-  const root=screen(({b,i,back,input,select})=>back('Каталог',backTo,i('Своё упражнение',create,'plus'))+
-    input('Поиск',filter,'text','search','placeholder="Название упражнения"',()=>apply())+
-    '<div class="grid2">'+select('Мышцы',filter,'muscle',{'':'Все',...choices(muscles)},()=>apply())+
-    select('Оборудование',filter,'equipment',{'':'Любое',...choices(gear)},()=>apply())+'</div>'+
-    b('Своё упражнение',create,'btn','plus')+
-    '<p class="empty" hidden>Ничего не найдено</p><div>'+data.map(x=>`
-      <div class="tr-result row line">
-        ${b(`<span class="grow">${esc(x.name)}<small>${esc(x.muscle)} · ${esc(x.equipment)}</small></span>${icon('right',18)}`,
-          ()=>onPick(exercise(x,state.settings.unit)),'tr-link grow')}
-        ${x.id?i('Удалить из каталога',async()=>{
-          if(await confirmBox('Удалить упражнение из каталога? Программы и история сохранятся.','Удалить')){
-            state.custom=state.custom.filter(y=>y!==x);await save(true);refresh()
-          }
-        },'trash','tr-icon danger'):''}
-      </div>`).join('')+'</div>',false,true)
-  function apply(){
-    let count=0
-    root.querySelectorAll('.tr-result').forEach((el,k)=>{
-      const x=data[k]
-      const show=(!filter.muscle||x.muscle===filter.muscle)&&(!filter.equipment||x.equipment===filter.equipment)&&
-        norm(x.name).includes(norm(filter.text.trim()))
-      el.hidden=!show
-      if(show)count++
-    })
-    root.querySelector('.empty').hidden=count>0
-  }
-  apply()
+export async function chooseExercise(options={}){
+ const {openLibrary}=await import('./library/view.js?v=kgrv-34-test-e2072953e71119f2')
+ return openLibrary(options)
 }
-
 
 export function warmupSets(weight){
   const step=Number(state.settings.step)||2.5
@@ -232,6 +193,7 @@ export function editExercise(source,accept,cancel,kind='program'){
     const commit=()=>{
       if(!valid())return
       e.name=e.name.trim()
+      if(['name','equipment','muscle','mode'].some(k=>source[k]!==e[k]))delete e.libraryId
       if(!e.name)return toast('Укажите название')
       if(!e.sets.length)return toast('Добавьте подход')
       for(const s of e.sets){
@@ -255,7 +217,7 @@ export function editExercise(source,accept,cancel,kind='program'){
     }
     const sets=list(e.sets,(s,j)=>{
       const actual=manual||s.done
-      const step=e.mode==='distance'?'any':'1'
+      const step=e.mode.startsWith('distance')?'any':'1'
       return `<div class="grow stack">
         <div class="row wrap">
           <h3 class="grow">№ ${j+1}${s.done&&!manual?' ✓':''}</h3>
@@ -271,8 +233,10 @@ export function editExercise(source,accept,cancel,kind='program'){
           ${weighted(e)?input('Вес, '+loadLabel(e),s,'weight','number','inputmode="decimal" min="0" step="any" placeholder="—" '+(actual?'required':'')):''}
           ${input(target(e)+(actual?'':' от'),s,'reps','number',`inputmode="numeric" min="${step==='any'?'.01':'1'}" step="${step}" required`)}
           ${actual?'':input(target(e)+' до',s,'max','number',`inputmode="numeric" min="${step==='any'?'.01':'1'}" step="${step}" placeholder="как от"`)}
+          ${e.mode.startsWith('distance')?input('Время, с',s,'seconds','number','min="0.1" step="any" inputmode="decimal"'):''}
           ${input('Отдых, с',s,'rest','number','inputmode="numeric" min="0" step="1" required')}
         </div>
+        <details><summary>Интенсивность</summary><div class="grid2">${input('RPE',s,'rpe','number','min="0" max="10" step=".5"')}${input('RIR',s,'rir','number','min="0" step="1"')}</div></details>
       </div>`
     },redraw)
     return back('Упражнение',discard,i('Применить изменения',commit,'check'))+
@@ -286,7 +250,7 @@ export function editExercise(source,accept,cancel,kind='program'){
         unit=e.unit
         redraw()
       })+select('Учёт веса',e,'factor',{1:'Общий',2:'За одну из двух'},redraw)+'</div>':'')+
-      notes(e)+`<div class="between"><h2>Подходы</h2>${i('Добавить подход',()=>addSet(e.sets.at(-1)),'plus')}</div>`+
+      input('Темп выполнения',e,'tempo','text','maxlength="40" placeholder="Например, 3–1–1"')+notes(e)+`<div class="between"><h2>Подходы</h2>${i('Добавить подход',()=>addSet(e.sets.at(-1)),'plus')}</div>`+
       (kind==='program'?'<p class="muted small">Для точного числа повторений оставьте поле «до» пустым или укажите одинаковые значения.</p>':'')+
       sets+b('Добавить подход',()=>addSet(e.sets.at(-1)),'btn','plus')+
       (weighted(e)&&state.settings.warmup&&!manual?b('Рассчитать разминку',warmup,'btn','bolt'):'')+
@@ -314,18 +278,24 @@ export function editDay(source,accept,cancel,kind='program'){
       if(manual && d.exercises.some(e=>!e.sets.length || !validExercise(e)))return toast('Проверьте подходы')
       return accept(d)
     }
-    const add=()=>chooseExercise(render,e=>editExercise(e,newE=>{
-      d.exercises.push(newE);redraw()
-    },add,kind))
+    const add=()=>chooseExercise({pick:items=>{
+      if(items.length===1)return editExercise(items[0],newE=>{d.exercises.push(newE);redraw()},redraw,kind)
+      d.exercises.push(...items)
+      redraw()
+    }})
     const exercises=list(d.exercises,(e,j)=>`
       <div class="grow stack">
         ${b(`<span class="grow">${esc(e.name)}<small>${noun(e.sets.length)} · ${esc(modes[e.mode])}</small></span>${icon('edit',18)}`,
           ()=>editExercise(e,newE=>{d.exercises[j]=newE;redraw()},redraw,kind),'tr-link')}
         <div class="tr-tags">${e.sets.map(s=>`<span>${s.warmup?'Р · ':''}${esc(description(e,s))}${s.done?' ✓':''}</span>`).join('')}</div>
         <div class="row">
-          ${i('Заменить упражнение',()=>chooseExercise(redraw,newE=>editExercise(newE,replacement=>{
-            d.exercises[j]=replacement;redraw()
-          },redraw,kind)),'swap','tr-icon')}
+          ${i('Карточка упражнения',()=>chooseExercise({current:e}),'bar','tr-icon')}
+          ${i('Заменить упражнение',()=>{
+            if(kind==='session'&&e.sets.some(s=>s.done))return toast('Сохраните выполненные подходы. Добавьте другое упражнение отдельно.')
+            return chooseExercise({replace:e,pick:([newE])=>editExercise(newE,replacement=>{
+              d.exercises[j]=replacement;redraw()
+            },redraw,kind)})
+          },'swap','tr-icon')}
           ${i('Дублировать упражнение',()=>{
             const copy=clone(e)
             copy.id=id()
@@ -345,7 +315,7 @@ export function editDay(source,accept,cancel,kind='program'){
       (manual?input('Дата',d,'date','date','required')+input('Длительность, с',d,'duration','number','required min="0" step="1" inputmode="numeric"'):'')+
       notes(d)+
       '<div class="between"><h2>Упражнения</h2>'+i('Добавить упражнение',add,'plus')+'</div>'+
-      exercises+b('Добавить упражнение',add,'btn','plus')+b(manual?'Сохранить запись':!template&&!d.id?'Начать тренировку':'Готово',commit,'btn primary','check')
+      exercises+b('Добавить упражнения',add,'btn','plus')+b(manual?'Сохранить запись':!template&&!d.id?'Начать тренировку':'Готово',commit,'btn primary','check')
   },keep,true)
   render()
 }
