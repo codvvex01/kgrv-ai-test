@@ -1,4 +1,4 @@
-import {identity,register} from './identity.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {identity,register} from './identity.js?v=kgrv-34-test-c7d2fb8934832682'
 // The index lives only in this module. No personal records are sent to a search service.
 const latin='а:a б:b в:v г:g д:d е:e ж:zh з:z и:i й:i к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:kh ц:ts ч:ch ш:sh щ:shch ь: ъ: ы:y э:e ю:yu я:ya'
 const table=Object.fromEntries(latin.split(' ').map(p=>p.split(':')))
@@ -19,7 +19,12 @@ export function createLibrary(data,tech,custom=[],prefs){
  const rows=data.rows.map(x=>({...x,muscle:x.group,equipment:gear[x.tools[0]],motion:tech[x.family][0]}))
  register(rows)
  for(const x of custom)rows.push({...x,id:'local-'+x.id,local:x.id,group:x.muscle,primary:x.primary||[],secondary:x.secondary||[],tools:x.tools||[],category:x.category||'Свои',aliases:[],motion:x.motion||'Своё',family:null})
- const byId=new Map(),byName=new Map(),index=[]
+ const byId=new Map(),byName=new Map(),index=[],terms=new Map()
+ const lexicon=new Map()
+ function token(s){
+  if(!lexicon.has(s))lexicon.set(s,{s,base:stem(s)})
+  return lexicon.get(s)
+ }
  for(const x of rows){
   byId.set(x.id,x)
   const names=[x.name,x.en,...x.aliases].map(norm).filter(Boolean)
@@ -28,19 +33,41 @@ export function createLibrary(data,tech,custom=[],prefs){
    byName.get(name).push(x)
   }
   const main=names.join(' '),meta=[x.group,x.motion,x.category,x.equipment,...x.primary.map(k=>mus[k]),...x.tools.map(k=>gear[k]),x.home?'домашние дома':'',x.tools.includes('lever')?'Hammer Strength':''].join(' ')
-  index.push({x,names,keys:words(main+' '+roman(main)),tags:words(meta),secondary:words(x.secondary.map(k=>mus[k]).join(' '))})
+  index.push({x,names,group:norm(x.group),keys:[...new Set(words(main+' '+roman(main)))].map(token),
+   tags:words(meta),secondary:words(x.secondary.map(k=>mus[k]).join(' '))})
+ }
+ // Cache word scores locally to this immutable index. Filters always run on current preferences.
+ function scores(word){
+  if(terms.has(word))return terms.get(word)
+  if(terms.size>=16)terms.delete(terms.keys().next().value)
+  const values=new Uint8Array(index.length)
+  for(let i=0;i<index.length;i++){
+   const {keys,tags,secondary}=index[i]
+   let n=0
+   for(const {s,base} of keys){
+    if(s===word){n=60;break}
+    if(s.startsWith(word))n=45
+    else if(n<20&&word.length>3&&s.includes(word))n=20
+    else if(!n&&(near(word,s)||near(word,base)))n=6
+   }
+   if(n<28&&tags.some(s=>s.startsWith(word)))n=28
+   if(n<12&&secondary.some(s=>s.startsWith(word)))n=12
+   values[i]=n
+  }
+  terms.set(word,values)
+  return values
  }
  function searchExercises(query='',predicate=()=>true,loose=false){
-  const q=norm(query).slice(0,200),parts=words(q).slice(0,12).map(stem),results=[]
-  for(const {x,names,keys,tags,secondary} of index){
+  const q=norm(query).slice(0,200)
+  if(!q)return rows.filter(x=>predicate(x))
+  const parts=words(q).slice(0,12).map(s=>scores(stem(s))),results=[]
+  for(let i=0;i<index.length;i++){
+   const {x,names,group}=index[i]
    if(!predicate(x))continue
-   if(!q){results.push([0,x]);continue}
-   let score=norm(x.group)===q?5500:names[0]===q?10000:names.includes(q)?9000:names.some(n=>n.startsWith(q))?7000:0
+   let score=group===q?5500:names[0]===q?10000:names.includes(q)?9000:names.some(n=>n.startsWith(q))?7000:0
    if(!score){
-    for(const word of parts){
-     const n=keys.some(s=>s===word)?60:keys.some(s=>s.startsWith(word))?45:tags.some(s=>s.startsWith(word))?28:
-      (word.length>3&&keys.some(s=>s.includes(word)))?20:secondary.some(s=>s.startsWith(word))?12:
-      keys.some(s=>near(word,s)||near(word,stem(s)))?6:0
+    for(const values of parts){
+     const n=values[i]
      if(!n&&!loose){score=0;break}
      score+=n
     }

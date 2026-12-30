@@ -28,7 +28,7 @@ def check(engine):
   const {catalogData}=await import('./library/search.js'+v)
   const {rows,gear}=await catalogData()
   const plan=core.state.programs[0],day=plan.days[0]
-  day.exercises=['Жим гантелей лёжа','Махи в стороны','Жим штанги лёжа','Вытяжение ноги лёжа на боку','Жим Ларсена'].map(name=>{
+  day.exercises=['Жим гантелей лёжа','Махи в стороны','Жим штанги лёжа','Вытяжение ноги лёжа на боку','Жим Ларсена','Прыжок на тумбу'].map(name=>{
    const x=rows.find(y=>y.name===name)
    return exercise({name,muscle:x.group,equipment:gear[x.tools[0]],libraryId:x.id,mode:x.mode})
   })
@@ -61,7 +61,8 @@ def check(engine):
  p.locator('.tr-technique summary').click()
  assert before==p.evaluate(state)
  assert p.locator('.tr-weight input').input_value()=='12'
- c.set_offline(True)
+ if engine=="chromium":c.set_offline(True)
+ else:Handler.unavailable=True
  jump(1)
  second=pair()
  assert 'Махи' in second[0][0] and second[0][1]!=first[0][1]
@@ -71,11 +72,13 @@ def check(engine):
  if engine=='chromium':
   p.reload()
   assert pair()==first and p.locator('.tr-weight input').input_value()=='12'
- c.set_offline(False)
+ if engine=="chromium":c.set_offline(False)
+ else:Handler.unavailable=False
  jump(3);pair(1)
  shot('training-single')
  jump(4);expect(p.locator('.tr-technique')).to_contain_text('Нет фото техники')
  assert not p.locator('.tr-pair').count()
+ jump(5);pair(3)
  assert not errors,errors
  print('PASS',engine,'collapse, zoom, timer, drafts, offline switch, single and absent photo',flush=True)
  b.close()

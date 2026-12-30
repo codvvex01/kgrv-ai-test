@@ -1,7 +1,7 @@
-import {allows} from '../entitlement.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {confirmed,sessionChanged,plan} from '../entitlement.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {available,modelFor,levels} from './models.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {allows} from '../entitlement.js?v=kgrv-34-test-c7d2fb8934832682'
+import {confirmed,sessionChanged,plan} from '../entitlement.js?v=kgrv-34-test-c7d2fb8934832682'
+import {available,modelFor,levels} from './models.js?v=kgrv-34-test-c7d2fb8934832682'
+import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-34-test-c7d2fb8934832682'
 
 const origin='https://kgrv-control-stage.kagirovvv768.workers.dev/v1/'
 const errors={

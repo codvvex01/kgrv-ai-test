@@ -141,3 +141,4 @@ dialog.tr-photo-zoom{position:fixed;inset:0;margin:auto;padding:0;border:0;borde
  .tr-technique:has(.tr-pair){margin-top:-6px}
 }
 .tr-pair button:only-child{width:100%;max-width:324px}
+.tr-pair button{flex:1}

@@ -1,9 +1,9 @@
-import {signal} from '../signals.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {description} from '../catalog.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {validProgram,weekdays,noun} from '../editor.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {preferences,proposalStatus} from './store.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {check,planChange,PlanError} from './commands.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {signal} from '../signals.js?v=kgrv-34-test-c7d2fb8934832682'
+import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js?v=kgrv-34-test-c7d2fb8934832682'
+import {description} from '../catalog.js?v=kgrv-34-test-c7d2fb8934832682'
+import {validProgram,weekdays,noun} from '../editor.js?v=kgrv-34-test-c7d2fb8934832682'
+import {preferences,proposalStatus} from './store.js?v=kgrv-34-test-c7d2fb8934832682'
+import {check,planChange,PlanError} from './commands.js?v=kgrv-34-test-c7d2fb8934832682'
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const labels={edit:'Изменение программы',rebuild:'Переработка программы',create:'Новая программа',copy:'Копия программы',deload:'Облегчённая неделя'}
@@ -86,7 +86,7 @@ export async function applyProposal(plan,proposal,chat,index){
  const {id,key,rev,targetId}=proposal
  check(rev===programRevision()&&key===chat.key,conflict)
  const prefs=await preferences(key,proposal.model||chat.model)
- const tools=await import('./tools.js?v=kgrv-34-test-7519c4801b9cd94b')
+ const tools=await import('./tools.js?v=kgrv-34-test-c7d2fb8934832682')
  check(tools.writable(prefs,'training')&&(!targetId||tools.readable(prefs,'training')),'Доступ отключён')
  check(prefs.changes===true&&(!targetId||prefs.training===true),'Доступ отключён. Проверьте разрешения в настройках ассистента.')
  if(targetId&&targetId!==state.activeId)check(prefs.library===true,'Доступ к другим программам отключён.')
@@ -154,7 +154,7 @@ export async function mountProposal(node,proposal,chat,index){
  }
  let plan
  try{
-  if(proposal.registry)await (await import('../library/search.js?v=kgrv-34-test-7519c4801b9cd94b')).library()
+  if(proposal.registry)await (await import('../library/search.js?v=kgrv-34-test-c7d2fb8934832682')).library()
   plan=planChange(proposal.command,proposal.targetId,undefined,proposal.registry)
  }
  catch(e){return show(failed(e))}

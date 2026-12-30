@@ -1,10 +1,10 @@
-import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {need} from '../entitlement.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {library,norm,asset} from './search.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {identity,signature} from './identity.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {anatomy} from './map.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-c7d2fb8934832682'
+import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-c7d2fb8934832682'
+import {need} from '../entitlement.js?v=kgrv-34-test-c7d2fb8934832682'
+import {library,norm,asset} from './search.js?v=kgrv-34-test-c7d2fb8934832682'
+import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-c7d2fb8934832682'
+import {identity,signature} from './identity.js?v=kgrv-34-test-c7d2fb8934832682'
+import {anatomy} from './map.js?v=kgrv-34-test-c7d2fb8934832682'
 
 const unique=a=>[...new Set(a.filter(Boolean))]
 const level=['','Начальный','Средний','Продвинутый']
@@ -302,7 +302,7 @@ async function show(lib,{pick,replace,current,cardId}){
   return `<p>Редакция kgrv 3.4 · 30.12.2026. Справочный материал без экспертной проверки. Техника описана для группы движений. Для сложных вариантов нужна очная помощь тренера.</p>
    ${!x||x.source?`<p>${a(fed+(x?'/exercises/'+encodeURIComponent(x.source):''),'Free Exercise DB')} · ${a('https://unlicense.org/','The Unlicense')}. Использованы метаданные JSON, без исходных фотографий.</p>`:''}
    ${!x||x.wu?`<p>${a('https://github.com/laurentwu/open-exercises-dataset/tree/02e4fd1a676455a4a7624d8d2d96cb8e2fd59e70','Open Exercises Dataset · Laurent Wu')} · ${a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')}. Перевод и адаптация метаданных.</p>`:''}
-   ${m?`<p>${a(m.source,m.title)} · ${esc(m.author)} · ${a(m.licenseUrl,m.license)} · ${a(m.mirror,'Копия источника')}. ${m.kind==='still'?'Статичные кадры съёмки':'Фотография'}, масштабирование и WebP. Изображения распространяются на исходных условиях.${m.license==='public domain'?' The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement.':''}</p>`:''}
+   ${m?`<p>${a(m.source,m.title)} · ${esc(m.author)} · ${a(m.licenseUrl,m.license)} · ${a(m.mirror,'Копия источника')}. ${m.kind==='still'?'Статичные кадры съёмки':'Фотография'}, масштабирование и WebP. Изображения распространяются на исходных условиях.${m.author.includes('DVIDS')?' The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement.':''}</p>`:''}
    ${!x||art&&!m?`<p>${a('https://github.com/hitmanrepo/open-exercise-illustrations','Open Exercise Illustrations · hitmanrepo')} · ${a('https://creativecommons.org/publicdomain/zero/1.0/','CC0 1.0')}. ИИ-иллюстрации показывают общую траекторию. Детали хвата и оборудования могут различаться. WebP, уменьшение без обрезки.</p>`:''}
    ${art&&!m?art.frames[x.media].map((r,i)=>`<p>${a(art.credit.source.replace('/tree/','/blob/')+'/'+r.file,'Кадр '+(i+1))} · ${art.credit.downloaded}<small>SHA-256 · ${r.sha256}</small></p>`).join(''):''}`
  }

@@ -1,12 +1,12 @@
-import {comparable} from './library/identity.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {need} from './entitlement.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {signal} from './signals.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {records} from './stats.js?v=kgrv-34-test-7519c4801b9cd94b'
-import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-34-test-7519c4801b9cd94b'
-import { startRest, tick } from './tools.js?v=kgrv-34-test-7519c4801b9cd94b'
-import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-34-test-7519c4801b9cd94b'
-import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-34-test-7519c4801b9cd94b'
-import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {comparable} from './library/identity.js?v=kgrv-34-test-c7d2fb8934832682'
+import {need} from './entitlement.js?v=kgrv-34-test-c7d2fb8934832682'
+import {signal} from './signals.js?v=kgrv-34-test-c7d2fb8934832682'
+import {records} from './stats.js?v=kgrv-34-test-c7d2fb8934832682'
+import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-34-test-c7d2fb8934832682'
+import { startRest, tick } from './tools.js?v=kgrv-34-test-c7d2fb8934832682'
+import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-34-test-c7d2fb8934832682'
+import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-34-test-c7d2fb8934832682'
+import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-34-test-c7d2fb8934832682'
 
 const entries=s=>s.exercises.flatMap((e,j)=>e.sets.map((set,k)=>({e,set,j,k})))
 const pending=x=>!x.set.done && !x.set.skipped
@@ -249,7 +249,7 @@ function session(){
   if(strip&&cur){
     const different=x=>x.j!==cur.j&&pending(x)
     const next=rows.slice(rows.indexOf(cur)+1).find(different)||rows.find(different)
-    import('./library/session.js?v=kgrv-34-test-7519c4801b9cd94b')
+    import('./library/session.js?v=kgrv-34-test-c7d2fb8934832682')
       .then(module=>module.showTechnique(strip,cur.e,next?.e))
       .catch(()=>{if(strip.isConnected)strip.textContent='Фото недоступно'})
   }

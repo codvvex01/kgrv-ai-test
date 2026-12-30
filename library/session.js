@@ -1,7 +1,7 @@
-import {state,media} from '../core.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {identity} from './identity.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {catalogData,norm} from './search.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {artwork,staticFrame} from './images.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {state,media} from '../core.js?v=kgrv-34-test-c7d2fb8934832682'
+import {identity} from './identity.js?v=kgrv-34-test-c7d2fb8934832682'
+import {catalogData,norm} from './search.js?v=kgrv-34-test-c7d2fb8934832682'
+import {artwork,staticFrame} from './images.js?v=kgrv-34-test-c7d2fb8934832682'
 
 let index,collapsed=false
 function reference(e,data){
@@ -34,8 +34,8 @@ function zoom(img,frame,credit){
 }
 function urlFor(blob,img){
  const url=URL.createObjectURL(blob)
- img.onload=img.onerror=()=>URL.revokeObjectURL(url)
  img.src=url
+ img.decode().catch(()=>{}).finally(()=>URL.revokeObjectURL(url))
 }
 export async function showTechnique(el,current,next){
  if(!el.isConnected)return
@@ -46,7 +46,7 @@ export async function showTechnique(el,current,next){
  const art=x?.photo||y?.photo?await artwork():null
  const select=row=>{
   const all=row?.pics?.length?row.pics:row?.photo?art.frames[row.media]:[]
-  return all.length>2?[all[0],all.at(-1)]:all
+  return all.length>3?[all[0],all.at(-1)]:all
  }
  const fetchOne=f=>typeof f==='string'?media(f):staticFrame(f,'standard')
  const frames=select(x)
@@ -64,7 +64,7 @@ export async function showTechnique(el,current,next){
   details.querySelector('summary').textContent=label
   await Promise.all(frames.map(async(f,i)=>{
    const a=document.createElement('button'),img=document.createElement('img')
-   img.alt=current.name+(frames.length===1?'':i?' · Вторая фаза':' · Первая фаза')
+   img.alt=current.name+(frames.length===1?'':' · Фаза '+(i+1)+' из '+frames.length)
    a.type='button';a.disabled=true;a.setAttribute('aria-label','Увеличить · '+img.alt)
    a.append(img);strip.append(a)
    try{

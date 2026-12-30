@@ -1,6 +1,6 @@
-import {mergeAccess,splitPrefs,forModel} from './access.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {id} from '../core.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {modelFor,levels} from './models.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {mergeAccess,splitPrefs,forModel} from './access.js?v=kgrv-34-test-c7d2fb8934832682'
+import {id} from '../core.js?v=kgrv-34-test-c7d2fb8934832682'
+import {modelFor,levels} from './models.js?v=kgrv-34-test-c7d2fb8934832682'
 
 let connection
 export const maxAnswer=200_000
@@ -29,7 +29,7 @@ async function open(){
   if(oldVersion<3)db.createObjectStore('files')
   if(oldVersion<2)req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
  }
- req.onblocked=()=>import("../core.js?v=kgrv-34-test-7519c4801b9cd94b").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
+ req.onblocked=()=>import("../core.js?v=kgrv-34-test-c7d2fb8934832682").then(m=>m.toast("Закройте другие вкладки kgrv для обновления истории"))
  const db=await result(req)
  db.onversionchange=()=>{db.close();connection=null}
  return db

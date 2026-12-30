@@ -83,7 +83,7 @@ def verify(browser,engine):
   p.goto(url);load()
   assert 'kgrv-34-test' in p.evaluate('v')
   assert p.evaluate("""async()=>[JSON.stringify(core.state),(await (await import('./ai/store.js'+v)).latest('claude')).id,(await core.media(core.state.profile.avatar)).size]""")==before
-  print('PASS 3.3 to 3.4 offline',flush=True)
+  print('PASS previous build to 3.4 offline',flush=True)
   c.set_offline(False)
   p.locator('.tr-active h2 button').first.click()
   sel('h1').wait_for()

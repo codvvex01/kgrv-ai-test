@@ -1,11 +1,11 @@
-import {allows} from './entitlement.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {plan,need,chooseFree,freeThemes,lock as badge,paused,restoreStyle} from './entitlement.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {apply,freePalette} from './appearance.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {state,media,save,saveMedia,id,download,esc,icon,confirmBox} from './core.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {fillRange} from './controls.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {applyTheme,resolve,paint,baseColors,sections,subsections,overrides,fields,groups,basic,defaultLook,validLook,presets,readTheme,labelOK,contrast} from './themes.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {picker} from './picker.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {toneNames,categories,events,standard,eventRule,validPattern,patterns,supportsVibration,updateVolume,stopSounds,stopPreview,vibrate,play,inspectSound,forgetSound} from './signals.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {allows} from './entitlement.js?v=kgrv-34-test-c7d2fb8934832682'
+import {plan,need,chooseFree,freeThemes,lock as badge,paused,restoreStyle} from './entitlement.js?v=kgrv-34-test-c7d2fb8934832682'
+import {apply,freePalette} from './appearance.js?v=kgrv-34-test-c7d2fb8934832682'
+import {state,media,save,saveMedia,id,download,esc,icon,confirmBox} from './core.js?v=kgrv-34-test-c7d2fb8934832682'
+import {fillRange} from './controls.js?v=kgrv-34-test-c7d2fb8934832682'
+import {applyTheme,resolve,paint,baseColors,sections,subsections,overrides,fields,groups,basic,defaultLook,validLook,presets,readTheme,labelOK,contrast} from './themes.js?v=kgrv-34-test-c7d2fb8934832682'
+import {picker} from './picker.js?v=kgrv-34-test-c7d2fb8934832682'
+import {toneNames,categories,events,standard,eventRule,validPattern,patterns,supportsVibration,updateVolume,stopSounds,stopPreview,vibrate,play,inspectSound,forgetSound} from './signals.js?v=kgrv-34-test-c7d2fb8934832682'
 
 const options=(items,selected)=>Object.entries(items).map(([v,label])=>`<option value="${esc(v)}" ${selected===v?'selected':''}>${esc(label)}</option>`).join('')
 const slider=(key,label,value)=>`<label class="volume"><span>${label}</span><output>${value}%</output><input type="range" min="0" max="100" step="1" value="${value}" data-volume="${key}"></label>`
@@ -18,7 +18,7 @@ let ready
 function stylesheet(){
  return ready??=new Promise((ok,no)=>{
   const link=document.createElement('link')
-  link.rel='stylesheet';link.href=new URL('./studio.css?v=kgrv-34-test-7519c4801b9cd94b',import.meta.url)
+  link.rel='stylesheet';link.href=new URL('./studio.css?v=kgrv-34-test-c7d2fb8934832682',import.meta.url)
   link.onload=ok;link.onerror=()=>{link.remove();ready=null;no(Error())}
   document.head.append(link)
  })

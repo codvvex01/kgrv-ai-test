@@ -1,6 +1,6 @@
-import {uid,requireValue as check,text,blank} from './daily.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {validLife} from './schedule.js?v=kgrv-34-test-7519c4801b9cd94b'
-import {validFood} from './nutrition.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {uid,requireValue as check,text,blank} from './daily.js?v=kgrv-34-test-c7d2fb8934832682'
+import {validLife} from './schedule.js?v=kgrv-34-test-c7d2fb8934832682'
+import {validFood} from './nutrition.js?v=kgrv-34-test-c7d2fb8934832682'
 
 export function safeTree(value,depth=0){
  check(depth<32)
