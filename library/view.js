@@ -1,10 +1,10 @@
-import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
-import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-85b3a63909773fac'
-import {need} from '../entitlement.js?v=kgrv-34-test-85b3a63909773fac'
-import {library,norm,asset} from './search.js?v=kgrv-34-test-85b3a63909773fac'
-import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-85b3a63909773fac'
-import {identity,signature} from './identity.js?v=kgrv-34-test-85b3a63909773fac'
-import {anatomy} from './map.js?v=kgrv-34-test-85b3a63909773fac'
+import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {need} from '../entitlement.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {library,norm,asset} from './search.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {identity,signature} from './identity.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {anatomy} from './map.js?v=kgrv-34-test-7519c4801b9cd94b'
 
 const unique=a=>[...new Set(a.filter(Boolean))]
 const level=['','Начальный','Средний','Продвинутый']
@@ -238,7 +238,7 @@ async function show(lib,{pick,replace,current,cardId}){
   'Категория':x=>[x.category,x.home&&'Домашние'],
   'Сложность':x=>[level[x.level]],'Движение':x=>[x.motion],'Нагрузка':x=>[modes[x.mode]],
   'Особенности':x=>[kind(x),x.one?'Одностороннее':x.one===false?'Двустороннее':null,x.mode.startsWith('time')&&!['run','rope','cycle','elliptical','climb','interval','ropewave'].includes(x.family)?'Статика':'Динамика',x.equipment==='Собственный вес'&&x.tools.length<=1&&'Без оборудования',x.home&&'Дома',x.mode==='body'&&'Без отягощения'],
-  'Подборка':x=>[has(x)&&'С изображением',x.pics?.length&&'С фото',x.local&&'Свои',isStar(x)&&'Избранное',usage.has(x.id)&&'Уже использовал']
+  'Подборка':x=>[has(x)&&'С изображением',(x.pics?.length||x.photo==='photo')&&'С фото',x.photo==='still'&&'Кадры съёмки',x.local&&'Свои',isStar(x)&&'Избранное',usage.has(x.id)&&'Уже использовал']
  }
  function filterPage(){
   const next=structuredClone(filters),options=[]
@@ -285,7 +285,7 @@ async function show(lib,{pick,replace,current,cardId}){
   }))
  }
  function menu(){
-  const p=page('Библиотека',`<button class="btn full">Скачать иллюстрации</button><button class="btn full">Источники и лицензии</button>`)
+  const p=page('Библиотека',`<button class="btn full">Скачать изображения</button><button class="btn full">Источники и лицензии</button>`)
   const [dl,license]=p.el.querySelectorAll('.btn')
   dl.onclick=()=>run(async()=>{
    const q=page('Офлайн-доступ','')
@@ -295,13 +295,16 @@ async function show(lib,{pick,replace,current,cardId}){
   license.onclick=()=>page('Источники и лицензии',sources())
  }
  function sources(x,art){
+  const m=x?.photo&&art?.sources?.[art.frames[x.media][0].ref]
   const fed='https://github.com/yuhonas/free-exercise-db/tree/a304abf2afcf2d2e89db658431f2a1ae52b5ebf1'
   const a=(url,title)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`
   if(x?.local)return '<p>Ваши данные · только на устройстве</p>'
   return `<p>Редакция kgrv 3.4 · 30.12.2026. Справочный материал без экспертной проверки. Техника описана для группы движений. Для сложных вариантов нужна очная помощь тренера.</p>
    ${!x||x.source?`<p>${a(fed+(x?'/exercises/'+encodeURIComponent(x.source):''),'Free Exercise DB')} · ${a('https://unlicense.org/','The Unlicense')}. Использованы метаданные JSON, без исходных фотографий.</p>`:''}
-   ${!x||art?`<p>${a('https://github.com/hitmanrepo/open-exercise-illustrations','Open Exercise Illustrations · hitmanrepo')} · ${a('https://creativecommons.org/publicdomain/zero/1.0/','CC0 1.0')}. ИИ-иллюстрации показывают общую траекторию. Детали хвата и оборудования могут различаться. WebP, уменьшение без обрезки.</p>`:''}
-   ${art?art.frames[x.media].map((r,i)=>`<p>${a(art.credit.source.replace('/tree/','/blob/')+'/'+r.file,'Кадр '+(i+1))} · ${art.credit.downloaded}<small>SHA-256 · ${r.sha256}</small></p>`).join(''):''}`
+   ${!x||x.wu?`<p>${a('https://github.com/laurentwu/open-exercises-dataset/tree/02e4fd1a676455a4a7624d8d2d96cb8e2fd59e70','Open Exercises Dataset · Laurent Wu')} · ${a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')}. Перевод и адаптация метаданных.</p>`:''}
+   ${m?`<p>${a(m.source,m.title)} · ${esc(m.author)} · ${a(m.licenseUrl,m.license)} · ${a(m.mirror,'Копия источника')}. ${m.kind==='still'?'Статичные кадры съёмки':'Фотография'}, масштабирование и WebP. Изображения распространяются на исходных условиях.${m.license==='public domain'?' The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement.':''}</p>`:''}
+   ${!x||art&&!m?`<p>${a('https://github.com/hitmanrepo/open-exercise-illustrations','Open Exercise Illustrations · hitmanrepo')} · ${a('https://creativecommons.org/publicdomain/zero/1.0/','CC0 1.0')}. ИИ-иллюстрации показывают общую траекторию. Детали хвата и оборудования могут различаться. WebP, уменьшение без обрезки.</p>`:''}
+   ${art&&!m?art.frames[x.media].map((r,i)=>`<p>${a(art.credit.source.replace('/tree/','/blob/')+'/'+r.file,'Кадр '+(i+1))} · ${art.credit.downloaded}<small>SHA-256 · ${r.sha256}</small></p>`).join(''):''}`
  }
  function stats(x){
   const history=lib.getUserExerciseHistory(x,state.history)
@@ -331,10 +334,11 @@ async function show(lib,{pick,replace,current,cardId}){
   const section=(title,rows)=>rows.length?`<h3>${title}</h3>${rows.map(y=>tile(y)).join('')}`:''
   const [motion,start,steps,error,stabilizer]=lib.tech[x.family]||[x.motion,x.setup,x.steps]
   const cues=steps?.split(/\n|\. /).filter(Boolean)||[]
+  if(x.cue&&!x.local)cues.unshift(x.cue)
   const skill=level[x.level]
   const p=page('Упражнение',`<h1>${esc(x.name)}</h1><small>${esc(x.en)}</small>
    ${frames.length?`<div class="ex-film">${frames.map((_,i)=>`<button aria-label="Увеличить кадр ${i+1}" data-image="${i}">${picture(x,i,'standard')}</button>`).join('')}</div>
-    <div class="between"><small data-caption></small><small>${x.local?'Личное фото':'ИИ-иллюстрация'}</small></div>`:'<small class="ex-none">Нет проверенного изображения · доступно описание</small>'}
+    <div class="between"><small data-caption></small><small>${x.local?'Личное фото':x.photo==='still'?'Кадр съёмки':x.photo?'Фото':'ИИ-иллюстрация · фото нет'}</small></div>`:'<small class="ex-none">Нет проверенного изображения · доступно описание</small>'}
    <p>${esc(x.description||[motion,x.group,skill].filter(Boolean).join(' · '))}</p>
    <div class="ex-pills">${unique([x.category,kind(x),x.posture,x.grip&&x.grip+' хват',x.one?'Одностороннее':null,modes[x.mode],x.home?'Дома':null]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>
    <h3>Работающие мышцы</h3>

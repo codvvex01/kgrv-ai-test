@@ -1,6 +1,6 @@
-import {rules} from './remote.js?v=kgrv-34-test-85b3a63909773fac'
-import {plan,need,lock} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
-import {state, save, saveMedia, media, id, today, esc, icon, confirmBox, sheet, closeSheet, download} from './core.js?v=kgrv-34-test-85b3a63909773fac'
+import {rules} from './remote.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {plan,need,lock} from './entitlement.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {state, save, saveMedia, media, id, today, esc, icon, confirmBox, sheet, closeSheet, download} from './core.js?v=kgrv-34-test-7519c4801b9cd94b'
 // Decode locally. Drawing to a fresh canvas drops camera metadata (including GPS).
 export async function resizePhoto(file, max=2048) {
   if (!file?.size || (file.type && !/^image\/(?:png|jpeg|webp|heic|heif|avif|gif|bmp)$/i.test(file.type))) {

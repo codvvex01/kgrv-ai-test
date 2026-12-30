@@ -1,4 +1,4 @@
-import {identity,register} from './identity.js?v=kgrv-34-test-85b3a63909773fac'
+import {identity,register} from './identity.js?v=kgrv-34-test-7519c4801b9cd94b'
 // The index lives only in this module. No personal records are sent to a search service.
 const latin='а:a б:b в:v г:g д:d е:e ж:zh з:z и:i й:i к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:kh ц:ts ч:ch ш:sh щ:shch ь: ъ: ы:y э:e ю:yu я:ya'
 const table=Object.fromEntries(latin.split(' ').map(p=>p.split(':')))
@@ -70,7 +70,8 @@ export function createLibrary(data,tech,custom=[],prefs){
   getExercisesByMuscle:k=>rows.filter(x=>x.group===k||x.primary.includes(k)),
   getExercisesByEquipment:k=>rows.filter(x=>x.equipment===k||x.tools.includes(k)),getCustomExercises:()=>rows.filter(x=>x.local)}
 }
-let pending,cached
+let pending,cached,catalog
+export function catalogData(){return catalog??=json('index.json').catch(e=>{catalog=null;throw e})}
 export const asset=path=>new URL(path+new URL(import.meta.url).search,import.meta.url)
 export async function json(path){
  const r=await fetch(asset(path),{credentials:'omit',redirect:'error'})
@@ -78,7 +79,7 @@ export async function json(path){
  return r.json()
 }
 export async function library(custom,prefs){
- pending??=Promise.all([json('index.json'),json('technique.json')]).catch(err=>{pending=null;throw err})
+ pending??=Promise.all([catalogData(),json('technique.json')]).catch(err=>{pending=null;throw err})
  const [data,tech]=await pending
  if(data.schema!==1)throw Error('Формат справочника')
  if(custom?.length||prefs?.links?.length)return createLibrary(data,tech,custom,prefs)

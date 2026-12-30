@@ -1,9 +1,9 @@
-import {comparable} from '../library/identity.js?v=kgrv-34-test-85b3a63909773fac'
-import {grants} from './daily.js?v=kgrv-34-test-85b3a63909773fac'
-import {state,today,id,programRevision} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
-import {program,add} from '../calendar.js?v=kgrv-34-test-85b3a63909773fac'
-import {volume} from '../stats.js?v=kgrv-34-test-85b3a63909773fac'
-import {bytes,ApiError} from './api.js?v=kgrv-34-test-85b3a63909773fac'
+import {comparable} from '../library/identity.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {grants} from './daily.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {state,today,id,programRevision} from '../core.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {program,add} from '../calendar.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {volume} from '../stats.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {bytes,ApiError} from './api.js?v=kgrv-34-test-7519c4801b9cd94b'
 export const permissions={
  training:'Тренировочные программы и расписание',
  historyAccess:'История завершённых тренировок',
@@ -252,7 +252,7 @@ export async function receiveProposal(scope,answer,key){
   return null
  }
  try{
-  const {planChange,check}=await import('./commands.js?v=kgrv-34-test-85b3a63909773fac')
+  const {planChange,check}=await import('./commands.js?v=kgrv-34-test-7519c4801b9cd94b')
   check(scope.rev===programRevision(),'Данные изменились во время ответа. Повторите запрос.')
   let command
   if(match){

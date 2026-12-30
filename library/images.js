@@ -1,5 +1,5 @@
-import {media} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
-import {json} from './search.js?v=kgrv-34-test-85b3a63909773fac'
+import {media} from '../core.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {json} from './search.js?v=kgrv-34-test-7519c4801b9cd94b'
 
 const base=new URL('./media/',import.meta.url),cacheName='exercise-art:'+base.href
 let metadata
@@ -21,6 +21,14 @@ async function load([name,size,hash],signal){
  if(signal&&!store)throw Error()
  if(store)await store.put(url,new Response(blob)).catch(e=>{if(signal)throw e})
  return blob
+}
+const transfers=new Map()
+export function staticFrame(frame,quality){
+ const file=frame[quality][0]
+ if(!transfers.has(file))transfers.set(file,load(frame[quality])
+  .catch(()=>load(quality==='full'?frame.standard:frame.full))
+  .finally(()=>transfers.delete(file)))
+ return transfers.get(file)
 }
 export function pictures(el,lib){
  let active=0,stopped=false
@@ -45,9 +53,7 @@ export function pictures(el,lib){
    if(x.local)blob=await media(x.pics[idx])
    else{
     const frame=(await artwork()).frames[x.media][idx]
-    try{blob=await load(frame[quality])}catch{
-     blob=await load(quality==='full'?frame.standard:frame.full)
-    }
+    blob=await staticFrame(frame,quality)
    }
    if(stopped||!target.isConnected)return
    const url=URL.createObjectURL(blob)
@@ -63,7 +69,7 @@ export async function downloads(host,lib,settings,program){
  host.append(html)
  const lists=new Map([['Избранное',lib.rows.filter(x=>settings.stars.includes(x.id))],['Активная программа',program?.days.flatMap(d=>d.exercises.map(lib.resolve).filter(Boolean))||[]],...Array.from(new Set(Object.values(lib.groups)),group=>[group,lib.getExercisesByMuscle(group)]),['Весь каталог',lib.rows]])
  html.className='stack'
- html.innerHTML='<label>Подборка<select></select></label><p></p><progress value="0"></progress><output></output><button class="btn primary">Скачать</button><button class="btn">Остановить</button><button class="btn">Очистить кэш иллюстраций</button><small>Пауза сохраняет загруженные кадры. Чтобы продолжить, выберите ту же подборку. Браузер может освободить хранилище. Личные фото не затрагиваются.</small>'
+ html.innerHTML='<label>Подборка<select></select></label><p></p><progress value="0"></progress><output></output><button class="btn primary">Скачать</button><button class="btn">Остановить</button><button class="btn">Очистить кэш изображений</button><small>Пауза сохраняет загруженные кадры. Чтобы продолжить, выберите ту же подборку. Браузер может освободить хранилище. Личные фото не затрагиваются.</small>'
  const [run,stop,clear]=html.querySelectorAll('button'),select=html.querySelector('select'),log=html.querySelector('output'),bar=html.querySelector('progress')
  for(const [k] of lists)select.add(new Option(k,k))
  const files=()=>[...new Set(lists.get(select.value).flatMap(x=>(frames[x.media]||[]).flatMap(f=>[f.thumb,f.standard,f.full].filter(Boolean))))]
@@ -78,7 +84,7 @@ export async function downloads(host,lib,settings,program){
  select.onchange=change;change()
  stop.onclick=()=>ctrl?.abort()
  clear.onclick=async()=>{
-  if(confirm('Удалить только скачанные иллюстрации этой версии сайта?')){
+  if(confirm('Удалить только скачанные изображения этой версии сайта?')){
    try{await caches.delete(cacheName);change();log.value='Кэш очищен'}catch{log.value='Хранилище недоступно'}
   }
  }

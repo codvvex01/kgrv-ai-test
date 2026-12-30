@@ -1,10 +1,10 @@
-import {requirePlan} from '../entitlement.js?v=kgrv-34-test-85b3a63909773fac'
-import {id,state,esc,today,confirmBox,programRevision} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
-import {add} from '../calendar.js?v=kgrv-34-test-85b3a63909773fac'
-import {field,rows,data,fmt,stamped,upsert,change,text,isTime,isDate,requireValue as check,guard} from '../daily.js?v=kgrv-34-test-85b3a63909773fac'
-import {eventsFor,defaultTask,validLife} from '../schedule.js?v=kgrv-34-test-85b3a63909773fac'
-import {totals,keys,portion,validFood,sources} from '../nutrition.js?v=kgrv-34-test-85b3a63909773fac'
-import {preferences,proposalStatus} from './store.js?v=kgrv-34-test-85b3a63909773fac'
+import {requirePlan} from '../entitlement.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {id,state,esc,today,confirmBox,programRevision} from '../core.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {add} from '../calendar.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {field,rows,data,fmt,stamped,upsert,change,text,isTime,isDate,requireValue as check,guard} from '../daily.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {eventsFor,defaultTask,validLife} from '../schedule.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {totals,keys,portion,validFood,sources} from '../nutrition.js?v=kgrv-34-test-7519c4801b9cd94b'
+import {preferences,proposalStatus} from './store.js?v=kgrv-34-test-7519c4801b9cd94b'
 
 export const grants={
  foodRead:'Питание и вода',sleepRead:'Сон и самочувствие',taskRead:'Привычки и распорядок',careRead:'Уход',photoRead:'Фотодневник · только даты и категории',
@@ -123,7 +123,7 @@ export async function mountDaily(node,p,chat,index){
    const checkMeal=row.kind==='meal'?' · '+edited.grams+' г · ≈ '+edited.kcal+' ккал · Б/Ж/У '+keys.slice(1).map(k=>edited[k]).join('/'):''
    if(!await confirmBox('Применить изменение «'+c.name+'» на '+scope.date+checkMeal+'?','Применить'))return
    const rights=await preferences(p.key,p.model||chat.model)
-   const tools=await import('./tools.js?v=kgrv-34-test-85b3a63909773fac')
+   const tools=await import('./tools.js?v=kgrv-34-test-7519c4801b9cd94b')
    check(tools.writable(rights,scope.kind)&&(!prev||tools.readable(rights,scope.kind)),'Доступ отключён')
    check(p.key===chat.key&&rights[scope.kind+'Write']&&(!prev||rights[scope.kind+'Read']),'Доступ отключён')
    check(await proposalStatus(chat,index,p.id)==='pending'&&p.rev===programRevision(),'Данные изменились. Запросите заново.')
