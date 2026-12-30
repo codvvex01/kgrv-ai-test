@@ -1,5 +1,5 @@
-import {state} from '../core.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {library} from './search.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {state} from '../core.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {library} from './search.js?v=kgrv-34-test-2dcbbd785f537d50'
 export async function suggestions(question,permissions){
  if(!permissions.training||!/упражнен|техник|замен|альтернатив|трениров|программ|жим|присед|тяга|подтягив|мышц|бицеп|дельт|гирей|хват|армрест/i.test(question))return []
  const custom=permissions.library&&/мо[иёе]|сво[иёе]|пользовательск/i.test(question)

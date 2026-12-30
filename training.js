@@ -1,12 +1,12 @@
-import {comparable} from './library/identity.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {need} from './entitlement.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {signal} from './signals.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {records} from './stats.js?v=kgrv-34-test-4b741bf620ece2dd'
-import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-34-test-4b741bf620ece2dd'
-import { startRest, tick } from './tools.js?v=kgrv-34-test-4b741bf620ece2dd'
-import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-34-test-4b741bf620ece2dd'
-import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-34-test-4b741bf620ece2dd'
-import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {comparable} from './library/identity.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {need} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {signal} from './signals.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {records} from './stats.js?v=kgrv-34-test-2dcbbd785f537d50'
+import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-34-test-2dcbbd785f537d50'
+import { startRest, tick } from './tools.js?v=kgrv-34-test-2dcbbd785f537d50'
+import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-34-test-2dcbbd785f537d50'
+import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-34-test-2dcbbd785f537d50'
+import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-34-test-2dcbbd785f537d50'
 
 const entries=s=>s.exercises.flatMap((e,j)=>e.sets.map((set,k)=>({e,set,j,k})))
 const pending=x=>!x.set.done && !x.set.skipped

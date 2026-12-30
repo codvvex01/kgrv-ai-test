@@ -1,4 +1,4 @@
-import {identity,register} from './identity.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {identity,register} from './identity.js?v=kgrv-34-test-2dcbbd785f537d50'
 // The index lives only in this module. No personal records are sent to a search service.
 const latin='а:a б:b в:v г:g д:d е:e ж:zh з:z и:i й:i к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:kh ц:ts ч:ch ш:sh щ:shch ь: ъ: ы:y э:e ю:yu я:ya'
 const table=Object.fromEntries(latin.split(' ').map(p=>p.split(':')))

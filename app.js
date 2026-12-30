@@ -1,17 +1,17 @@
-import {connect,rules} from './remote.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {allows,taskKey} from './entitlement.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {startPlan,taskType,plan} from './entitlement.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {watchUpdates} from './update.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {eventsFor} from './schedule.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {initSound} from './signals.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {applyTheme} from './themes.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {seed} from './catalog.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {initNav} from './nav.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {apply} from './appearance.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {home} from './home.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {renderProgress} from './stats.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {tick} from './tools.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {connect,rules} from './remote.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {allows,taskKey} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {startPlan,taskType,plan} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {watchUpdates} from './update.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {eventsFor} from './schedule.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {initSound} from './signals.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {applyTheme} from './themes.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {seed} from './catalog.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {initNav} from './nav.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {apply} from './appearance.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {home} from './home.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {renderProgress} from './stats.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {tick} from './tools.js?v=kgrv-34-test-2dcbbd785f537d50'
 const testRoot=new URL('/kgrv-ai-test/',location.origin)
 if(new URL('./',import.meta.url).href!==testRoot.href||![testRoot.pathname,testRoot.pathname+'index.html'].includes(location.pathname))throw Error('Неверный путь тестовой версии')
 const pane=document.querySelector('#app'),host=document.querySelector('#content')
@@ -60,7 +60,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js?v=kgrv-34-test-4b741bf620ece2dd'),null,()=>import('./diary.js?v=kgrv-34-test-4b741bf620ece2dd'),()=>import('./profile.js?v=kgrv-34-test-4b741bf620ece2dd')]
+const sections=[null,()=>import('./training.js?v=kgrv-34-test-2dcbbd785f537d50'),null,()=>import('./diary.js?v=kgrv-34-test-2dcbbd785f537d50'),()=>import('./profile.js?v=kgrv-34-test-2dcbbd785f537d50')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))
@@ -114,9 +114,9 @@ async function route(i,view,restore){
   if(i===2)draw=renderProgress
   if(i===3){const diary=await load(i);draw=diary.renderDiary;if(token===seq)cleanup=diary.cleanupDiary}
   if(i===4)draw=(await load(i)).profile
-  if(i===5)draw=(await import('./food.js?v=kgrv-34-test-4b741bf620ece2dd')).food
-  if(i===6)draw=(await import('./life.js?v=kgrv-34-test-4b741bf620ece2dd')).life
-  if(i===7)draw=(await import('./overview.js?v=kgrv-34-test-4b741bf620ece2dd')).overview
+  if(i===5)draw=(await import('./food.js?v=kgrv-34-test-2dcbbd785f537d50')).food
+  if(i===6)draw=(await import('./life.js?v=kgrv-34-test-2dcbbd785f537d50')).life
+  if(i===7)draw=(await import('./overview.js?v=kgrv-34-test-2dcbbd785f537d50')).overview
   if(token!==seq)return
   applyTheme(undefined,['home','sport','progress','diary','profile','nutrition','life','progress'][i])
   pane.scrollTop=0;host.replaceChildren(root)
@@ -135,7 +135,7 @@ try{
  document.addEventListener('stylechange',apply)
  let lastPaid=plan().paid
  document.addEventListener('planchange',event=>{
-  if(active===4)import('./premium.js?v=kgrv-34-test-4b741bf620ece2dd').then(m=>m.refreshCard())
+  if(active===4)import('./premium.js?v=kgrv-34-test-2dcbbd785f537d50').then(m=>m.refreshCard())
   if(lastPaid===plan().paid&&!event.detail?.config)return
   lastPaid=plan().paid
   apply()

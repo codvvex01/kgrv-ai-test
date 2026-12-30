@@ -12,7 +12,9 @@ def point(path):
  dest.symlink_to(path,target_is_directory=True)
  dest.replace('kgrv-ai-test')
 class Handler(SimpleHTTPRequestHandler):
+ unavailable=False
  def do_GET(self):
+  if Handler.unavailable:return self.send_error(503)
   if 'If-Modified-Since' in self.headers:del self.headers['If-Modified-Since']
   super().do_GET()
  def log_message(self,*a):pass
@@ -20,6 +22,7 @@ server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)+'/kgrv-ai-test/'
 def verify(browser,engine):
+ Handler.unavailable=False
  point(old or build)
  c=browser.new_context(viewport=dict(width=390,height=844),has_touch=True,is_mobile=engine!='firefox')
  c.route('https://**',lambda route:route.abort())
@@ -133,7 +136,9 @@ def verify(browser,engine):
   const k=backup.data.custom.at(-1).pics[0]
   return backup.put.some(([name,b])=>name===k&&b.size>0)&&backup.data.exerciseLibrary.stars.length===1
  }""",data)
- c.set_offline(True)
+ print('controller',p.evaluate('navigator.serviceWorker.controller?.state'),p.evaluate('caches.keys()'),flush=True)
+ if engine=='chromium':c.set_offline(True)
+ else:Handler.unavailable=True
  p.reload();load()
  p.locator('[data-tab="1"]').click() if not p.get_by_text('Библиотека упражнений',exact=True).count() else None
  txt('Библиотека упражнений')

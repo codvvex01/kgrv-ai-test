@@ -1,5 +1,5 @@
-import {rules,test} from './remote.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {flagOK} from './policy.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {rules,test} from './remote.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {flagOK} from './policy.js?v=kgrv-34-test-2dcbbd785f537d50'
 // Local projections only. The Worker independently authorizes every generation.
 export const policies=Object.freeze({
  habits:['Привычки','Планирование привычек'],saved:['Сохранённые блюда','Библиотека блюд'],custom:['Свои звуки','Импорт звуков'],
@@ -45,7 +45,7 @@ export function allows(key,value=0){
 }
 export function need(key,value){
  if(allows(key,value))return true
- import('./premium.js?v=kgrv-34-test-4b741bf620ece2dd').then(m=>m.offer(key))
+ import('./premium.js?v=kgrv-34-test-2dcbbd785f537d50').then(m=>m.offer(key))
  return false
 }
 export function requirePlan(key,value){
@@ -83,7 +83,7 @@ function publish(){
  document.documentElement.dataset.plan=state.paid?'premium':'free'
  document.dispatchEvent(new CustomEvent('planchange',{detail:state}))
 }
-const store=()=>import('./ai/store.js?v=kgrv-34-test-4b741bf620ece2dd')
+const store=()=>import('./ai/store.js?v=kgrv-34-test-2dcbbd785f537d50')
 async function load(){
  const seq=++sequence,db=await store()
  const [bearer,r]=await db.planSnapshot()
@@ -116,7 +116,7 @@ export async function verifyPlan(force=false){
   const db=await store(),bearer=await db.token()
   if(!bearer)return load()
   phase='checking';publish()
-  const api=await import('./ai/api.js?v=kgrv-34-test-4b741bf620ece2dd')
+  const api=await import('./ai/api.js?v=kgrv-34-test-2dcbbd785f537d50')
   await api.readStatus(controller.signal,bearer)
  })().catch(e=>{phase=[401,403].includes(e.status)?'':'error';publish()})
  .finally(()=>{pending=null;clearTimeout(timer)})

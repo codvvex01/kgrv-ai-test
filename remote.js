@@ -1,5 +1,5 @@
-import {standard,validate} from './policy.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {models} from './ai/models.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {standard,validate} from './policy.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {models} from './ai/models.js?v=kgrv-34-test-2dcbbd785f537d50'
 const endpoint='https://kgrv-control-stage.kagirovvv768.workers.dev/v1/'
 const prefix='kgrv:control:'+new URL('./',import.meta.url).pathname+':'
 const read=k=>{try{return localStorage.getItem(prefix+k)}catch{}}

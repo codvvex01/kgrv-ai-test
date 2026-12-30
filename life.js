@@ -1,9 +1,9 @@
-import {taskKey,allows} from './entitlement.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {plan as tariff,need,lock,taskType} from './entitlement.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {today,go,esc,icon,sheet,closeSheet,confirmBox,toast,programRevision} from './core.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {plan,add,calendar} from './calendar.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {button,actions,form,number,rows,data,fmt,dec,field,select,toggle,put,remove,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,text,isDate} from './daily.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {kinds,repeats,states,defaultTask,validLife,eventsFor,exception,hours} from './schedule.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {taskKey,allows} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {plan as tariff,need,lock,taskType} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {today,go,esc,icon,sheet,closeSheet,confirmBox,toast,programRevision} from './core.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {plan,add,calendar} from './calendar.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {button,actions,form,number,rows,data,fmt,dec,field,select,toggle,put,remove,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,text,isDate} from './daily.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {kinds,repeats,states,defaultTask,validLife,eventsFor,exception,hours} from './schedule.js?v=kgrv-34-test-2dcbbd785f537d50'
 
 const dateField=d=>field('date','Дата',d,'date','required')
 const title=x=>field('name','Название',x,'text','required maxlength="120"')

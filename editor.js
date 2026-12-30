@@ -1,6 +1,6 @@
-import {need,lock} from './entitlement.js?v=kgrv-34-test-4b741bf620ece2dd'
-import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-34-test-4b741bf620ece2dd'
-import { modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {need,lock} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
+import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-34-test-2dcbbd785f537d50'
+import { modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-34-test-2dcbbd785f537d50'
 
 export const weekdays = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье']
 export const clone = obj=>JSON.parse(JSON.stringify(obj))
@@ -150,7 +150,7 @@ function sortable(el,arr,redraw){
 
 const choices=values=>Object.fromEntries(values.map(x=>[x,x]))
 export async function chooseExercise(options={}){
- const {openLibrary}=await import('./library/view.js?v=kgrv-34-test-4b741bf620ece2dd')
+ const {openLibrary}=await import('./library/view.js?v=kgrv-34-test-2dcbbd785f537d50')
  return openLibrary(options)
 }
 

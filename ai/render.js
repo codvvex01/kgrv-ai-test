@@ -1,6 +1,6 @@
-import {Markdown,katex,hljs} from './vendor/text.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {copy} from './clipboard.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {esc,icon} from '../core.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {Markdown,katex,hljs} from './vendor/text.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {copy} from './clipboard.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {esc,icon} from '../core.js?v=kgrv-34-test-2dcbbd785f537d50'
 
 const md=new Markdown({html:false,linkify:false,breaks:true,maxNesting:20})
 md.disable('image')
@@ -64,7 +64,7 @@ export function render(node,content){
     return n
    }))
   }
-  if(markers.length)import('../library/search.js?v=kgrv-34-test-4b741bf620ece2dd').then(m=>m.library()).then(lib=>{
+  if(markers.length)import('../library/search.js?v=kgrv-34-test-2dcbbd785f537d50').then(m=>m.library()).then(lib=>{
    for(const [n,id] of markers){
     const x=lib.getExerciseById(id)
     if(!x)continue
@@ -76,7 +76,7 @@ export function render(node,content){
  node.onclick=e=>{
   const button=e.target.closest('button')
   if(!button)return
-  if(button.dataset.reference)import('../library/view.js?v=kgrv-34-test-4b741bf620ece2dd').then(m=>m.openLibrary({cardId:button.dataset.reference}))
+  if(button.dataset.reference)import('../library/view.js?v=kgrv-34-test-2dcbbd785f537d50').then(m=>m.openLibrary({cardId:button.dataset.reference}))
   if(button.hasAttribute('data-copy-code'))copy(button.closest('.aiCode').querySelector('code').textContent)
  }
 }

@@ -1,9 +1,9 @@
-import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {need} from '../entitlement.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {library,norm,asset} from './search.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-4b741bf620ece2dd'
-import {anatomy} from './map.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {need} from '../entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {library,norm,asset} from './search.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {anatomy} from './map.js?v=kgrv-34-test-2dcbbd785f537d50'
 
 const unique=a=>[...new Set(a.filter(Boolean))]
 const level=['','Начальный','Средний','Продвинутый']
