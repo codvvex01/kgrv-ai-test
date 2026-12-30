@@ -1,8 +1,8 @@
-import {safeTree,validateDaily} from './validation.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {validLook} from './themes.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {validAudio,inspectSound,fileLimit} from './signals.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {validProgram,validExercise} from './editor.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {safeTree,validateDaily} from './validation.js?v=kgrv-34-test-85b3a63909773fac'
+import {validLook} from './themes.js?v=kgrv-34-test-85b3a63909773fac'
+import {validAudio,inspectSound,fileLimit} from './signals.js?v=kgrv-34-test-85b3a63909773fac'
+import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js?v=kgrv-34-test-85b3a63909773fac'
+import {validProgram,validExercise} from './editor.js?v=kgrv-34-test-85b3a63909773fac'
 const lists=['programs','history','custom','moves','measurements','photos','metrics']
 const str=x=>typeof x==='string',num=x=>Number.isFinite(x)&&x>=0
 const date=x=>str(x)&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x
@@ -21,6 +21,7 @@ function validate(v){
   ['pics','tools','primary','secondary'].every(k=>e[k]===undefined||Array.isArray(e[k])&&e[k].every(uid))&&
   ['steps','setup','description','notes','category','motion'].every(k=>e[k]===undefined||str(e[k]))))
  const lib=v.exerciseLibrary
+ if(lib?.links!==undefined)check(Array.isArray(lib.links)&&lib.links.every(x=>str(x.ref)&&str(x.signature)&&uid(x.to)))
  check(!lib||lib.version===1&&typeof lib.grid==='boolean'&&[lib.stars,lib.views].every(a=>Array.isArray(a)&&a.every(uid)))
  check(v.metrics.every(m=>str(m.name)&&str(m.unit)))
  check(v.moves.every(m=>date(m.from)&&date(m.to)&&uid(m.day)))
@@ -40,8 +41,8 @@ function validate(v){
 const audioKeys=v=>(v.settings.audio?.files||[]).map(f=>f.id)
 const keys=v=>[...v.custom.flatMap(x=>x.pics||[]),...audioKeys(v),...(v.daily?.rows||[]).flatMap(r=>r.images||[]),v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])].filter(Boolean)
 async function codec(data){
- if(typeof Worker==='undefined')return (await import('./backup-codec.js?v=kgrv-34-test-fd620341e62ba0a6')).archive(data)
- const worker=new Worker(new URL('./backup-codec.js?v=kgrv-34-test-fd620341e62ba0a6',import.meta.url),{type:'module'})
+ if(typeof Worker==='undefined')return (await import('./backup-codec.js?v=kgrv-34-test-85b3a63909773fac')).archive(data)
+ const worker=new Worker(new URL('./backup-codec.js?v=kgrv-34-test-85b3a63909773fac',import.meta.url),{type:'module'})
  let timer
  try{
   return await new Promise((ok,no)=>{

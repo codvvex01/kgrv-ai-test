@@ -1,7 +1,7 @@
-import {identity} from './library/identity.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {need,lock} from './entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
-import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-34-test-fd620341e62ba0a6'
-import { modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {identity} from './library/identity.js?v=kgrv-34-test-85b3a63909773fac'
+import {need,lock} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-34-test-85b3a63909773fac'
+import { modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-34-test-85b3a63909773fac'
 
 export const weekdays = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье']
 export const clone = obj=>JSON.parse(JSON.stringify(obj))
@@ -11,7 +11,7 @@ export const setCount = d=>noun(d.exercises.reduce((n,e)=>n+e.sets.length,0))
 export function portable(program){
  const p=clone(program)
  for(const d of p.days)for(const e of d.exercises){
-  const key=identity(e)
+  const key=identity(e,state.exerciseLibrary)
   if(key)e.libraryId=key
  }
  return p
@@ -159,7 +159,7 @@ function sortable(el,arr,redraw){
 
 const choices=values=>Object.fromEntries(values.map(x=>[x,x]))
 export async function chooseExercise(options={}){
- const {openLibrary}=await import('./library/view.js?v=kgrv-34-test-fd620341e62ba0a6')
+ const {openLibrary}=await import('./library/view.js?v=kgrv-34-test-85b3a63909773fac')
  return openLibrary(options)
 }
 

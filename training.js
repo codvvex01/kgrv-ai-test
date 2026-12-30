@@ -1,12 +1,12 @@
-import {comparable} from './library/identity.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {need} from './entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {signal} from './signals.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {records} from './stats.js?v=kgrv-34-test-fd620341e62ba0a6'
-import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-34-test-fd620341e62ba0a6'
-import { startRest, tick } from './tools.js?v=kgrv-34-test-fd620341e62ba0a6'
-import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-34-test-fd620341e62ba0a6'
-import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-34-test-fd620341e62ba0a6'
-import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {comparable} from './library/identity.js?v=kgrv-34-test-85b3a63909773fac'
+import {need} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {signal} from './signals.js?v=kgrv-34-test-85b3a63909773fac'
+import {records} from './stats.js?v=kgrv-34-test-85b3a63909773fac'
+import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-34-test-85b3a63909773fac'
+import { startRest, tick } from './tools.js?v=kgrv-34-test-85b3a63909773fac'
+import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-34-test-85b3a63909773fac'
+import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-34-test-85b3a63909773fac'
+import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-34-test-85b3a63909773fac'
 
 const entries=s=>s.exercises.flatMap((e,j)=>e.sets.map((set,k)=>({e,set,j,k})))
 const pending=x=>!x.set.done && !x.set.skipped
@@ -118,7 +118,7 @@ function previous(e,set){
   const ordinal=e.sets.filter(s=>s.warmup===set.warmup).indexOf(set)
   const rows=[]
   for(const item of [...state.history].sort((a,b)=>b.date.localeCompare(a.date)||b.started-a.started)){
-    const prev=item.exercises.find(x=>comparable(x)===comparable(e))
+    const prev=item.exercises.find(x=>comparable(x,state.exerciseLibrary)===comparable(e,state.exerciseLibrary))
     const result=prev?.sets.filter(s=>s.done && s.warmup===set.warmup)[ordinal]
     if(!result)continue
     let weight=result.weight

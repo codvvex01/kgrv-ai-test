@@ -1,4 +1,4 @@
-.ex-lib{--ex-bg:var(--p-modal,var(--p-bg,#070708));--wash:color-mix(in srgb,currentColor 5%,transparent);display:none;position:fixed;inset:0;margin:auto;width:min(100%,850px);height:100dvh;max-height:100dvh;padding:0;background:var(--ex-bg);border-radius:0;color:inherit;overscroll-behavior:contain}
+.ex-lib{--ex-bg:var(--p-modal,var(--p-bg,#000));--wash:color-mix(in srgb,currentColor 5%,transparent);display:none;position:fixed;inset:0;margin:auto;width:min(100%,850px);height:100dvh;max-height:100dvh;padding:0;background:var(--ex-bg);border-radius:0;color:inherit;overscroll-behavior:contain}
 .ex-lib[open]{display:block}.ex-lib::before{display:none}.ex-lib [hidden]{display:none!important}
 .ex-page{height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 var(--pad) calc(20px + env(safe-area-inset-bottom));scroll-padding-top:80px}
 .ex-page header,.ex-page footer{background:color-mix(in srgb,var(--ex-bg) 91%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);position:sticky;z-index:3;display:flex;align-items:center;gap:12px;margin:0 calc(-1 * var(--pad));padding:10px var(--pad)}

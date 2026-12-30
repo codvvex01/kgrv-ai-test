@@ -1,9 +1,10 @@
-import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {need} from '../entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {library,norm,asset} from './search.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {anatomy} from './map.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
+import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-85b3a63909773fac'
+import {need} from '../entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {library,norm,asset} from './search.js?v=kgrv-34-test-85b3a63909773fac'
+import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-85b3a63909773fac'
+import {identity,signature} from './identity.js?v=kgrv-34-test-85b3a63909773fac'
+import {anatomy} from './map.js?v=kgrv-34-test-85b3a63909773fac'
 
 const unique=a=>[...new Set(a.filter(Boolean))]
 const level=['','Начальный','Средний','Продвинутый']
@@ -35,7 +36,7 @@ export async function openLibrary(options={}){
    link.id='ex-style';link.rel='stylesheet';link.href=asset('view.css')
    document.head.append(link)
   }
-  const lib=await library(state.custom)
+  const lib=await library(state.custom,state.exerciseLibrary)
   await show(lib,options)
  }catch(e){console.error(e);toast('Не удалось открыть библиотеку. Проверьте обновление приложения.')}
  finally{opening=false}
@@ -46,7 +47,7 @@ async function show(lib,{pick,replace,current,cardId}){
  dialog.className='ex-lib';dialog.setAttribute('aria-label','Библиотека упражнений')
  document.body.append(dialog)
  const stack=[],chosen=new Map(),initial=lib.resolve(replace||current||{})||lib.getExerciseById(cardId)
- const ranked=replace&&initial?lib.getExerciseAlternatives(initial):[]
+ let ranked=replace&&initial?lib.getExerciseAlternatives(initial):[]
  let query='',tab=ranked.length?'Похожие':'Все',filters={},refresh,working=false
  const usage=new Map()
  for(const h of state.history)for(const e of h.exercises){
@@ -100,7 +101,7 @@ async function show(lib,{pick,replace,current,cardId}){
   return `<article class="ex-tile">
    <button class="ex-main" data-show="${esc(x.id)}">
    <span class="ex-thumb">${has(x)?picture(x):icon('bar',27)}</span>
-   <span><b>${esc(x.name)}</b><small>${esc(x.group)} · ${esc(x.equipment)}${x.archived?' · Архив':''}</small></span></button>
+   <span><b>${esc(x.name)}</b><small>${esc(x.group)} · ${esc(x.equipment)}${replace&&initial&&x.level!==initial.level&&x.level?(x.level<initial.level?' · легче':' · сложнее'):''}${x.archived?' · Архив':''}</small></span></button>
    ${star(x)}
    ${selectable&&!x.archived?`<button class="ex-pick" data-pick="${esc(x.id)}" aria-label="Выбрать · ${esc(x.name)}" aria-pressed="${chosen.has(x.id)}">${icon(chosen.has(x.id)?'check':'plus',19)}</button>`:''}</article>`
  }
@@ -115,7 +116,7 @@ async function show(lib,{pick,replace,current,cardId}){
  function browse(){
   const tabs=[...(ranked.length?['Похожие']:[]),'Все','Избранное','Свои','Просмотры','Недавние','Частые','Архив']
   const p=page(replace?'Замена':current&&!initial?'Выберите совпадение':'Упражнения',`<div class="ex-top">
-   <div class="row"><input type="search" aria-label="Поиск упражнений" placeholder="Название, мышцы, инвентарь" value="${esc(query)}">
+   <div class="row"><input type="search" maxlength="160" aria-label="Поиск упражнений" placeholder="Название, мышцы, инвентарь" value="${esc(query)}">
    <button class="circle" data-filter aria-label="Фильтры"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M3 7H8M13 7H21M3 17H13M18 17H21"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></div>
    <div class="ex-strip">${tabs.map(t=>`<button data-tab="${t}">${t}</button>`).join('')}</div>
    <div class="ex-pills"></div></div>
@@ -139,9 +140,9 @@ async function show(lib,{pick,replace,current,cardId}){
   $('[data-view]').onclick=()=>{prefs.grid=!prefs.grid;save().catch(()=>{});refresh()}
   $('input').oninput=e=>{query=e.target.value;refresh(true)}
   $('.ex-strip').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;refresh(true)}}
-  let results=[],limit=36,observer
+  let results=[],limit=20,observer
   const more=$('[data-more]')
-  more.onclick=()=>{const old=limit;limit+=36;append(old)}
+  more.onclick=()=>{const old=limit;limit+=20;append(old)}
   const batches=new Map()
   const windowing=new IntersectionObserver(entries=>{
    for(const entry of entries){
@@ -162,7 +163,7 @@ async function show(lib,{pick,replace,current,cardId}){
    batch.free=pictures(box,lib)
   }
   function append(offset){
-   const rows=results.slice(offset,offset+36)
+   const rows=results.slice(offset,offset+20)
    if(rows.length){
     const box=document.createElement('div'),batch={rows}
     if(prefs.grid)box.className='ex-grid'
@@ -183,7 +184,7 @@ async function show(lib,{pick,replace,current,cardId}){
    const top=root.scrollTop
    clean?.()
    list.replaceChildren()
-   for(let i=0;i<Math.min(limit,results.length);i+=36)append(i)
+   for(let i=0;i<Math.min(limit,results.length);i+=20)append(i)
    if(!results.length){
     list.innerHTML='<p class="muted">В этой подборке нет упражнений. Измените запрос или фильтры.</p>'
     more.hidden=true
@@ -191,7 +192,7 @@ async function show(lib,{pick,replace,current,cardId}){
    root.scrollTop=top
   }
   refresh=(reset=false)=>{
-   if(reset){root.scrollTop=0;limit=36}
+   if(reset){root.scrollTop=0;limit=20}
    root.querySelectorAll('[data-tab]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.tab===tab))
    root.querySelectorAll('.ex-muscles button').forEach(n=>n.setAttribute('aria-pressed',!!filters['Группа']?.includes(n.textContent)))
    const chips=Object.entries(filters).flatMap(([k,a])=>a.map(v=>[k,v]))
@@ -311,7 +312,11 @@ async function show(lib,{pick,replace,current,cardId}){
    const metric=e.mode==='assist'?-s.weight:['weight','extra'].includes(e.mode)?s.weight:s.reps
    if(!old||metric>old.metric||metric===old.metric&&s.reps>old.s.reps)best.set(key,{metric,e,s})
   }
-  return `<p>Тренировок · ${new Set(history.map(r=>r.started)).size}</p>${[...best.values()].map(({e,s})=>`<p>Лучший результат · ${esc(description(e,s,false))}</p>`).join('')}${history.slice(0,6).map(r=>`<div class="line"><small>${esc(r.date)}</small>${r.sets.map(s=>esc(description(r.e,s,false))).join(' / ')}</div>`).join('')}`
+  const {e:latest}=history[0]
+  const points=history.filter(({e})=>e.mode===latest.mode&&e.factor===latest.factor&&e.unit===latest.unit&&e.equipment===latest.equipment).slice(0,12).reverse().map(({sets})=>Math.max(...sets.map(s=>['weight','extra'].includes(latest.mode)?s.weight:s.reps)))
+  const min=Math.min(...points),max=Math.max(...points)
+  const trend=points.length<2?'':`<small>Лучшие подходы · ${esc(['weight','extra'].includes(latest.mode)?latest.unit:latest.mode.startsWith('time')?'сек':latest.mode.startsWith('distance')?'м':'повт.')} · ${points[0]} → ${points.at(-1)}</small><svg viewBox="0 0 300 60" width="100%" aria-label="Динамика результатов"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${points.map((y,i)=>[5+i*290/(points.length-1),max===min?30:54-(y-min)*48/(max-min)].join(',')).join(' ')}"/></svg>`
+  return `${trend}<p>Тренировок · ${new Set(history.map(r=>r.started)).size}</p>${[...best.values()].map(({e,s})=>`<p>Лучший результат · ${esc(description(e,s,false))}</p>`).join('')}${history.slice(0,6).map(r=>`<div class="line"><small>${esc(r.date)}</small>${r.sets.map(s=>esc(description(r.e,s,false))).join(' / ')}</div>`).join('')}`
  }
  async function details(x){
   if(!x)return
@@ -321,7 +326,7 @@ async function show(lib,{pick,replace,current,cardId}){
   prefs.views=[x.id,...prefs.views.filter(y=>y!==x.id)].slice(0,60)
   save().catch(()=>{})
   const similar=lib.getExerciseAlternatives(x)
-  const related=similar.filter(y=>y.family===x.family).slice(0,5)
+  const related=similar.filter(y=>y.family&&y.family===x.family).slice(0,5)
   const others=similar.filter(y=>!related.includes(y)).slice(0,4)
   const section=(title,rows)=>rows.length?`<h3>${title}</h3>${rows.map(y=>tile(y)).join('')}`:''
   const [motion,start,steps,error,stabilizer]=lib.tech[x.family]||[x.motion,x.setup,x.steps]
@@ -375,6 +380,22 @@ async function show(lib,{pick,replace,current,cardId}){
     zoom.onclick=()=>zoom.classList.toggle('large')
    }
   }
+  if(current&&!identity(current)&&!current.libraryId&&current.id&&x.mode===current.mode){
+   const bind=document.createElement('button')
+   bind.className='btn full'
+   const matches=link=>link.ref===current.id&&link.signature===signature(current)
+   const linked=prefs.links?.find(matches)?.to===x.id
+   bind.textContent=linked?'Убрать связь с записью': 'Связать с «'+current.name+'»'
+   bind.onclick=()=>run(async()=>{
+    if(!await confirmBox(linked?'Убрать только связь с библиотекой?':'Сопоставить «'+current.name+'» с «'+x.name+'» для записей с этим ID и теми же параметрами?'))return
+    const old=prefs.links
+    prefs.links=(old||[]).filter(row=>!matches(row))
+    if(!linked)prefs.links.push({ref:current.id,signature:signature(current),to:x.id})
+    try{await save()}catch(e){prefs.links=old;throw e}
+    close()
+   })
+   el.querySelector('h1').after(bind)
+  }
   const add=el.querySelector('[data-add]')
   if(add)add.onclick=()=>{
    if(replace)return replacePage(x)
@@ -402,7 +423,8 @@ async function show(lib,{pick,replace,current,cardId}){
   if(data)state.custom.push(data)
   try{await saveMedia({put,del},true)}catch(e){state.custom=old;throw e}
   chosen.delete('local-'+key)
-  lib=await library(state.custom)
+  lib=await library(state.custom,state.exerciseLibrary)
+  if(replace&&initial)ranked=lib.getExerciseAlternatives(lib.getExerciseById(initial.id)||initial)
   while(stack.length>1)dispose()
   stack[0].el.hidden=false;tab='Свои';filters={};query=''
   stack[0].el.querySelector('input').value='';refresh(true)
@@ -473,6 +495,8 @@ async function show(lib,{pick,replace,current,cardId}){
  browse()
  if(!replace&&initial){await details(initial);stack.at(-1).direct=true}
  if(current&&!initial){
-  const input=stack[0].el.querySelector('input');query=input.value=current.name;refresh(true)
+  const input=stack[0].el.querySelector('input')
+  query=input.value=current.name.split(' или ')[0].split(' ').slice(0,2).join(' ')
+  refresh(true)
  }
 }

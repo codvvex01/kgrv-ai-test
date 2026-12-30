@@ -1,9 +1,13 @@
-import {legacy} from './legacy.js?v=kgrv-34-test-fd620341e62ba0a6'
-const signature=e=>JSON.stringify([e.name,e.equipment,e.muscle,e.mode])
+import {legacy} from './legacy.js?v=kgrv-34-test-85b3a63909773fac'
+export const signature=e=>JSON.stringify([e.name,e.equipment,e.muscle,e.mode])
 const old=new Map(legacy.map(([name,equipment,muscle,mode,id])=>[signature({name,equipment,muscle,mode}),id]))
-export const identity=e=>e.libraryId||old.get(signature(e))
-export function comparable(e){
- return JSON.stringify([identity(e)||[e.name,e.equipment,e.muscle],e.mode,e.factor])
+import {redirects} from './redirects.js?v=kgrv-34-test-85b3a63909773fac'
+export function identity(e,prefs){
+ const key=e.libraryId||old.get(signature(e))||prefs?.links?.find(x=>x.ref===e.id&&x.signature===signature(e))?.to
+ return Object.hasOwn(redirects,key)?redirects[key]:key
+}
+export function comparable(e,prefs){
+ return JSON.stringify([identity(e,prefs)||[e.name,e.equipment,e.muscle],e.mode,e.factor])
 }
 // Filled only from bundled data, never from a model response.
 const known=new Map()

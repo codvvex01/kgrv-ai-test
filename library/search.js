@@ -1,4 +1,4 @@
-import {identity,register} from './identity.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {identity,register} from './identity.js?v=kgrv-34-test-85b3a63909773fac'
 // The index lives only in this module. No personal records are sent to a search service.
 const latin='а:a б:b в:v г:g д:d е:e ж:zh з:z и:i й:i к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:kh ц:ts ч:ch ш:sh щ:shch ь: ъ: ы:y э:e ю:yu я:ya'
 const table=Object.fromEntries(latin.split(' ').map(p=>p.split(':')))
@@ -14,7 +14,7 @@ function near(a,b){
  return a.slice(i+Number(a.length===b.length))===b.slice(i+1)||
   (a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))
 }
-export function createLibrary(data,tech,custom=[]){
+export function createLibrary(data,tech,custom=[],prefs){
  const {gear,mus,groups}=data
  const rows=data.rows.map(x=>({...x,muscle:x.group,equipment:gear[x.tools[0]],motion:tech[x.family][0]}))
  register(rows)
@@ -31,7 +31,7 @@ export function createLibrary(data,tech,custom=[]){
   index.push({x,names,keys:words(main+' '+roman(main)),tags:words(meta),secondary:words(x.secondary.map(k=>mus[k]).join(' '))})
  }
  function searchExercises(query='',predicate=()=>true,loose=false){
-  const q=norm(query),parts=words(q).map(stem),results=[]
+  const q=norm(query).slice(0,200),parts=words(q).slice(0,12).map(stem),results=[]
   for(const {x,names,keys,tags,secondary} of index){
    if(!predicate(x))continue
    if(!q){results.push([0,x]);continue}
@@ -49,9 +49,10 @@ export function createLibrary(data,tech,custom=[]){
   }
   return results.sort((a,b)=>b[0]-a[0]).map(r=>r[1])
  }
- const getExerciseById=id=>byId.get(data.redirects[id]||id)
+ const getExerciseById=id=>byId.get(Object.hasOwn(data.redirects,id)?data.redirects[id]:id)
  function resolve(e){
-  if(identity(e))return getExerciseById(identity(e))
+  const key=identity(e,prefs)
+  if(key)return getExerciseById(key)
   const list=byName.get(norm(e.name))?.filter(x=>x.mode===e.mode&&x.group===e.muscle&&x.equipment===e.equipment)
   if(list?.length===1)return list[0]
  }
@@ -69,16 +70,17 @@ export function createLibrary(data,tech,custom=[]){
   getExercisesByMuscle:k=>rows.filter(x=>x.group===k||x.primary.includes(k)),
   getExercisesByEquipment:k=>rows.filter(x=>x.equipment===k||x.tools.includes(k)),getCustomExercises:()=>rows.filter(x=>x.local)}
 }
-let pending
+let pending,cached
 export const asset=path=>new URL(path+new URL(import.meta.url).search,import.meta.url)
 export async function json(path){
  const r=await fetch(asset(path),{credentials:'omit',redirect:'error'})
  if(!r.ok)throw Error('Нет локальной копии')
  return r.json()
 }
-export async function library(custom){
+export async function library(custom,prefs){
  pending??=Promise.all([json('index.json'),json('technique.json')]).catch(err=>{pending=null;throw err})
  const [data,tech]=await pending
  if(data.schema!==1)throw Error('Формат справочника')
- return createLibrary(data,tech,custom)
+ if(custom?.length||prefs?.links?.length)return createLibrary(data,tech,custom,prefs)
+ return cached??=createLibrary(data,tech)
 }

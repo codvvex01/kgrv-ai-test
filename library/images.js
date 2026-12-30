@@ -1,5 +1,5 @@
-import {media} from '../core.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {json} from './search.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {media} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
+import {json} from './search.js?v=kgrv-34-test-85b3a63909773fac'
 
 const base=new URL('./media/',import.meta.url),cacheName='exercise-art:'+base.href
 let metadata
@@ -23,9 +23,22 @@ async function load([name,size,hash],signal){
  return blob
 }
 export function pictures(el,lib){
- const urls=[],obs=new IntersectionObserver(events=>events.forEach(async({target, isIntersecting})=>{
+ let active=0,stopped=false
+ const queue=[],urls=[]
+ function drain(){
+  while(!stopped&&active<4&&queue.length){
+   const el=queue.shift()
+   if(!el.isConnected)continue
+   active++
+   display(el).finally(()=>{active--;drain()})
+  }
+ }
+ const obs=new IntersectionObserver(events=>events.forEach(({target, isIntersecting})=>{
   if(!isIntersecting)return
   obs.unobserve(target)
+  queue.push(target);drain()
+ }),{rootMargin:'100px'})
+ async function display(target){
   const {picture,idx,quality}=target.dataset,x=lib.getExerciseById(picture)
   try{
    let blob
@@ -36,13 +49,13 @@ export function pictures(el,lib){
      blob=await load(quality==='full'?frame.standard:frame.full)
     }
    }
-   if(!target.isConnected)return
+   if(stopped||!target.isConnected)return
    const url=URL.createObjectURL(blob)
    urls.push(url);target.src=url
   }catch{target.alt='Нет кадра'}
- }),{rootMargin:'100px'})
+ }
  el.querySelectorAll('img[data-picture]').forEach(n=>obs.observe(n))
- return ()=>{obs.disconnect();urls.forEach(u=>URL.revokeObjectURL(u))}
+ return ()=>{stopped=true;queue.length=0;obs.disconnect();urls.forEach(u=>URL.revokeObjectURL(u))}
 }
 export async function downloads(host,lib,settings,program){
  const {frames}=await artwork()

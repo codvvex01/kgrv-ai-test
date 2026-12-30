@@ -100,6 +100,18 @@ def verify(browser,engine):
  sel('[data-view]').click()
  sel('.ex-grid img[src]').first.evaluate('(n)=>n.decode()')
  shots('grid')
+ for width in [320,768,1280,390]:
+  p.set_viewport_size(dict(width=width,height=844))
+  assert p.evaluate('''async()=>{
+   const {presets,applyTheme}=await import('./themes.js'+v)
+   const el=document.querySelector('.ex-page')
+   for(const t of Object.values(presets)){
+    applyTheme(t)
+    if(el.scrollWidth>el.clientWidth+1)return false
+   }
+   applyTheme(presets.Original)
+   return Object.keys(presets).length===10
+  }'''),width
  sel('input').fill('Bench press')
  sel('.ex-main').first.click()
  sel('.ex-film img[src]').first.evaluate('(n)=>n.decode()')

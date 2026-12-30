@@ -1,6 +1,6 @@
-import {requirePlan} from './entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {signal} from './signals.js?v=kgrv-34-test-fd620341e62ba0a6'
-import {icon} from './icons.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {requirePlan} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {signal} from './signals.js?v=kgrv-34-test-85b3a63909773fac'
+import {icon} from './icons.js?v=kgrv-34-test-85b3a63909773fac'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
