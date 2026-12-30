@@ -1,7 +1,7 @@
-import {legacy} from './legacy.js?v=kgrv-34-test-85b3a63909773fac'
+import {legacy} from './legacy.js?v=kgrv-34-test-9765b59e5250356d'
 export const signature=e=>JSON.stringify([e.name,e.equipment,e.muscle,e.mode])
 const old=new Map(legacy.map(([name,equipment,muscle,mode,id])=>[signature({name,equipment,muscle,mode}),id]))
-import {redirects} from './redirects.js?v=kgrv-34-test-85b3a63909773fac'
+import {redirects} from './redirects.js?v=kgrv-34-test-9765b59e5250356d'
 export function identity(e,prefs){
  const key=e.libraryId||old.get(signature(e))||prefs?.links?.find(x=>x.ref===e.id&&x.signature===signature(e))?.to
  return Object.hasOwn(redirects,key)?redirects[key]:key

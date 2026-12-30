@@ -120,3 +120,25 @@
  .tr-tools .btn{font-size:min(.9275rem,5vw)}
  .tr-active .tr-kicker{font-size:min(.66rem,3.35vw)}
 }
+
+.tr-technique:empty{display:none}
+.tr-technique summary,.tr-technique>small{font-size:.77rem;line-height:1.55;color:var(--muted)}
+.tr-technique summary{padding:4px 0;cursor:pointer}
+.tr-pair{display:flex;gap:6px;justify-content:center}
+.tr-pair button{display:grid;place-items:center;overflow:hidden;background:#080808;border-radius:13px;width:50%;height:clamp(84px,11.8svh,148px);max-width:275px;min-width:0}
+.tr-pair button:disabled img{opacity:0}
+.tr-pair img{display:block;width:100%;height:clamp(84px,11.8svh,148px);object-fit:contain}
+dialog.tr-photo-zoom{position:fixed;inset:0;margin:auto;padding:0;border:0;border-radius:0;width:100%;max-width:none;height:100dvh;max-height:none;background:#050505;color:#fff}
+.tr-photo-zoom[open]{display:flex;flex-direction:column;justify-content:center;align-items:center}
+.tr-photo-zoom>button{margin:calc(10px + env(safe-area-inset-top)) 12px 8px auto;border:1px solid #fff5;border-radius:50%;font-size:26px;width:44px;min-height:44px}
+.tr-photo-zoom div{width:100%;min-height:0;overflow:auto;overscroll-behavior:contain}
+.tr-photo-zoom img{width:100%;max-height:73svh;display:block;object-fit:contain}
+.tr-photo-zoom.magnify img{width:210%;max-width:none;max-height:none}
+.tr-photo-zoom small{display:block;overflow-wrap:anywhere;max-width:60rem;padding:14px 18px calc(14px + env(safe-area-inset-bottom));font-size:.77rem;color:#ccc}
+
+@media(max-width:600px){
+ .tr-active:has(.tr-pair){gap:9px}
+ .tr-technique:has(.tr-pair){margin-top:-6px}
+}
+.tr-pair button:only-child{width:100%;max-width:324px}
+.tr-pair button{flex:1}

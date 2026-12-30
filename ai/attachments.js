@@ -1,6 +1,6 @@
-import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
-import {attachment,saveChat} from './store.js?v=kgrv-34-test-85b3a63909773fac'
-import {ApiError,bytes} from './api.js?v=kgrv-34-test-85b3a63909773fac'
+import {icon,esc,toast,confirmBox} from '../core.js?v=kgrv-34-test-9765b59e5250356d'
+import {attachment,saveChat} from './store.js?v=kgrv-34-test-9765b59e5250356d'
+import {ApiError,bytes} from './api.js?v=kgrv-34-test-9765b59e5250356d'
 
 const pictures='image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif'
 const docs='.pdf,.docx,.txt,.md,.xlsx,.csv,.pptx,.json,.html,.css,.js,.ts,.py,.xml'
@@ -133,7 +133,7 @@ export function pick(view){
    if([...current,...batch].reduce((n,f)=>n+f.size,0)>24*1024**2)return toast('Общий размер вложений — до 24 МБ.')
    edit(view,async(signal,status)=>{
     const files=current.slice(),add=[]
-    const {prepare}=await import('./files.js?v=kgrv-34-test-85b3a63909773fac')
+    const {prepare}=await import('./files.js?v=kgrv-34-test-9765b59e5250356d')
     for(const [i,file] of batch.entries()){
      signal.throwIfAborted()
      status.textContent='Обработка '+(i+1)+' из '+batch.length+'…'

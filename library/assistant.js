@@ -1,5 +1,5 @@
-import {state} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
-import {library} from './search.js?v=kgrv-34-test-85b3a63909773fac'
+import {state} from '../core.js?v=kgrv-34-test-9765b59e5250356d'
+import {library} from './search.js?v=kgrv-34-test-9765b59e5250356d'
 export async function suggestions(question,permissions){
  if(!permissions.training||!/упражнен|техник|замен|альтернатив|трениров|программ|жим|присед|тяга|подтягив|мышц|бицеп|дельт|гирей|хват|армрест/i.test(question))return []
  const custom=permissions.library&&/мо[иёе]|сво[иёе]|пользовательск/i.test(question)
@@ -12,6 +12,6 @@ export async function suggestions(question,permissions){
  if(/замен|альтернатив/i.test(question)&&items.length)items.splice(1,0,...lib.getExerciseAlternatives(items[0]).slice(0,4))
  return [...new Set(items)].slice(0,6).map((x,i)=>({
   name:x.name,muscle:x.group,equipment:x.equipment,mode:x.mode,
-  ...(!x.local?{reference:x.id,action:lib.tech[x.family][0],...(/техник|выполня/i.test(question)&&i<2?{steps:lib.tech[x.family].slice(1,4)}:{})}:{custom:x.id})
+  ...(!x.local?{reference:x.id,action:lib.tech[x.family][0],...(/техник|выполня/i.test(question)&&i<2?{steps:[x.cue,...lib.tech[x.family].slice(1,4)].filter(Boolean)}:{})}:{custom:x.id})
  }))
 }

@@ -1,7 +1,7 @@
-import {identity} from './library/identity.js?v=kgrv-34-test-85b3a63909773fac'
-import {need,lock} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
-import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-34-test-85b3a63909773fac'
-import { modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-34-test-85b3a63909773fac'
+import {identity} from './library/identity.js?v=kgrv-34-test-9765b59e5250356d'
+import {need,lock} from './entitlement.js?v=kgrv-34-test-9765b59e5250356d'
+import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-34-test-9765b59e5250356d'
+import { modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-34-test-9765b59e5250356d'
 
 export const weekdays = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье']
 export const clone = obj=>JSON.parse(JSON.stringify(obj))
@@ -159,7 +159,7 @@ function sortable(el,arr,redraw){
 
 const choices=values=>Object.fromEntries(values.map(x=>[x,x]))
 export async function chooseExercise(options={}){
- const {openLibrary}=await import('./library/view.js?v=kgrv-34-test-85b3a63909773fac')
+ const {openLibrary}=await import('./library/view.js?v=kgrv-34-test-9765b59e5250356d')
  return openLibrary(options)
 }
 
