@@ -1,4 +1,4 @@
-import {legacy} from './legacy.js?v=kgrv-34-test-e2072953e71119f2'
+import {legacy} from './legacy.js?v=kgrv-34-test-4b741bf620ece2dd'
 const signature=e=>JSON.stringify([e.name,e.equipment,e.muscle,e.mode])
 const old=new Map(legacy.map(([name,equipment,muscle,mode,id])=>[signature({name,equipment,muscle,mode}),id]))
 export const identity=e=>e.libraryId||old.get(signature(e))

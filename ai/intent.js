@@ -1,7 +1,7 @@
-import {today,id} from '../core.js?v=kgrv-34-test-e2072953e71119f2'
-import {add} from '../calendar.js?v=kgrv-34-test-e2072953e71119f2'
-import {messages} from './store.js?v=kgrv-34-test-e2072953e71119f2'
-import {ApiError,bytes} from './api.js?v=kgrv-34-test-e2072953e71119f2'
+import {today,id} from '../core.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {add} from '../calendar.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {messages} from './store.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {ApiError,bytes} from './api.js?v=kgrv-34-test-4b741bf620ece2dd'
 
 // Only an unresolved clarification can carry parameters into another turn.
 // The transcript owns the original text. Links point exclusively to user rows.

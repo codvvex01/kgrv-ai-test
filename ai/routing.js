@@ -1,7 +1,7 @@
-import {rules} from '../remote.js?v=kgrv-34-test-e2072953e71119f2'
-import {models} from './models.js?v=kgrv-34-test-e2072953e71119f2'
-import {loadRecord,modifyRecord} from './store.js?v=kgrv-34-test-e2072953e71119f2'
-import {ApiError} from './api.js?v=kgrv-34-test-e2072953e71119f2'
+import {rules} from '../remote.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {models} from './models.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {loadRecord,modifyRecord} from './store.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {ApiError} from './api.js?v=kgrv-34-test-4b741bf620ece2dd'
 export const modes={balanced:'Сбалансированный',quality:'Сложные задачи',speed:'Скорость'}
 export const stats=async()=>await loadRecord('usage')||[]
 export function record(row){

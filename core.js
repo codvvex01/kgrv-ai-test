@@ -1,6 +1,6 @@
-import {requirePlan} from './entitlement.js?v=kgrv-34-test-e2072953e71119f2'
-import {signal} from './signals.js?v=kgrv-34-test-e2072953e71119f2'
-import {icon} from './icons.js?v=kgrv-34-test-e2072953e71119f2'
+import {requirePlan} from './entitlement.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {signal} from './signals.js?v=kgrv-34-test-4b741bf620ece2dd'
+import {icon} from './icons.js?v=kgrv-34-test-4b741bf620ece2dd'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -52,7 +52,7 @@ export function confirmBox(message,okText='Подтвердить'){
  d.returnValue='';d.showModal()
  return new Promise(r=>d.onclose=()=>r(d.returnValue==='ok'))
 }
-export function fresh(){return {exerciseLibrary:null,daily:null,schema:1,created:today(),profile:{name:'',avatar:null},settings:{unit:'кг',step:2.5,autoRest:true,autofill:true,warmup:true,sound:true,vibrate:true,quality:'auto',glass:.9,motion:.9,opacity:.6,font:16},programs:[],activeId:'',history:[],session:null,custom:[],moves:[],measurements:[],photos:[],metrics:[],rest:null,watch:{elapsed:0,start:0,laps:[]},plates:{target:100,bar:20,stock:[[25,2],[20,4],[15,2],[10,2],[5,2],[2.5,2],[1.25,2]]}}}
+export function fresh(){return {daily:null,schema:1,created:today(),profile:{name:'',avatar:null},settings:{unit:'кг',step:2.5,autoRest:true,autofill:true,warmup:true,sound:true,vibrate:true,quality:'auto',glass:.9,motion:.9,opacity:.6,font:16},programs:[],activeId:'',history:[],session:null,custom:[],moves:[],measurements:[],photos:[],metrics:[],rest:null,watch:{elapsed:0,start:0,laps:[]},plates:{target:100,bar:20,stock:[[25,2],[20,4],[15,2],[10,2],[5,2],[2.5,2],[1.25,2]]}}}
 export const state=fresh()
 let db,revision=0,queue=Promise.resolve()
 function result(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
@@ -156,10 +156,10 @@ export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
 export async function replaceAll(next,put=[],wipe=false){
  await queue
  const prev=structuredClone(state)
- Object.assign(state,next)
+ Object.assign(state,{exerciseLibrary:null},next)
  try{
   await saveMedia({put,wipe},!wipe)
- }catch(e){Object.assign(state,prev);throw e}
+ }catch(e){Object.assign(state,{exerciseLibrary:null},prev);throw e}
 }
 
 export async function journal(){
