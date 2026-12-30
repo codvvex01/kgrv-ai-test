@@ -25,7 +25,11 @@ def verify(browser,engine):
  Handler.unavailable=False
  point(old or build)
  c=browser.new_context(viewport=dict(width=390,height=844),has_touch=True,is_mobile=engine!='firefox')
- c.route('https://**',lambda route:route.fulfill(status=503,body='{}',headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}))
+ c.add_init_script("""{
+  const request=window.fetch
+  window.fetch=(url,...args)=>new URL(url.url||url,location.href).origin===location.origin?
+   request(url,...args):Promise.resolve(new Response('{}',{status:503}))
+ }""")
  p=c.new_page()
  p.set_default_timeout(10000)
  errors=[]
@@ -143,7 +147,8 @@ def verify(browser,engine):
  else:
   p.close()
   p=c.new_page();p.on('pageerror',lambda e:errors.append(str(e)))
-  p.goto(url)
+  resp=p.goto(url)
+  print('restart',resp.status,resp.from_service_worker,p.evaluate('navigator.serviceWorker.controller?.state'),errors,flush=True)
  load()
  p.locator('[data-tab="1"]').click() if not p.get_by_text('Библиотека упражнений',exact=True).count() else None
  txt('Библиотека упражнений')
