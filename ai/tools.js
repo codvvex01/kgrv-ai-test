@@ -1,14 +1,14 @@
-import {state,today} from '../core.js?v=kgrv-34-test-c7d2fb8934832682'
-import {add,weekday,plan} from '../calendar.js?v=kgrv-34-test-c7d2fb8934832682'
-import {rows,isDate} from '../daily.js?v=kgrv-34-test-c7d2fb8934832682'
-import {eventsFor,states} from '../schedule.js?v=kgrv-34-test-c7d2fb8934832682'
-import {totals} from '../nutrition.js?v=kgrv-34-test-c7d2fb8934832682'
-import {volume} from '../stats.js?v=kgrv-34-test-c7d2fb8934832682'
-import {sharedData} from './workout.js?v=kgrv-34-test-c7d2fb8934832682'
-import {topics} from './memory.js?v=kgrv-34-test-c7d2fb8934832682'
+import {state,today} from '../core.js?v=kgrv-34-test-9765b59e5250356d'
+import {add,weekday,plan} from '../calendar.js?v=kgrv-34-test-9765b59e5250356d'
+import {rows,isDate} from '../daily.js?v=kgrv-34-test-9765b59e5250356d'
+import {eventsFor,states} from '../schedule.js?v=kgrv-34-test-9765b59e5250356d'
+import {totals} from '../nutrition.js?v=kgrv-34-test-9765b59e5250356d'
+import {volume} from '../stats.js?v=kgrv-34-test-9765b59e5250356d'
+import {sharedData} from './workout.js?v=kgrv-34-test-9765b59e5250356d'
+import {topics} from './memory.js?v=kgrv-34-test-9765b59e5250356d'
 
-import {writing,readable} from './access.js?v=kgrv-34-test-c7d2fb8934832682'
-export * from './access.js?v=kgrv-34-test-c7d2fb8934832682'
+import {writing,readable} from './access.js?v=kgrv-34-test-9765b59e5250356d'
+export * from './access.js?v=kgrv-34-test-9765b59e5250356d'
 const round=n=>Math.round(n*10)/10
 function dailyFood(dates){
  const days=new Map()

@@ -1,5 +1,5 @@
-import {modifyRecord,loadRecord} from './store.js?v=kgrv-34-test-c7d2fb8934832682'
-import {models} from './models.js?v=kgrv-34-test-c7d2fb8934832682'
+import {modifyRecord,loadRecord} from './store.js?v=kgrv-34-test-9765b59e5250356d'
+import {models} from './models.js?v=kgrv-34-test-9765b59e5250356d'
 
 const codes=['format','truncated','missing','permission','unsupported','stale','conflict','transaction','storage','api','cancelled','pending','applied','undone','clarify','validation','incomplete','planning','running']
 const known=new Set(Object.values(models).flat().map(x=>x[0]))

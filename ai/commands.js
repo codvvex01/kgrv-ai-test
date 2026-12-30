@@ -1,7 +1,7 @@
-import {exactName} from '../library/identity.js?v=kgrv-34-test-c7d2fb8934832682'
-import {id,state} from '../core.js?v=kgrv-34-test-c7d2fb8934832682'
-import {catalog,modes,weighted,exercise,makeSet} from '../catalog.js?v=kgrv-34-test-c7d2fb8934832682'
-import {validProgram} from '../editor.js?v=kgrv-34-test-c7d2fb8934832682'
+import {exactName} from '../library/identity.js?v=kgrv-34-test-9765b59e5250356d'
+import {id,state} from '../core.js?v=kgrv-34-test-9765b59e5250356d'
+import {catalog,modes,weighted,exercise,makeSet} from '../catalog.js?v=kgrv-34-test-9765b59e5250356d'
+import {validProgram} from '../editor.js?v=kgrv-34-test-9765b59e5250356d'
 
 // All indexes address the original snapshot, never a shifting array.
 export class PlanError extends Error{constructor(message){super(message);this.name='PlanError'}}
