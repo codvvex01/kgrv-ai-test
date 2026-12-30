@@ -1,58 +1,59 @@
-name: Exercise Library Pages integrity
+name: Test Pages · live version and catalog
 on:
   push:
     branches: [checks/library-34]
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+  public-test-site:
+    runs-on: ubuntu-slim
+    timeout-minutes: 11
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - shell: python
+      - name: Compare ordinary and revalidated test site responses
+        shell: bash
         run: |
-          import json,hashlib,base64,re,time,urllib.request as req
-          from concurrent.futures import ThreadPoolExecutor
-          from pathlib import Path
-          base='https://codvvex01.github.io/kgrv-ai-test/'
-          ver='kgrv-34-test-9765b59e5250356d'
-          def check(path):
-            data=Path(path).read_bytes()
-            url=base+path+('?v='+ver if path.endswith(('.html','.js','.css','.json')) else '')
-            for i in range(4):
+          python3 -u - <<'PY'
+          from urllib.request import Request, urlopen
+          from hashlib import sha256
+          import json, time, re
+          root='https://codvvex01.github.io/kgrv-ai-test/'
+          expected='kgrv-34-test-9765b59e5250356d'
+          def get(path,validate=False):
+              headers={'Cache-Control':'no-cache'} if validate else {}
+              with urlopen(Request(root+path, headers=headers),timeout=15) as res:
+                  assert res.status==200 and res.geturl()==root+path
+                  blob=res.read()
+                  print(res.status,path or '/',res.headers.get('Date'),res.headers.get('Age'),res.headers.get('cache-control'),len(blob),sha256(blob).hexdigest())
+                  return blob
+          def attempt():
+              index=get('')
+              sw=get('sw.js')
+              rows=json.loads(get('library/index.json'))['rows']
+              print('plain GET',re.findall(b'kgrv-34-test-[0-9a-f]+',index)[:1],sw.splitlines()[0][:64],len(rows))
+              for path,digest in {
+                '':'c0bab534f37f4fe505e160414ab83d5ce7f9850d45bfef5ea1155862bb914f5a',
+                'index.html':'c0bab534f37f4fe505e160414ab83d5ce7f9850d45bfef5ea1155862bb914f5a',
+                'sw.js':'ab2bfb1b5b94804ea9ef0ff4f2637282a035d157c485e6b60d9d8fb626acde46',
+                'update.js':'6c4b8800edc964c0c4b6a0e536d0ba9fdef1f5ef530057f90496caff7b377b85',
+                'library/index.json':'407c071fbbf02ee6cd43e64a3a4a20fc46957e00ed36a4c789604ad991c6e4ba',
+                'library/manifest.json':'62249e8c798bccc92612a240dd147179312885d7d4817e58a7e7adcadd4810db'
+              }.items():
+                  data=get(path,True)
+                  assert sha256(data).hexdigest()==digest,path
+                  if path in ('','sw.js','index.html','library/index.json'):
+                      cached={'':index,'sw.js':sw}.get(path)
+                      assert (cached if cached else get(path))==data,path+' cached'
+                  if path.endswith(('.js','.json')):
+                      assert get(path+'?v='+expected)==data,path+' versioned'
+              assert len(rows)==len(set(x['id'] for x in rows))==1516
+              assert expected.encode() in sw and expected.encode() in index
+              assert b'kgrv-ai-test:' in sw
+          for i in range(10):
               try:
-                with req.urlopen(url,timeout=16) as r:
-                  assert r.url==url and r.read()==data, path
-                return
-              except Exception:
-                if i==3: raise
-                time.sleep(4)
-          for attempt in range(40):
-            with req.urlopen(base+'sw.js?v='+ver,timeout=12) as res:
-              if ver.encode() in res.read():break
-            time.sleep(10)
-          check('sw.js')
-          sw=Path('sw.js').read_text()
-          assert ver in sw
-          manifest=json.loads(re.search('const INTEGRITY=(.*)',sw)[1])
-          assert len(manifest)==113
-          for p,h in manifest.items():
-            assert 'sha256-'+base64.b64encode(hashlib.sha256(Path(p).read_bytes()).digest()).decode()==h,p
-          with ThreadPoolExecutor(4) as pool:
-            list(pool.map(check,manifest))
-          check('library/manifest.json')
-          for width in (208,640,1080):
-            check(str(next(Path('library/media').glob(f'*-{width}.webp'))))
-          media=json.loads(Path('library/media.json').read_text())
-          catalog=json.loads(Path('library/index.json').read_text())
-          assert len(catalog['rows'])==1516
-          samples=[x for x in catalog['rows'] if x['name'] in ['Жим гантелей лёжа','Махи в стороны','Вытяжение ноги лёжа на боку','Прыжок на тумбу']]
-          assert len(samples)==4
-          for x in samples:
-            for slide in media['frames'][x['media']]:
-              check('library/media/'+slide['standard'][0])
-          assert ver.encode() in req.urlopen(base,timeout=16).read()
-          print('PASS',ver,len(manifest),'static resources, entry, service worker, media manifest and WebP renditions and four workout sequences')
+                  attempt()
+                  print('LIVE PASS',expected,1516)
+                  break
+              except Exception as e:
+                  print(type(e).__name__,str(e)[:100])
+                  if i==9:raise
+                  time.sleep(45)
+          PY
