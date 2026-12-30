@@ -1,12 +1,21 @@
-import {need,lock} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
-import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-34-test-2dcbbd785f537d50'
-import { modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {identity} from './library/identity.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {need,lock} from './entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
+import { state, save, id, esc, icon, toast, confirmBox, download } from './core.js?v=kgrv-34-test-fd620341e62ba0a6'
+import { modes, muscles, gear, target, weighted, loadLabel, makeSet, description } from './catalog.js?v=kgrv-34-test-fd620341e62ba0a6'
 
 export const weekdays = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье']
 export const clone = obj=>JSON.parse(JSON.stringify(obj))
 export const noun = (n,words=['подход','подхода','подходов']) => n+' '+words[n%100>10&&n%100<20 ? 2 : n%10===1 ? 0 : n%10>=2&&n%10<=4 ? 1 : 2]
 export const exerciseCount = d=>noun(d.exercises.length,['упражнение','упражнения','упражнений'])
 export const setCount = d=>noun(d.exercises.reduce((n,e)=>n+e.sets.length,0))
+export function portable(program){
+ const p=clone(program)
+ for(const d of p.days)for(const e of d.exercises){
+  const key=identity(e)
+  if(key)e.libraryId=key
+ }
+ return p
+}
 export function jsonFile(name,data){
   download('kgrv-'+name+'.json',new Blob([JSON.stringify({format:'KGRV_AI_TEST',version:1,...data},null,2)],{type:'application/json'}))
 }
@@ -150,7 +159,7 @@ function sortable(el,arr,redraw){
 
 const choices=values=>Object.fromEntries(values.map(x=>[x,x]))
 export async function chooseExercise(options={}){
- const {openLibrary}=await import('./library/view.js?v=kgrv-34-test-2dcbbd785f537d50')
+ const {openLibrary}=await import('./library/view.js?v=kgrv-34-test-fd620341e62ba0a6')
  return openLibrary(options)
 }
 
@@ -468,7 +477,7 @@ export function programs(backTo){
         return value
       })
       if(data.format!=='KGRV_AI_TEST'||data.version!==1||!validProgram(data.program))throw Error()
-      program=duplicate(data.program)
+      program=duplicate(portable(data.program))
       for(const day of program.days)for(const e of day.exercises)for(const s of e.sets){
         delete s.draft
         delete s.plan
@@ -502,7 +511,7 @@ export function programs(backTo){
             try{await save()}catch(err){state.programs.pop();throw err}
             refresh()
           },'copy')}
-          ${i('Экспорт программы',()=>jsonFile('программа',{program:p}),'download')}
+          ${i('Экспорт программы',()=>jsonFile('программа',{program:portable(p)}),'download')}
           ${i(p.archived?'Извлечь из архива':'Архивировать',async()=>{
             p.archived=!p.archived
             if(state.activeId===p.id)state.activeId=''

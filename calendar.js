@@ -1,5 +1,5 @@
-import {eventsFor,states} from './schedule.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {state,save,today,iso,dateLabel,id,esc,icon,sheet,closeSheet,go,toast} from './core.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {eventsFor,states} from './schedule.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {state,save,today,iso,dateLabel,id,esc,icon,sheet,closeSheet,go,toast} from './core.js?v=kgrv-34-test-fd620341e62ba0a6'
 export const weekday=d=>new Date(d+'T12:00').getDay()||7
 export const add=(date,n)=>{let d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return iso(d)}
 export const program=()=>state.programs.find(p=>p.id===state.activeId&&!p.archived)
@@ -31,7 +31,7 @@ export async function begin(item){
  if(state.session)return go(1)
  if(!item)return go(1,'programs')
  if(!item.day.exercises.length)return go(1,'programs')
- const {startWorkout}=await import('./training.js?v=kgrv-34-test-2dcbbd785f537d50')
+ const {startWorkout}=await import('./training.js?v=kgrv-34-test-fd620341e62ba0a6')
  closeSheet();await startWorkout(item.day,item.date,program().id)
 }
 export function calendar(date=today(),month=true,filter='Все'){
@@ -55,7 +55,7 @@ export function calendar(date=today(),month=true,filter='Все'){
  ${list.map((i,n)=>i.done?'':`<section class="stack line"><h3>${esc(i.day.name)}</h3><span class="muted small">${date<today()&&date>=state.created?'Пропущено':i.move?'Перенесено с '+dateLabel(i.from):'По плану'}</span><div class="grid2"><button data-begin="${n}" class="btn primary">${state.session?'Продолжить':'Начать'}</button><button class="btn" data-move="${n}">Перенести</button></div></section>`).join('')}
  </section></section>`)
  for(const b of d.querySelectorAll('[data-kind]'))b.onclick=()=>calendar(date,month,b.dataset.kind)
- for(const b of d.querySelectorAll('[data-event]'))b.onclick=async()=>{const {instance}=await import('./life.js?v=kgrv-34-test-2dcbbd785f537d50');instance(agenda[b.dataset.event])}
+ for(const b of d.querySelectorAll('[data-event]'))b.onclick=async()=>{const {instance}=await import('./life.js?v=kgrv-34-test-fd620341e62ba0a6');instance(agenda[b.dataset.event])}
  const tasks=(state.daily?.rows||[]).filter(r=>r.kind==='task')
  for(const b of d.querySelectorAll('[data-date]')){
   if(filter!=='Все'&&filter!=='Спорт')b.querySelector('i').hidden=true

@@ -1,14 +1,14 @@
-import {allows as enabledAI} from '../entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {need,plan} from '../entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {sheet,closeSheet,esc,download,confirmBox,go} from '../core.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {toggle,guard} from '../daily.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {models} from './models.js?v=kgrv-34-test-2dcbbd785f537d50'
-import * as db from './store.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {book,changeBook,entry,categories,reviewReason,sensitive,secret,sameSubject,normalize} from './memory.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {permissions as sources} from './workout.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {modes,stats} from './routing.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {insights} from './insights.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {allows as enabledAI} from '../entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {need,plan} from '../entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {sheet,closeSheet,esc,download,confirmBox,go} from '../core.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {toggle,guard} from '../daily.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {models} from './models.js?v=kgrv-34-test-fd620341e62ba0a6'
+import * as db from './store.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {book,changeBook,entry,categories,reviewReason,sensitive,secret,sameSubject,normalize} from './memory.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {domains,rights,writing,allows,registry,legacy} from './tools.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {permissions as sources} from './workout.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {modes,stats} from './routing.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {insights} from './insights.js?v=kgrv-34-test-fd620341e62ba0a6'
 
 const button=(key,title,cls='btn')=>'<button type="button" class="'+cls+'" data-evo="'+key+'">'+esc(title)+'</button>'
 const date=t=>new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
@@ -184,14 +184,14 @@ export function permissions(view){
  paint()
 }
 async function activity(view){
- const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-34-test-2dcbbd785f537d50').then(m=>m.lastAgentChange())])
+ const [usage,jobs,last]=await Promise.all([stats(),db.loadRecord('jobs'),import('../core.js?v=kgrv-34-test-fd620341e62ba0a6').then(m=>m.lastAgentChange())])
  if(!view.dialog.open)return
  const log=(jobs||[]).filter(j=>last?.id!==j.id||last.undone)
  if(last?.ops)log.unshift({...last,status:'applied'})
  const status={new:'Новая задача',clarify:'Уточнение',planning:'Формирование',running:'Выполнение',error:'Ошибка',pending:'Ожидает подтверждения',applied:'Выполнено',undone:'Отменено',cancelled:'Отклонено'}
  panel('Запросы и действия',button('diagnose','Экспорт диагностики','aiLink')+'<small>Без переписки, значений полей и данных профиля.</small><details open><summary>Планы агента</summary>'+log.map(j=>'<p class="line">'+date(j.at)+' · '+status[j.status]+'<br>'+j.ops.map(k=>registry[k].label).join(' · ')+'</p>').join('')+'</details>'+
   '<p>Последние запросы чата на устройстве · '+usage.length+'</p><small>Вход и выход в токенах указываются только по данным API. Тарифы недоступны.</small>'+
-  usage.map(x=>'<div class="line"><b>'+esc(x.model)+'</b><br><small>'+date(x.at)+' · '+(x.ok?'Ответ':x.cancelled?'Остановлено':'Ошибка')+(x.usage?' · вход '+x.usage.input+' · выход '+x.usage.output:'')+'</small></div>').join('')+back,{diagnose:async()=>{const {report}=await import('./diagnostics.js?v=kgrv-34-test-2dcbbd785f537d50');download('kgrv-diagnostics.json',new Blob([JSON.stringify(await report(),null,2)],{type:'application/json'}))},back:()=>tools(view)})
+  usage.map(x=>'<div class="line"><b>'+esc(x.model)+'</b><br><small>'+date(x.at)+' · '+(x.ok?'Ответ':x.cancelled?'Остановлено':'Ошибка')+(x.usage?' · вход '+x.usage.input+' · выход '+x.usage.output:'')+'</small></div>').join('')+back,{diagnose:async()=>{const {report}=await import('./diagnostics.js?v=kgrv-34-test-fd620341e62ba0a6');download('kgrv-diagnostics.json',new Blob([JSON.stringify(await report(),null,2)],{type:'application/json'}))},back:()=>tools(view)})
 }
 export async function auto(view){
  if(!need('ai'))return

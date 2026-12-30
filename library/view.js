@@ -1,9 +1,9 @@
-import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {need} from '../entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {library,norm,asset} from './search.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {anatomy} from './map.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {need} from '../entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {library,norm,asset} from './search.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {anatomy} from './map.js?v=kgrv-34-test-fd620341e62ba0a6'
 
 const unique=a=>[...new Set(a.filter(Boolean))]
 const level=['','Начальный','Средний','Продвинутый']
@@ -119,6 +119,7 @@ async function show(lib,{pick,replace,current,cardId}){
    <button class="circle" data-filter aria-label="Фильтры"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M3 7H8M13 7H21M3 17H13M18 17H21"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></div>
    <div class="ex-strip">${tabs.map(t=>`<button data-tab="${t}">${t}</button>`).join('')}</div>
    <div class="ex-pills"></div></div>
+   <div class="ex-strip ex-muscles">${unique(Object.values(lib.groups)).map(g=>`<button>${esc(g)}</button>`).join('')}</div>
    <div class="between"><strong data-count></strong><button class="ex-link" data-view></button></div>
    <div data-context></div><div class="ex-list"></div><button class="btn full" data-more>Ещё</button>`,
    `<button aria-label="Создать своё упражнение" data-create>${icon('plus')}</button><button aria-label="Меню библиотеки" data-menu>•••</button>`,'ex-browser')
@@ -128,28 +129,71 @@ async function show(lib,{pick,replace,current,cardId}){
   foot.onclick=e=>{if(e.target.closest('[data-submit]'))run(()=>commit([...chosen.values()]))}
   $('[data-create]').onclick=()=>custom()
   $('[data-menu]').onclick=menu
+  $('.ex-muscles').onclick=e=>{
+   if(e.target.tagName!=='BUTTON')return
+   const name=e.target.textContent
+   filters['Группа']=filters['Группа']?.includes(name)?[]:[name]
+   refresh(true)
+  }
   $('[data-filter]').onclick=()=>filterPage()
   $('[data-view]').onclick=()=>{prefs.grid=!prefs.grid;save().catch(()=>{});refresh()}
   $('input').oninput=e=>{query=e.target.value;refresh(true)}
   $('.ex-strip').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;refresh(true)}}
-  let results=[],limit=36,clean,observer
+  let results=[],limit=36,observer
   const more=$('[data-more]')
-  more.onclick=()=>{limit+=36;render()}
+  more.onclick=()=>{const old=limit;limit+=36;append(old)}
+  const batches=new Map()
+  const windowing=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    const box=entry.target,batch=batches.get(box)
+    if(!batch)continue
+    if(entry.isIntersecting&&!box.childElementCount)mount(box,batch)
+    if(!entry.isIntersecting&&box.childElementCount&&!root.hidden&&!box.contains(document.activeElement)){
+     const height=box.offsetHeight
+     if(!height)continue
+     box.style.height=height+'px'
+     batch.free?.();box.replaceChildren()
+    }
+   }
+  },{root,rootMargin:'900px'})
+  function mount(box,batch){
+   box.style.height=''
+   box.innerHTML=batch.rows.map(x=>tile(x,true)).join('')
+   batch.free=pictures(box,lib)
+  }
+  function append(offset){
+   const rows=results.slice(offset,offset+36)
+   if(rows.length){
+    const box=document.createElement('div'),batch={rows}
+    if(prefs.grid)box.className='ex-grid'
+    list.append(box);batches.set(box,batch)
+    mount(box,batch);windowing.observe(box)
+   }
+   more.hidden=limit>=results.length
+  }
+  const clean=()=>{
+   windowing.disconnect()
+   for(const b of batches.values())b.free?.()
+   batches.clear()
+  }
   observer=new IntersectionObserver(a=>{if(a.some(e=>e.isIntersecting)&&!more.hidden&&root.isConnected&&!root.hidden)more.click()},{root,rootMargin:'180px'})
   observer.observe(more)
   p.clean=()=>{observer.disconnect();clean?.()}
   function render(){
    const top=root.scrollTop
    clean?.()
-   list.classList.toggle('ex-grid',prefs.grid)
-   list.innerHTML=results.slice(0,limit).map(x=>tile(x,true)).join('')||'<p class="muted">В этой подборке нет упражнений. Измените запрос или фильтры.</p>'
-   clean=pictures(list,lib)
-   more.hidden=limit>=results.length
+   list.replaceChildren()
+   for(let i=0;i<Math.min(limit,results.length);i+=36)append(i)
+   if(!results.length){
+    list.innerHTML='<p class="muted">В этой подборке нет упражнений. Измените запрос или фильтры.</p>'
+    more.hidden=true
+   }
    root.scrollTop=top
   }
-  p.refresh=refresh=(reset=false)=>{
+  refresh=(reset=false)=>{
    if(reset){root.scrollTop=0;limit=36}
    root.querySelectorAll('[data-tab]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.tab===tab))
+   root.querySelectorAll('.ex-muscles button').forEach(n=>n.setAttribute('aria-pressed',!!filters['Группа']?.includes(n.textContent)))
    const chips=Object.entries(filters).flatMap(([k,a])=>a.map(v=>[k,v]))
    $('.ex-pills').innerHTML=chips.map(([,v],j)=>`<button data-remove="${j}">${esc(v)} ×</button>`).join('')+(chips.length?'<button data-reset>Сбросить</button>':'')
    $('.ex-pills').onclick=e=>{
@@ -182,6 +226,7 @@ async function show(lib,{pick,replace,current,cardId}){
    foot.hidden=!chosen.size
    foot.innerHTML=`<small>Выбрано · ${chosen.size}</small><button class="btn primary" data-submit>Добавить ${chosen.size} ${chosen.size%100>=11&&chosen.size%100<=14?'упражнений':chosen.size%10===1?'упражнение':[2,3,4].includes(chosen.size%10)?'упражнения':'упражнений'}</button>`
   }
+  p.refresh=()=>{if(tab==='Просмотры'||tab==='Избранное')refresh();else footer()}
   p.footer=footer
   refresh()
  }
@@ -191,7 +236,7 @@ async function show(lib,{pick,replace,current,cardId}){
   'Оборудование':x=>[x.equipment,...x.tools.map(k=>lib.gear[k])],
   'Категория':x=>[x.category,x.home&&'Домашние'],
   'Сложность':x=>[level[x.level]],'Движение':x=>[x.motion],'Нагрузка':x=>[modes[x.mode]],
-  'Особенности':x=>[kind(x),x.one?'Одностороннее':x.one===false?'Двустороннее':null,x.mode.startsWith('time')&&!['run','rope','cycle'].includes(x.family)&&'Статика',x.home&&'Дома',x.mode==='body'&&'Без отягощения'],
+  'Особенности':x=>[kind(x),x.one?'Одностороннее':x.one===false?'Двустороннее':null,x.mode.startsWith('time')&&!['run','rope','cycle','elliptical','climb','interval','ropewave'].includes(x.family)?'Статика':'Динамика',x.equipment==='Собственный вес'&&x.tools.length<=1&&'Без оборудования',x.home&&'Дома',x.mode==='body'&&'Без отягощения'],
   'Подборка':x=>[has(x)&&'С изображением',x.pics?.length&&'С фото',x.local&&'Свои',isStar(x)&&'Избранное',usage.has(x.id)&&'Уже использовал']
  }
  function filterPage(){

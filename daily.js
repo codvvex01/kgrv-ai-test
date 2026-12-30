@@ -1,7 +1,7 @@
-import {taskKey} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {taskType,requirePlan,plan} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {add} from './calendar.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {taskKey} from './entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {taskType,requirePlan,plan} from './entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {state,id,commitDaily,programRevision,today,iso,toast,esc,icon,sheet,closeSheet} from './core.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {add} from './calendar.js?v=kgrv-34-test-fd620341e62ba0a6'
 
 export const blank=()=>({version:1,rows:[],groups:['Завтрак','Обед','Ужин','Перекус'],water:true,quick:[200,350,500],hidden:[],operations:[]})
 export const data=()=>state.daily||blank()
@@ -69,7 +69,7 @@ export async function put(row,old,files=[],extra){
 export async function remove(row){
  const files=[]
  if(row.images?.length){
-  const {media}=await import('./core.js?v=kgrv-34-test-2dcbbd785f537d50')
+  const {media}=await import('./core.js?v=kgrv-34-test-fd620341e62ba0a6')
   for(const k of row.images){const blob=await media(k);if(blob)files.push([k,blob])}
  }
  const rev=await change(next=>{

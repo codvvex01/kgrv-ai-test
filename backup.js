@@ -1,8 +1,8 @@
-import {safeTree,validateDaily} from './validation.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {validLook} from './themes.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {validAudio,inspectSound,fileLimit} from './signals.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {validProgram,validExercise} from './editor.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {safeTree,validateDaily} from './validation.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {validLook} from './themes.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {validAudio,inspectSound,fileLimit} from './signals.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {validProgram,validExercise} from './editor.js?v=kgrv-34-test-fd620341e62ba0a6'
 const lists=['programs','history','custom','moves','measurements','photos','metrics']
 const str=x=>typeof x==='string',num=x=>Number.isFinite(x)&&x>=0
 const date=x=>str(x)&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x
@@ -40,8 +40,8 @@ function validate(v){
 const audioKeys=v=>(v.settings.audio?.files||[]).map(f=>f.id)
 const keys=v=>[...v.custom.flatMap(x=>x.pics||[]),...audioKeys(v),...(v.daily?.rows||[]).flatMap(r=>r.images||[]),v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])].filter(Boolean)
 async function codec(data){
- if(typeof Worker==='undefined')return (await import('./backup-codec.js?v=kgrv-34-test-2dcbbd785f537d50')).archive(data)
- const worker=new Worker(new URL('./backup-codec.js?v=kgrv-34-test-2dcbbd785f537d50',import.meta.url),{type:'module'})
+ if(typeof Worker==='undefined')return (await import('./backup-codec.js?v=kgrv-34-test-fd620341e62ba0a6')).archive(data)
+ const worker=new Worker(new URL('./backup-codec.js?v=kgrv-34-test-fd620341e62ba0a6',import.meta.url),{type:'module'})
  let timer
  try{
   return await new Promise((ok,no)=>{

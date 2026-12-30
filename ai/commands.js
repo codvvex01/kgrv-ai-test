@@ -1,7 +1,7 @@
-import {exactName} from '../library/identity.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {id,state} from '../core.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {catalog,modes,weighted,exercise,makeSet} from '../catalog.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {validProgram} from '../editor.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {exactName} from '../library/identity.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {id,state} from '../core.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {catalog,modes,weighted,exercise,makeSet} from '../catalog.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {validProgram} from '../editor.js?v=kgrv-34-test-fd620341e62ba0a6'
 
 // All indexes address the original snapshot, never a shifting array.
 export class PlanError extends Error{constructor(message){super(message);this.name='PlanError'}}
@@ -50,30 +50,32 @@ function patch(e,op){
   if(own(op,'rest'))s.rest=number(op.rest,0,1800)
  }
 }
-function buildExercise(o,unit){
+function buildExercise(o,unit,registry){
  fields(o,['name','mode','unit','muscle','equipment',...spec])
- const name=title(o.name),indexed=exactName(name),known=indexed||catalog.find(c=>c.name===name)
+ const name=title(o.name),indexed=registry&&(exactName(name)||registry.find(x=>x.name===name)),known=indexed||catalog.find(c=>c.name===name)
+ if(registry)check(indexed,'«'+name+'» не найдено. Выберите точное название из библиотеки или создайте своё упражнение.')
  const mode=own(o,'mode')?o.mode:known?.mode||'weight'
  check(typeof mode==='string'&&own(modes,mode))
  if(own(o,'unit'))check(['кг','фунт'].includes(o.unit))
  const e=exercise({name,mode,muscle:own(o,'muscle')?title(o.muscle):known?.muscle||'Другое',
   equipment:own(o,'equipment')?title(o.equipment):known?.equipment||'Другое'},o.unit||unit,[makeSet()])
  check(['sets','reps','rest'].every(k=>own(o,k)))
- if(indexed&&e.muscle===indexed.group&&e.equipment===indexed.equipment&&mode===indexed.mode){
+ if(indexed){
+  check(e.muscle===indexed.group&&e.equipment===indexed.equipment&&mode===indexed.mode,'Нагрузка или инвентарь отличаются от карточки «'+name+'». Уточните вариант.')
   e.libraryId=indexed.id
-  if(indexed.one)e.factor=1
+  if(indexed.one||indexed.local||/одн|гантелью|гантели двумя/i.test(name))e.factor=1
  }
  patch(e,o)
  return e
 }
-function buildDay(o,unit){
+function buildDay(o,unit,registry){
  fields(o,['name','weekday','exercises'])
  return {id:id(),name:title(o.name),weekday:number(o.weekday,1,7),
-  exercises:array(o.exercises,20).map(e=>buildExercise(e,unit))}
+  exercises:array(o.exercises,20).map(e=>buildExercise(e,unit,registry))}
 }
-function create(o,unit){
+function create(o,unit,registry){
  fields(o,['name','days'])
- const p={id:id(),name:title(o.name),archived:false,days:array(o.days,7).map(d=>buildDay(d,unit))}
+ const p={id:id(),name:title(o.name),archived:false,days:array(o.days,7).map(d=>buildDay(d,unit,registry))}
  check(validProgram(p))
  return p
 }
@@ -109,7 +111,7 @@ function reduceLoad(p,o){
 }
 
 // No dynamic property paths, state references or IDs supplied by the model.
-export function planChange(command,targetId,source=state){
+export function planChange(command,targetId,source=state,registry=null){
  fields(command,['target','ops'])
  check(typeof command.target==='string'&&/^(active|new|p[1-9]\d*)$/.test(command.target))
  const ops=array(command.ops,50),unit=source.settings.unit
@@ -136,7 +138,7 @@ export function planChange(command,targetId,source=state){
   switch(o.op){
    case 'create':
     fields(o,['op','name','days']);check(fresh&&i===0)
-    next=create({name:o.name,days:o.days},unit)
+    next=create({name:o.name,days:o.days},unit,registry)
     break
    case 'copy':case 'deload':
     fields(o,o.op==='copy'?['op','name']:['op','name','percent'])
@@ -154,7 +156,7 @@ export function planChange(command,targetId,source=state){
     break
    case 'rebuild':
     fields(o,['op','days','name']);check(i===0&&!fresh)
-    next.days=array(o.days,7).map(d=>buildDay(d,unit))
+    next.days=array(o.days,7).map(d=>buildDay(d,unit,registry))
     if(own(o,'name'))next.name=title(o.name)
     kind='rebuild'
     break
@@ -168,7 +170,7 @@ export function planChange(command,targetId,source=state){
    }
    case 'addDay':
     fields(o,['op','value','position'])
-    insert(next.days,buildDay(o.value,unit),o.position)
+    insert(next.days,buildDay(o.value,unit,registry),o.position)
     break
    case 'restDay':
     fields(o,['op','weekday'])
@@ -184,7 +186,7 @@ export function planChange(command,targetId,source=state){
    }
    case 'add':
     fields(o,['op','day','value','position'])
-    insert(findDay(o.day).exercises,buildExercise(o.value,unit),o.position)
+    insert(findDay(o.day).exercises,buildExercise(o.value,unit,registry),o.position)
     break
    case 'remove':case 'replace':case 'move':{
     const extra=o.op==='replace'?['value']:o.op==='move'?['toDay','position']:[]
@@ -192,7 +194,7 @@ export function planChange(command,targetId,source=state){
     const [d,e,index]=findExercise(o)
     d.exercises.splice(index,1)
     if(o.op==='replace'){
-     const replacement=buildExercise(o.value,unit)
+     const replacement=buildExercise(o.value,unit,registry)
      replacement.id=e.id
      d.exercises.splice(index,0,replacement)
     }

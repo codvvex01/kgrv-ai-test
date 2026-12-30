@@ -1,9 +1,9 @@
-import {comparable} from './library/identity.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {allows} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {need,lock,plan as accessPlan} from './entitlement.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {pickers,fillRange} from './controls.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {state,today,iso,esc,icon,go} from './core.js?v=kgrv-34-test-2dcbbd785f537d50'
-import {add} from './calendar.js?v=kgrv-34-test-2dcbbd785f537d50'
+import {comparable} from './library/identity.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {allows} from './entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {need,lock,plan as accessPlan} from './entitlement.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {pickers,fillRange} from './controls.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {state,today,iso,esc,icon,go} from './core.js?v=kgrv-34-test-fd620341e62ba0a6'
+import {add} from './calendar.js?v=kgrv-34-test-fd620341e62ba0a6'
 const decimal=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2})
 export const fmt=n=>decimal.format(n)
 const kg=(e,s)=>Number(s.weight)*(e.unit==='фунт'?.45359237:1)*(e.factor||1)
