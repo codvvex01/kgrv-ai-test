@@ -1,14 +1,14 @@
-import {consent} from './remote.js?v=kgrv-33-test-107372c6840d5c40'
-import {plan,need,restoreStyle,paused} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {data,form,change,toggle as cardSwitch} from './daily.js?v=kgrv-33-test-107372c6840d5c40'
-import {closeSheet} from './core.js?v=kgrv-33-test-107372c6840d5c40'
-import {supportsVibration,updateVolume} from './signals.js?v=kgrv-33-test-107372c6840d5c40'
-import {state,save,saveMedia,id,media,esc,icon,sheet,toast,go} from './core.js?v=kgrv-33-test-107372c6840d5c40'
-import {apply} from './appearance.js?v=kgrv-33-test-107372c6840d5c40'
-import {resizePhoto} from './diary.js?v=kgrv-33-test-107372c6840d5c40'
-import {exportBackup,importBackup,rollback,wipe} from './backup.js?v=kgrv-33-test-107372c6840d5c40'
-import {pickers,fillRange} from './controls.js?v=kgrv-33-test-107372c6840d5c40'
-import {refreshCard} from './premium.js?v=kgrv-33-test-107372c6840d5c40'
+import {consent} from './remote.js?v=kgrv-34-test-85b3a63909773fac'
+import {plan,need,restoreStyle,paused} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {data,form,change,toggle as cardSwitch} from './daily.js?v=kgrv-34-test-85b3a63909773fac'
+import {closeSheet} from './core.js?v=kgrv-34-test-85b3a63909773fac'
+import {supportsVibration,updateVolume} from './signals.js?v=kgrv-34-test-85b3a63909773fac'
+import {state,save,saveMedia,id,media,esc,icon,sheet,toast,go} from './core.js?v=kgrv-34-test-85b3a63909773fac'
+import {apply} from './appearance.js?v=kgrv-34-test-85b3a63909773fac'
+import {resizePhoto} from './diary.js?v=kgrv-34-test-85b3a63909773fac'
+import {exportBackup,importBackup,rollback,wipe} from './backup.js?v=kgrv-34-test-85b3a63909773fac'
+import {pickers,fillRange} from './controls.js?v=kgrv-34-test-85b3a63909773fac'
+import {refreshCard} from './premium.js?v=kgrv-34-test-85b3a63909773fac'
 export function profile(host){
  const s=state.settings,p=state.profile
  const options=(label,k,items)=>`<div class="setting">${label}<select data-caption="${label}" data-pref="${k}">${Object.entries(items).map(([v,n])=>`<option value="${v}" ${s[k]===v?'selected':''}>${n}</option>`).join('')}</select></div>`
@@ -38,7 +38,7 @@ export function profile(host){
  <div class="group">${link('backup','Полная копия с фото','download')}${link('lite','Копия без фотографий','copy')}${link('import','Импорт копии','upload')}<input type="file" id="file" accept=".json,application/json" hidden>${link('undo','Локальный снимок','history')}</div>
  <p>Данные хранятся на устройстве. Браузер может очистить хранилище. Сохраняйте копии отдельно. Переписки, вложения чатов и сессия не входят в копию профиля. Экспорт текста доступен в истории ИИ.</p>
  <div class="group">${link('wipe','Очистить данные','trash')}</div></section>
- </div><p class="muted small">kgrv · 3.3 · Тест · отдельные локальные данные · Control Center</p></section>`
+ </div><p class="muted small">kgrv · 3.4 · Exercise Library · Тест</p></section>`
  refreshCard()
  pickers(host)
  const $=q=>host.querySelector(q)
@@ -77,7 +77,7 @@ export function profile(host){
  })
  const openStudio=async mode=>{
   try{
-   const {openStudio}=await import('./studio.js?v=kgrv-33-test-107372c6840d5c40')
+   const {openStudio}=await import('./studio.js?v=kgrv-34-test-85b3a63909773fac')
    if(host.isConnected)await openStudio(mode,()=>{refreshCard();for(const n of host.querySelectorAll('[data-pref][type=checkbox]'))n.checked=s[n.dataset.pref]})
   }catch{toast('Не удалось открыть настройки. Проверьте обновление приложения.')}
  }
@@ -90,7 +90,7 @@ export function profile(host){
   switches.classList.add('modulePrefs')
  }
  $('#privacy').onclick=()=>{
-  import('./ai/shell.js?v=kgrv-33-test-107372c6840d5c40').then(m=>m.openAssistant('claude',true,true))
+  import('./ai/shell.js?v=kgrv-34-test-85b3a63909773fac').then(m=>m.openAssistant('claude',true,true))
  }
  $('#colors').onclick=()=>openStudio('colors')
  $('#sounds').onclick=()=>openStudio('sounds')

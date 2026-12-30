@@ -35,15 +35,16 @@ const template = [
   ]]
 ]
 
-import { id } from './core.js?v=kgrv-33-test-107372c6840d5c40'
+import { id } from './core.js?v=kgrv-34-test-85b3a63909773fac'
 
-export const modes = { weight:'Вес', body:'Свой вес', extra:'Свой вес + груз', time:'Время', distance:'Дистанция' }
-export const target = e => ({time:'сек',distance:'м'}[e.mode] || 'повт.')
-export const weighted = e => ['weight','extra'].includes(e.mode)
-export const loadLabel = e => (e.mode === 'extra' ? '+' : '') + e.unit + (e.factor === 2 ? ' × 2' : '')
+export const modes = { weight:'Вес', body:'Свой вес', extra:'Свой вес + груз', time:'Время', distance:'Дистанция', assist:'Противовес',timeWeight:'Время и вес',distanceWeight:'Дистанция и вес' }
+export const target = e => ({time:'сек',timeWeight:'сек',distance:'м',distanceWeight:'м'}[e.mode] || 'повт.')
+export const weighted = e => ['weight','extra','assist','timeWeight','distanceWeight'].includes(e.mode)
+export const loadLabel = e => (e.mode === 'extra' ? '+' : e.mode==='assist'?'помощь ':'') + e.unit + (e.factor === 2 ? ' × 2' : '')
 export const description = (e,s,range=true) => {
   const count = s.reps + (range && s.max > s.reps ? '–'+s.max : '') + ' ' + target(e)
-  return (weighted(e) && s.weight != null ? s.weight+' '+loadLabel(e)+' · ' : '') + count
+  const timing=e.mode.startsWith('distance')&&s.seconds>0&&s.reps>0?' · '+s.seconds+' с · '+(s.reps*3.6/s.seconds).toFixed(1)+' км/ч · '+(s.seconds*1000/s.reps/60).toFixed(2)+' мин/км':''
+  return (weighted(e) && s.weight != null ? s.weight+' '+loadLabel(e)+' · ' : '') + count+timing
 }
 export function makeSet(reps=10,max=reps,rest=90) {
   return {id:id(), weight:null, reps, max, rest, warmup:false, done:false}
@@ -73,7 +74,7 @@ export const catalog = Array.from(new Map(basic.map(([name,muscle,equipment,mode
 ])).values())
 export const muscles = [...new Set(catalog.map(x=>x.muscle))]
 export const gear = [...new Set(catalog.map(x=>x.equipment))]
-export function exercise(x,unit='кг',sets=[makeSet(x.mode==='time'?30:x.mode==='distance'?100:10)]) {
+export function exercise(x,unit='кг',sets=[makeSet(x.mode.startsWith('time')?30:x.mode.startsWith('distance')?100:10)]) {
   return {...x,id:id(),unit,factor:x.equipment==='Гантели' && !x.name.startsWith('Тяга гантели') ? 2 : 1,sets}
 }
 export function seed(){

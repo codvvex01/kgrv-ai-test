@@ -1,6 +1,6 @@
-import {assistantTheme} from '../themes.js?v=kgrv-33-test-107372c6840d5c40'
-import {icon,toast} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
-import {assistants,mark} from './models.js?v=kgrv-33-test-107372c6840d5c40'
+import {assistantTheme} from '../themes.js?v=kgrv-34-test-85b3a63909773fac'
+import {icon,toast} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
+import {assistants,mark} from './models.js?v=kgrv-34-test-85b3a63909773fac'
 
 export const action=(act,glyph,title,cls='')=>`<button type="button" class="${cls}" data-action="${act}" aria-label="${title}" title="${title}">${icon(glyph,20)}</button>`
 
@@ -21,7 +21,7 @@ export function layout(name){
   </div>`
 }
 let module
-const load=()=>module??=import('./chat.js?v=kgrv-33-test-107372c6840d5c40').catch(e=>{module=null;throw e})
+const load=()=>module??=import('./chat.js?v=kgrv-34-test-85b3a63909773fac').catch(e=>{module=null;throw e})
 const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
 idle(()=>load().catch(()=>{}))
 

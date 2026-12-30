@@ -1,6 +1,6 @@
-import {requirePlan} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {signal} from './signals.js?v=kgrv-33-test-107372c6840d5c40'
-import {icon} from './icons.js?v=kgrv-33-test-107372c6840d5c40'
+import {requirePlan} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {signal} from './signals.js?v=kgrv-34-test-85b3a63909773fac'
+import {icon} from './icons.js?v=kgrv-34-test-85b3a63909773fac'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -137,7 +137,7 @@ export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
     // Retain media of current and previous snapshots only. Explicit photo
     // deletion still removes both sizes immediately in this transaction.
     data.put(old.value,'previous')
-    const retained=new Set([value,old.value].flatMap(v=>[v.profile.avatar,...(v.daily?.rows||[]).flatMap(r=>r.images||[]),...v.photos.flatMap(p=>[p.id,p.thumb]),...(v.settings.audio?.files||[]).map(f=>f.id)]))
+    const retained=new Set([value,old.value].flatMap(v=>[v.profile.avatar,...v.custom.flatMap(e=>e.pics||[]),...(v.daily?.rows||[]).flatMap(r=>r.images||[]),...v.photos.flatMap(p=>[p.id,p.thumb]),...(v.settings.audio?.files||[]).map(f=>f.id)]))
     const all=files.getAllKeys()
     all.onsuccess=()=>{for(const key of all.result)if(!retained.has(key))files.delete(key)}
    }
@@ -156,16 +156,16 @@ export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
 export async function replaceAll(next,put=[],wipe=false){
  await queue
  const prev=structuredClone(state)
- Object.assign(state,next)
+ Object.assign(state,{exerciseLibrary:null},next)
  try{
   await saveMedia({put,wipe},!wipe)
- }catch(e){Object.assign(state,prev);throw e}
+ }catch(e){Object.assign(state,{exerciseLibrary:null},prev);throw e}
 }
 
 export async function journal(){
  const key='migration:genesis:1'
  if(await read(key))return
- const refs=[state.profile.avatar,...state.photos.flatMap(p=>[p.id,p.thumb]),...(state.settings.audio?.files||[]).map(r=>r.id)].filter(Boolean)
+ const refs=[state.profile.avatar,...state.custom.flatMap(e=>e.pics||[]),...state.photos.flatMap(p=>[p.id,p.thumb]),...(state.settings.audio?.files||[]).map(r=>r.id)].filter(Boolean)
  const t=db.transaction(['data','media'],'readwrite')
  const saved=new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(Error('Не удалось проверить хранилище. Сохраните копию в профиле.'))})
  const files=t.objectStore('media')

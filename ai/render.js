@@ -1,6 +1,6 @@
-import {Markdown,katex,hljs} from './vendor/text.js?v=kgrv-33-test-107372c6840d5c40'
-import {copy} from './clipboard.js?v=kgrv-33-test-107372c6840d5c40'
-import {esc,icon} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
+import {Markdown,katex,hljs} from './vendor/text.js?v=kgrv-34-test-85b3a63909773fac'
+import {copy} from './clipboard.js?v=kgrv-34-test-85b3a63909773fac'
+import {esc,icon} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
 
 const md=new Markdown({html:false,linkify:false,breaks:true,maxNesting:20})
 md.disable('image')
@@ -50,9 +50,33 @@ export function render(node,content){
  const env={formulas:0}
  try{node.innerHTML=md.render(content,env)}
  catch{node.textContent=content}
+ if(content.includes('[[ex:')){
+  const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT)
+  const texts=[]
+  while(walker.nextNode())if(!walker.currentNode.parentElement.closest('code,pre,button,a')&&walker.currentNode.data.includes('[[ex:'))texts.push(walker.currentNode)
+  const markers=[]
+  for(const t of texts){
+   const parts=t.data.split(/(\[\[ex:(?:fed-[a-f0-9]{16}|kg-[a-z0-9-]{1,48})\]\])/g)
+   t.replaceWith(...parts.map((s,i)=>{
+    if(i%2===0||markers.length>=12)return s
+    const n=document.createElement('span')
+    markers.push([n,s.slice(5,-2)])
+    return n
+   }))
+  }
+  if(markers.length)import('../library/search.js?v=kgrv-34-test-85b3a63909773fac').then(m=>m.library()).then(lib=>{
+   for(const [n,id] of markers){
+    const x=lib.getExerciseById(id)
+    if(!x)continue
+    const btn=document.createElement('button')
+    btn.className='btn';btn.dataset.reference=id;btn.textContent=x.name+' ↗';n.replaceWith(btn)
+   }
+  }).catch(()=>{})
+ }
  node.onclick=e=>{
   const button=e.target.closest('button')
   if(!button)return
+  if(button.dataset.reference)import('../library/view.js?v=kgrv-34-test-85b3a63909773fac').then(m=>m.openLibrary({cardId:button.dataset.reference}))
   if(button.hasAttribute('data-copy-code'))copy(button.closest('.aiCode').querySelector('code').textContent)
  }
 }

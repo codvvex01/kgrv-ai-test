@@ -1,11 +1,12 @@
-import {need} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {signal} from './signals.js?v=kgrv-33-test-107372c6840d5c40'
-import {records} from './stats.js?v=kgrv-33-test-107372c6840d5c40'
-import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-33-test-107372c6840d5c40'
-import { startRest, tick } from './tools.js?v=kgrv-33-test-107372c6840d5c40'
-import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-33-test-107372c6840d5c40'
-import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-33-test-107372c6840d5c40'
-import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-33-test-107372c6840d5c40'
+import {comparable} from './library/identity.js?v=kgrv-34-test-85b3a63909773fac'
+import {need} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {signal} from './signals.js?v=kgrv-34-test-85b3a63909773fac'
+import {records} from './stats.js?v=kgrv-34-test-85b3a63909773fac'
+import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js?v=kgrv-34-test-85b3a63909773fac'
+import { startRest, tick } from './tools.js?v=kgrv-34-test-85b3a63909773fac'
+import { description, target, weighted, loadLabel, makeSet } from './catalog.js?v=kgrv-34-test-85b3a63909773fac'
+import { screen, bindHost, warmupSets, noun, exerciseCount, setCount, clone, editProgram, editDay, editExercise, programs, weekdays, chooseExercise } from './editor.js?v=kgrv-34-test-85b3a63909773fac'
+import { history, showEntry, details, completed, duration } from './history.js?v=kgrv-34-test-85b3a63909773fac'
 
 const entries=s=>s.exercises.flatMap((e,j)=>e.sets.map((set,k)=>({e,set,j,k})))
 const pending=x=>!x.set.done && !x.set.skipped
@@ -54,6 +55,7 @@ function main(){
   const all=p?.days.flatMap(d=>d.exercises)||[]
   screen(({b,i})=>
     `<header class="between tr-head"><h1>Тренировки</h1>${i('История',()=>history(main),'history')}</header>
+    ${b('Библиотека упражнений',()=>chooseExercise(),'btn full','bar')}
     <div class="grid2">${b('Прогресс',()=>go(2),'btn')}${b('Дневник',()=>go(3),'btn')}</div>
     ${state.session?b('Продолжить тренировку',session,'btn primary','play'):''}
     <div class="tr-schedule">
@@ -103,7 +105,7 @@ function preview(day,p){
           b('Начать тренировку',()=>startWorkout(day,today(),p.id),'btn primary','play')}
       </div>
       <div>${day.exercises.map((e,j)=>`<div class="tr-ex line"><div class="tr-index">${ordinal(j)}</div><div>
-        <h3>${esc(e.name)}</h3><small>${esc(e.muscle)} · ${esc(e.equipment)}</small>
+        <h3>${b(esc(e.name),()=>chooseExercise({current:e}),'tr-text')}</h3><small>${esc(e.muscle)} · ${esc(e.equipment)}</small>
         ${e.sets.map((s,k)=>`<div class="tr-resultline"><span>${s.warmup?'Разм.':ordinal(k)}</span>
         <b>${esc(description(e,s))}</b><span>${icon('timer',14)} ${duration(s.rest)}</span></div>`).join('')}
       </div></div>`).join('')}</div>
@@ -116,7 +118,7 @@ function previous(e,set){
   const ordinal=e.sets.filter(s=>s.warmup===set.warmup).indexOf(set)
   const rows=[]
   for(const item of [...state.history].sort((a,b)=>b.date.localeCompare(a.date)||b.started-a.started)){
-    const prev=item.exercises.find(x=>x.name===e.name && x.equipment===e.equipment && x.mode===e.mode && (!weighted(e)||x.factor===e.factor))
+    const prev=item.exercises.find(x=>comparable(x,state.exerciseLibrary)===comparable(e,state.exerciseLibrary))
     const result=prev?.sets.filter(s=>s.done && s.warmup===set.warmup)[ordinal]
     if(!result)continue
     let weight=result.weight
@@ -130,6 +132,7 @@ function newDraft(e,set,prev){
   const auto=state.settings.autofill && !set.done
   const last=e.sets.slice(0,e.sets.indexOf(set)).reverse().find(s=>s.done && s.warmup===set.warmup)
   return {
+    rpe:set.rpe,rir:set.rir,seconds:set.seconds,
     weight:set.weight??(auto?prev?.weight??last?.weight??null:null),
     reps:(auto?prev?.reps:null)??set.reps,rest:set.rest
   }
@@ -184,10 +187,18 @@ function session(){
     await save()
     session()
   },session,'session')
-  const add=()=>chooseExercise(session,e=>editExercise(e,async data=>{
-    s.exercises.push(data)
-    focus(s,data.sets[0].id);await save();session()
-  },session,'session'))
+  const add=()=>chooseExercise({pick:items=>{
+    const append=async list=>{
+      if(state.session!==s)return
+      const old=s.exercises,prior=s.current
+      s.exercises=old.concat(list)
+      focus(s,list[0].sets[0].id)
+      try{await save()}catch{s.exercises=old;s.current=prior}
+      session()
+    }
+    if(items.length===1)return editExercise(items[0],data=>append([data]),session,'session')
+    return append(items)
+  }})
   const discard=async()=>{
     if(!await confirmBox('Отменить тренировку и удалить её незаписанные результаты?','Отменить тренировку'))return
     const timer=state.rest
@@ -264,7 +275,7 @@ function activeCard({root,b,i,input,valid},s,{e,set,j,k},jump){
       persist()
     }
     return `<div class="tr-step tr-${key}" style="--digits:${digits(d[key])}">
-      ${input(label,d,key,'number',`required min="${min}" step="${key==='reps'&&e.mode!=='distance'?1:'any'}" inputmode="decimal" placeholder="—"`,persist)}
+      ${input(label,d,key,'number',`required min="${min}" step="${key==='reps'&&!e.mode.startsWith('distance')?1:'any'}" inputmode="decimal" placeholder="—"`,persist)}
       <div class="between">${i('Уменьшить '+label,()=>adjust(-1),'minus','tr-icon')}${i('Увеличить '+label,()=>adjust(1),'plus','tr-icon')}</div>
     </div>`
   }
@@ -274,9 +285,10 @@ function activeCard({root,b,i,input,valid},s,{e,set,j,k},jump){
     if(![d.reps,d.weight??0,d.rest].every(n=>Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER))return toast('Проверьте значения подхода')
     const before=clone(s),timer=state.rest
     const update=set.done
-    set.plan??={weight:set.weight,reps:set.reps,max:set.max,rest:set.rest}
+    set.plan??={seconds:set.seconds,rpe:set.rpe,rir:set.rir,weight:set.weight,reps:set.reps,max:set.max,rest:set.rest}
     set.done=true
     set.weight=weighted(e)?d.weight:null
+    for(const k of ['rpe','rir','seconds'])if(d[k]!==undefined)set[k]=d[k]
     set.reps=d.reps
     set.max=d.reps
     set.rest=d.rest
@@ -328,7 +340,7 @@ function activeCard({root,b,i,input,valid},s,{e,set,j,k},jump){
   return `<div class="tr-active stack">
     <div class="row tr-currentex"><div class="grow">
       <small class="tr-kicker">Упражнение ${ordinal(j)} / ${s.exercises.length} &nbsp; · &nbsp; ${set.warmup?'Разминка':'Подход'} ${k+1} / ${e.sets.length}</small>
-      <h2>${esc(e.name)}</h2></div>${i('Изменить упражнение',modify,'edit')}
+      <h2>${b(esc(e.name),()=>chooseExercise({current:e}),'tr-link')}</h2></div>${i('Изменить упражнение',modify,'edit')}
     </div>
     ${e.notes?`<p class="tr-notes small">${esc(e.notes)}</p>`:''}
     <div class="tr-plan small">
@@ -339,9 +351,12 @@ function activeCard({root,b,i,input,valid},s,{e,set,j,k},jump){
       </details><div class="tr-delta muted">${esc(difference())}</div>`:''}
     </div>
     <div class="tr-readouts ${weighted(e)?'grid2':''}">
-      ${weighted(e)?stepper('weight','Вес, '+loadLabel(e),+state.settings.step||2.5,0):''}
-      ${stepper('reps',e.mode==='time'?'Время, с':e.mode==='distance'?'Дистанция, м':'Повторения',1,1)}
+      ${weighted(e)?stepper('weight',(e.mode==='assist'?'Противовес, ':'Вес, ')+loadLabel(e),+state.settings.step||2.5,0):''}
+      ${stepper('reps',e.mode.startsWith('time')?'Время, с':e.mode.startsWith('distance')?'Дистанция, м':'Повторения',1,1)}
     </div>
+    ${e.tempo?`<small>Темп · ${esc(e.tempo)}</small>`:''}
+    ${e.mode.startsWith('distance')?input('Время, с',d,'seconds','number','min=".1" step="any" inputmode="decimal"',persist):''}
+    <details><summary>Интенсивность</summary><div class="grid2">${input('RPE',d,'rpe','number','min="0" max="10" step=".5"',persist)}${input('RIR',d,'rir','number','min="0" step="1"',persist)}</div></details>
     <div class="row tr-rest">${icon('hourglass',18)}
       ${input('Отдых, с',d,'rest','number','required min="0" step="1" inputmode="numeric"',persist)}
       ${b('Начать отдых',()=>{if(d.rest>0){startRest(d.rest);save()}else toast('Укажите длительность отдыха')},'tr-text','play')}

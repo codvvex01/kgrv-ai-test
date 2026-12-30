@@ -1,8 +1,8 @@
-import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
-import {assistants,models,modelFor,levels} from './models.js?v=kgrv-33-test-107372c6840d5c40'
-import {active} from './api.js?v=kgrv-33-test-107372c6840d5c40'
-import {sharedData,permissions,changed} from './workout.js?v=kgrv-33-test-107372c6840d5c40'
-import * as db from './store.js?v=kgrv-33-test-107372c6840d5c40'
+import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
+import {assistants,models,modelFor,levels} from './models.js?v=kgrv-34-test-85b3a63909773fac'
+import {active} from './api.js?v=kgrv-34-test-85b3a63909773fac'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-34-test-85b3a63909773fac'
+import * as db from './store.js?v=kgrv-34-test-85b3a63909773fac'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -54,7 +54,7 @@ export function chooseModel(view){
  el.querySelector('input').oninput=e=>{
   for(const node of el.querySelectorAll('[data-id]'))node.hidden=!node.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())
  }
- bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-33-test-107372c6840d5c40')).auto(view)},model:async b=>{
+ bind(el,{auto:async()=>{await view.flush();return (await import('./hub.js?v=kgrv-34-test-85b3a63909773fac')).auto(view)},model:async b=>{
   const {id,key:family}=b.dataset
   if(!modelFor(family,id))return
   if(chat.files?.some(f=>f.image)&&!access.vision?.has(id))return toast('Выберите модель с поддержкой фото или уберите изображения.')
@@ -252,7 +252,7 @@ export function settings(view){
    const next=read()
    if(prefs.policy){
     next.policy=structuredClone(prefs.policy)
-    const {writing}=await import('./tools.js?v=kgrv-33-test-107372c6840d5c40')
+    const {writing}=await import('./tools.js?v=kgrv-34-test-85b3a63909773fac')
     for(const [d,key] of Object.entries(writing))if(key in next&&next[key]!==!!prefs[key]){
      if(next.policy[d])next.policy[d].propose=next[key]
     }
@@ -267,16 +267,16 @@ export function settings(view){
    if(extra.length&&!await confirmBox('Разрешить всем моделям — '+extra.join(', ')+'. Выбранные данные будут передаваться triklz27.ru по запросу.', 'Разрешить'))return
    await commit(next)
   },
-  rights:async()=>{const hub=await import('./hub.js?v=kgrv-33-test-107372c6840d5c40');if(el.isConnected)return hub.permissions(view)},
+  rights:async()=>{const hub=await import('./hub.js?v=kgrv-34-test-85b3a63909773fac');if(el.isConnected)return hub.permissions(view)},
   undoPlan:async()=>{
-   const {undoLast}=await import('./proposal.js?v=kgrv-33-test-107372c6840d5c40')
+   const {undoLast}=await import('./proposal.js?v=kgrv-34-test-85b3a63909773fac')
    if(await undoLast(key))closeSheet()
   },
-  memory:async()=>{const hub=await import('./hub.js?v=kgrv-33-test-107372c6840d5c40');if(el.isConnected)return hub.memory(view)},
+  memory:async()=>{const hub=await import('./hub.js?v=kgrv-34-test-85b3a63909773fac');if(el.isConnected)return hub.memory(view)},
   wipe:async()=>{
    if(!await confirmBox('Удалить все локальные чаты, черновики и настройки '+assistants[key]+'? Общая память, подписка и тренировки сохранятся.', 'Удалить'))return
    // The legacy originals are stored in the family prefs being cleared.
-   await (await import('./memory.js?v=kgrv-33-test-107372c6840d5c40')).book()
+   await (await import('./memory.js?v=kgrv-34-test-85b3a63909773fac')).book()
    await db.clearAssistant(key);closeSheet();view.prefs=await db.preferences(key)
    await view.showChat(db.newChat(key))
   },

@@ -1,9 +1,9 @@
-import {allows} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {plan as accessPlan,need,lock,requirePlan} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {today,go,esc,icon,sheet,media,id,toast,download,closeSheet} from './core.js?v=kgrv-33-test-107372c6840d5c40'
-import {add} from './calendar.js?v=kgrv-33-test-107372c6840d5c40'
-import {button,actions,form,number,when,now,rows,data,fmt,dec,field,select,toggle,put,notify,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,isDate,isTime,busyDay,text} from './daily.js?v=kgrv-33-test-107372c6840d5c40'
-import {keys,nutrients,sources,units,bases,macros,portion,recipe,totals,validFood} from './nutrition.js?v=kgrv-33-test-107372c6840d5c40'
+import {allows} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {plan as accessPlan,need,lock,requirePlan} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {today,go,esc,icon,sheet,media,id,toast,download,closeSheet} from './core.js?v=kgrv-34-test-85b3a63909773fac'
+import {add} from './calendar.js?v=kgrv-34-test-85b3a63909773fac'
+import {button,actions,form,number,when,now,rows,data,fmt,dec,field,select,toggle,put,notify,guard,stamped,change,upsert,dateBar,dayView,requireValue as check,isDate,isTime,busyDay,text} from './daily.js?v=kgrv-34-test-85b3a63909773fac'
+import {keys,nutrients,sources,units,bases,macros,portion,recipe,totals,validFood} from './nutrition.js?v=kgrv-34-test-85b3a63909773fac'
 
 const inputName=(value='')=>field('name','Название',value,'text','required maxlength="120"')
 const group=g=>select('group','Приём пищи',[...new Set([...data().groups,...(g?[g]:[])])],g)
@@ -212,7 +212,7 @@ export function food(host,view){
   <div class="between">${button('library','Продукты и рецепты'+lock('recipes'),'accentLink')+button('stats','Статистика','accentLink')}</div>
   <div>${groups.map(g=>`<section class="mealGroup"><div class="between"><h3>${esc(g)}</h3>${meals.some(x=>x.group===g)?button('copyGroup','Копировать','accentLink'):''}${button('group','＋','circle')}</div>${all.map((r,i)=>r.group===g?entry(r,i):'').join('')}</section>`).join('')}
   ${data().water?all.map((r,i)=>r.kind==='water'?entry(r,i):'').join(''):''}</div></section>`
-  const map={settings:options,water:()=>water(d),meal:()=>manual(d),photo:async()=> (await import('./vision.js?v=kgrv-33-test-107372c6840d5c40')).analyze(d),library:()=>library(d),stats:()=>go(7,{date:d})}
+  const map={settings:options,water:()=>water(d),meal:()=>manual(d),photo:async()=> (await import('./vision.js?v=kgrv-34-test-85b3a63909773fac')).analyze(d),library:()=>library(d),stats:()=>go(7,{date:d})}
   actions(host,map)
   host.querySelectorAll('[data-g=group]').forEach((b,i)=>{b.ariaLabel='Добавить · '+groups[i];b.onclick=()=>manual(d,{group:groups[i]})})
   host.querySelectorAll('[data-g=copyGroup]').forEach(b=>b.onclick=()=>copyMeal(meals.filter(r=>r.group===b.parentNode.querySelector('h3').textContent)))

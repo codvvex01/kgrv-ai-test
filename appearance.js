@@ -1,6 +1,6 @@
-import {styled,freeThemes,freeChoice} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {applyTheme,validLook,presets} from './themes.js?v=kgrv-33-test-107372c6840d5c40'
-import {state} from './core.js?v=kgrv-33-test-107372c6840d5c40'
+import {styled,freeThemes,freeChoice} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {applyTheme,validLook,presets} from './themes.js?v=kgrv-34-test-85b3a63909773fac'
+import {state} from './core.js?v=kgrv-34-test-85b3a63909773fac'
 
 export function freePalette(){
  const look=state.settings.look

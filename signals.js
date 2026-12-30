@@ -1,5 +1,5 @@
-import {styled} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {keysOnly,labelOK,percent,object} from './themes.js?v=kgrv-33-test-107372c6840d5c40'
+import {styled} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {keysOnly,labelOK,percent,object} from './themes.js?v=kgrv-34-test-85b3a63909773fac'
 
 export const categories={workout:'Тренировки',timers:'Таймеры',ui:'Интерфейс',ai:'kgrv intelligence'}
 export const events={

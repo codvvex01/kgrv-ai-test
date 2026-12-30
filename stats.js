@@ -1,8 +1,9 @@
-import {allows} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {need,lock,plan as accessPlan} from './entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {pickers,fillRange} from './controls.js?v=kgrv-33-test-107372c6840d5c40'
-import {state,today,iso,esc,icon,go} from './core.js?v=kgrv-33-test-107372c6840d5c40'
-import {add} from './calendar.js?v=kgrv-33-test-107372c6840d5c40'
+import {comparable} from './library/identity.js?v=kgrv-34-test-85b3a63909773fac'
+import {allows} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {need,lock,plan as accessPlan} from './entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {pickers,fillRange} from './controls.js?v=kgrv-34-test-85b3a63909773fac'
+import {state,today,iso,esc,icon,go} from './core.js?v=kgrv-34-test-85b3a63909773fac'
+import {add} from './calendar.js?v=kgrv-34-test-85b3a63909773fac'
 const decimal=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2})
 export const fmt=n=>decimal.format(n)
 const kg=(e,s)=>Number(s.weight)*(e.unit==='фунт'?.45359237:1)*(e.factor||1)
@@ -10,9 +11,9 @@ const external=e=>e.mode==='weight'||e.mode==='extra'
 const work=e=>e.sets.filter(s=>s.done&&!s.warmup)
 const sum=arr=>arr.reduce((a,b)=>a+b,0)
 export const volume=exercises=>sum(exercises.filter(external).map(e=>sum(work(e).map(s=>kg(e,s)*s.reps))))
-const key=e=>JSON.stringify([e.name,e.mode,e.equipment,e.factor])
+const key=e=>comparable(e,state.exerciseLibrary)
 const result=(e,s)=>external(e)?kg(e,s):s.reps
-const units=e=>external(e)?'кг':({time:'с',distance:'м'}[e.mode]||'повт.')
+const units=e=>external(e)?'кг':({time:'с',distance:'м',timeWeight:'с',distanceWeight:'м'}[e.mode]||'повт.')
 function chronological(a,b){return a.date.localeCompare(b.date)||(a.started||0)-(b.started||0)}
 function best(exercises){
  const map=new Map()
@@ -67,7 +68,7 @@ export function renderProgress(host){
    opts.record=['Личный рекорд',units(ex)]
    if(external(ex))opts.weight=['Максимальный вес','кг']
    if(ex.mode==='weight')opts.rm=['Оценочный 1ПМ','кг']
-   opts.reps=['Сумма за день',({time:'с',distance:'м'}[ex.mode]||'повт.')]
+   opts.reps=['Сумма за день',({time:'с',distance:'м',timeWeight:'с',distanceWeight:'м'}[ex.mode]||'повт.')]
   }
   if(!opts[metric])metric='count'
   const points=new Map()

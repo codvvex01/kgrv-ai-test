@@ -1,18 +1,18 @@
-import {need} from '../entitlement.js?v=kgrv-33-test-107372c6840d5c40'
-import {forModel} from './access.js?v=kgrv-33-test-107372c6840d5c40'
-import {action,requested} from './intent.js?v=kgrv-33-test-107372c6840d5c40'
-import {diagnose} from './diagnostics.js?v=kgrv-33-test-107372c6840d5c40'
-import {add} from '../calendar.js?v=kgrv-33-test-107372c6840d5c40'
-import {state,id,programRevision,commitProgram,lastAgentChange,confirmBox,esc,go} from '../core.js?v=kgrv-33-test-107372c6840d5c40'
-import {text,data,stamped,upsert,isDate,isTime,guard,field} from '../daily.js?v=kgrv-33-test-107372c6840d5c40'
-import {defaultTask,validLife,hours} from '../schedule.js?v=kgrv-33-test-107372c6840d5c40'
-import {safeTree} from '../validation.js?v=kgrv-33-test-107372c6840d5c40'
-import {keys,validFood} from '../nutrition.js?v=kgrv-33-test-107372c6840d5c40'
-import {convert} from './daily.js?v=kgrv-33-test-107372c6840d5c40'
-import {registry,allows,readable,writable,readTool} from './tools.js?v=kgrv-33-test-107372c6840d5c40'
-import {planChange,check,PlanError} from './commands.js?v=kgrv-33-test-107372c6840d5c40'
-import {details,differences} from './proposal.js?v=kgrv-33-test-107372c6840d5c40'
-import {modifyRecord,preferences,proposalStatus} from './store.js?v=kgrv-33-test-107372c6840d5c40'
+import {need} from '../entitlement.js?v=kgrv-34-test-85b3a63909773fac'
+import {forModel} from './access.js?v=kgrv-34-test-85b3a63909773fac'
+import {action,requested} from './intent.js?v=kgrv-34-test-85b3a63909773fac'
+import {diagnose} from './diagnostics.js?v=kgrv-34-test-85b3a63909773fac'
+import {add} from '../calendar.js?v=kgrv-34-test-85b3a63909773fac'
+import {state,id,programRevision,commitProgram,lastAgentChange,confirmBox,esc,go} from '../core.js?v=kgrv-34-test-85b3a63909773fac'
+import {text,data,stamped,upsert,isDate,isTime,guard,field} from '../daily.js?v=kgrv-34-test-85b3a63909773fac'
+import {defaultTask,validLife,hours} from '../schedule.js?v=kgrv-34-test-85b3a63909773fac'
+import {safeTree} from '../validation.js?v=kgrv-34-test-85b3a63909773fac'
+import {keys,validFood} from '../nutrition.js?v=kgrv-34-test-85b3a63909773fac'
+import {convert} from './daily.js?v=kgrv-34-test-85b3a63909773fac'
+import {registry,allows,readable,writable,readTool} from './tools.js?v=kgrv-34-test-85b3a63909773fac'
+import {planChange,check,PlanError} from './commands.js?v=kgrv-34-test-85b3a63909773fac'
+import {details,differences} from './proposal.js?v=kgrv-34-test-85b3a63909773fac'
+import {modifyRecord,preferences,proposalStatus} from './store.js?v=kgrv-34-test-85b3a63909773fac'
 
 const types={task:'Задача',habit:'Привычка',care:'Уход',goal:'Цель',calendar:'Задача'}
 const conflict='Данные изменились. Запросите новый план.'
@@ -141,7 +141,8 @@ function validate(step,p,scope,commit){
   check(fresh?scope.create:typeof target==='string'&&Object.hasOwn(scope.refs,target)&&p.training&&readable(p,'training'))
   const targetId=fresh?null:scope.refs[target]
   check(!targetId||targetId===state.activeId||p.library)
-  return {plan:planChange(c,targetId)}
+  if(scope.registry?.length)check(p.training&&p.library&&readable(p,'training'))
+  return {plan:planChange(c,targetId,state,scope.registry)}
  }
  check(isDate(date),'Проверьте дату действия · '+t.label)
  if(op==='water'){
@@ -308,6 +309,7 @@ export async function mountAgent(node,p,chat,index){
    }
    return
   }
+  if(p.scope.registry)await (await import('../library/search.js?v=kgrv-34-test-85b3a63909773fac')).library()
   const parts=prepare(await authorized(p,chat),p.scope,steps)
   box.innerHTML='<span class="eyebrow">План · '+steps.length+'</span><b>'+esc(p.reason)+'</b>'+
    steps.map((s,i)=>preview(s,p.scope,parts[i].plan)).join('')+
