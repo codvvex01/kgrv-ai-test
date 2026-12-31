@@ -1,7 +1,7 @@
-import {state,media} from '../core.js?v=kgrv-34-test-9765b59e5250356d'
-import {identity} from './identity.js?v=kgrv-34-test-9765b59e5250356d'
-import {catalogData,norm} from './search.js?v=kgrv-34-test-9765b59e5250356d'
-import {artwork,staticFrame} from './images.js?v=kgrv-34-test-9765b59e5250356d'
+import {state,media} from '../core.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {identity} from './identity.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {catalogData,norm} from './search.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {artwork,staticFrame} from './images.js?v=kgrv-34-test-f08f0d10a0f47d43'
 
 let index,collapsed=false
 function reference(e,data){

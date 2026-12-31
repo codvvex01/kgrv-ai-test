@@ -10,7 +10,7 @@
   --contact: #0003;
   overflow: hidden;
   position: fixed;
-  inset: auto auto calc(var(--keyboard,0px) + env(safe-area-inset-bottom,0px) + 12px) 0;
+  inset: auto auto calc(var(--keyboard,0px) + var(--dock-safe,env(safe-area-inset-bottom,0px)) + 12px) 0;
   right:0;
   margin-inline:auto;
   width: min(488px, calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
@@ -152,7 +152,7 @@ html[data-light] #nav {--contact:#0005}
   #nav button svg {width:21px;height:21px}
 }
 @media (max-height:450px) {
-  #nav {height:56px;bottom:calc(var(--keyboard,0px) + 6px + env(safe-area-inset-bottom,0px))}
+  #nav {height:56px;bottom:calc(var(--keyboard,0px) + 6px + var(--dock-safe,env(safe-area-inset-bottom,0px)))}
   #nav button {gap:2px}
   #nav button svg {width:20px;height:20px}
 }
@@ -179,7 +179,11 @@ html[data-light] #nav {--contact:#0005}
 /* A narrow fade below the floating bar keeps cut-off lines away from
    the device's home indicator. The clear face remains unobstructed. */
 body:has(#app)::after{
-  content:"";position:fixed;inset:auto 0 var(--keyboard,0px) 0;height:calc(22px + env(safe-area-inset-bottom,0px));
+  content:"";position:fixed;inset:auto 0 var(--keyboard,0px) 0;height:calc(22px + var(--dock-safe,env(safe-area-inset-bottom,0px)));
   background:linear-gradient(transparent,#000b 65%,#000e);
   pointer-events:none;z-index:16
 }
+
+/* The iOS frame already ends at the keyboard when it covers the page. */
+html[data-ios-shell] #nav,html[data-ios-shell] body:has(#app)::after{position:absolute;--keyboard:0px}
+html[data-ios-keyboard]{--dock-safe:0px}

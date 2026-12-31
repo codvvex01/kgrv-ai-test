@@ -1,10 +1,10 @@
-import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-9765b59e5250356d'
-import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-9765b59e5250356d'
-import {need} from '../entitlement.js?v=kgrv-34-test-9765b59e5250356d'
-import {library,norm,asset} from './search.js?v=kgrv-34-test-9765b59e5250356d'
-import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-9765b59e5250356d'
-import {identity,signature} from './identity.js?v=kgrv-34-test-9765b59e5250356d'
-import {anatomy} from './map.js?v=kgrv-34-test-9765b59e5250356d'
+import {state,id,save,saveMedia,icon,esc,confirmBox,toast,media} from '../core.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {exercise,makeSet,modes,description} from '../catalog.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {need} from '../entitlement.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {library,norm,asset} from './search.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {artwork,downloads,pictures} from './images.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {identity,signature} from './identity.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {anatomy} from './map.js?v=kgrv-34-test-f08f0d10a0f47d43'
 
 const unique=a=>[...new Set(a.filter(Boolean))]
 const level=['','Начальный','Средний','Продвинутый']

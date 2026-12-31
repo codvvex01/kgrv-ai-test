@@ -1,4 +1,4 @@
-import {sheet,closeSheet,esc,icon} from './core.js?v=kgrv-34-test-9765b59e5250356d'
+import {sheet,closeSheet,esc,icon} from './core.js?v=kgrv-34-test-f08f0d10a0f47d43'
 
 // Retain the form value and existing change handlers. The visible control is a
 // button with an accessible modal choice list, also usable by keyboard.

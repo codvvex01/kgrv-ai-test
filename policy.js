@@ -1,4 +1,4 @@
-import {models} from './ai/models.js?v=kgrv-34-test-9765b59e5250356d'
+import {models} from './ai/models.js?v=kgrv-34-test-f08f0d10a0f47d43'
 export const groups={analytics:'Аналитика',tasks:'Задачи',habits:'Привычки',recipes:'Рецепты',saved:'Сохранённые блюда',themes:'Редактор тем',sounds:'Звуковые наборы',custom:'Свои звуки',vision:'Анализ фото',ai:'kgrv intelligence'}
 export const palette=['Original','AMOLED','Arctic','Crimson','Ocean','Emerald','Violet','Silver','Gold','Light']
 const catalog=Object.values(models).flat().map(([id,label])=>({id,label,enabled:true,auto:true,input:null,output:null}))

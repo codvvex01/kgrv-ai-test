@@ -1,5 +1,5 @@
-import {media} from '../core.js?v=kgrv-34-test-9765b59e5250356d'
-import {json} from './search.js?v=kgrv-34-test-9765b59e5250356d'
+import {media} from '../core.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {json} from './search.js?v=kgrv-34-test-f08f0d10a0f47d43'
 
 const base=new URL('./media/',import.meta.url),cacheName='exercise-art:'+base.href
 let metadata

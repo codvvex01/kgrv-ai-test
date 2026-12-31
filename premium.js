@@ -1,8 +1,8 @@
-import {groups,flagOK} from './policy.js?v=kgrv-34-test-9765b59e5250356d'
-import {rules,test} from './remote.js?v=kgrv-34-test-9765b59e5250356d'
-import {plan,policies,verifyPlan,lock,paused,restoreStyle} from './entitlement.js?v=kgrv-34-test-9765b59e5250356d'
-import {icon,esc,confirmBox} from './core.js?v=kgrv-34-test-9765b59e5250356d'
-import {copy} from './ai/clipboard.js?v=kgrv-34-test-9765b59e5250356d'
+import {groups,flagOK} from './policy.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {rules,test} from './remote.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {plan,policies,verifyPlan,lock,paused,restoreStyle} from './entitlement.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {icon,esc,confirmBox} from './core.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {copy} from './ai/clipboard.js?v=kgrv-34-test-f08f0d10a0f47d43'
 
 const mark='<svg class="prK" viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 33 12 3h9L10 33zM19 17 31 3h11L27 19l6 14H22l-5-12z"/></svg>'
 const telegram='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.3 3.2c-.3-.3-.8-.3-1.6 0L2.1 10.4c-1.3.5-1.4 1.2-.3 1.6l4.8 1.5c.8.2 1.3.1 2-.3L18 7c.5-.3.8-.1.4.3l-7.5 6.9c-.7.7-.6 1.4.2 1.9l6.3 4.3c1.3.8 2.1.4 2.4-1.1L22.5 5c.1-.7.1-1.4-.2-1.8Z"/></svg>'
@@ -89,7 +89,7 @@ export function bindPremium(root,success){
   status.textContent='Активируем доступ…'
   const timer=new AbortController(),timeout=setTimeout(()=>timer.abort(),20000)
   try{
-   const api=await import('./ai/api.js?v=kgrv-34-test-9765b59e5250356d')
+   const api=await import('./ai/api.js?v=kgrv-34-test-f08f0d10a0f47d43')
    await api.activate(code,timer.signal)
    form.reset()
    if(!plan().paid)await api.readStatus(timer.signal)
@@ -100,7 +100,7 @@ export function bindPremium(root,success){
    setTimeout(()=>{if(form.isConnected)success()},760)
   }catch(e){
    busy=false;update()
-   status.textContent=e.name==='AbortError'?'Проверьте доступ перед повторной активацией.':(await import('./ai/api.js?v=kgrv-34-test-9765b59e5250356d')).errorText(e)
+   status.textContent=e.name==='AbortError'?'Проверьте доступ перед повторной активацией.':(await import('./ai/api.js?v=kgrv-34-test-f08f0d10a0f47d43')).errorText(e)
   }finally{clearTimeout(timeout)}
  }
  return update
