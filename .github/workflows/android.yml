@@ -19,14 +19,21 @@ jobs:
           sudo chmod g+rw /dev/kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           IMG='system-images;android-35;google_apis_playstore;x86_64'
           sdkmanager "$IMG" > /tmp/sdk.log || { tail -c 900 /tmp/sdk.log; exit 1; }
           echo no | avdmanager create avd -n phone15 -k "$IMG" -d pixel_6
+          find "$HOME" -name phone15.ini -print
           emulator -list-avds
+          ls "$ANDROID_AVD_HOME"
           df -h .
       - name: Start device, open Chrome and measure the dock
         run: |
           export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_AVD_HOME=$(dirname "$(find "$HOME" -name phone15.ini -print -quit)")
+          emulator -list-avds
           adb start-server
           emulator -avd phone15 -no-window -no-snapshot -wipe-data -no-boot-anim -no-audio -gpu swiftshader > /tmp/emu.log 2>&1 &
           pid=$!
