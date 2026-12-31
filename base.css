@@ -84,6 +84,10 @@ input[type=range]::-moz-range-thumb{background:white;width:24px;height:24px;bord
 /* Only the content port scrolls. No transformed ancestor around the dock. */
 html.forge,html.forge body{height:100%;overflow:hidden;overscroll-behavior:none}
 #app{position:fixed;inset:0 0 auto;height:100%;height:calc(100dvh - var(--keyboard,0px));overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+/* The dock, fade and scroll port share one untransformed frame on iOS. */
+:root{--ios-top:env(safe-area-inset-top,0px);--ios-bottom:env(safe-area-inset-bottom,0px)}
+html[data-ios-shell] body{position:fixed;inset:0 0 auto;height:var(--ios-height)}
+html[data-ios-shell] #app{position:absolute;inset:0;height:auto}
 body:has(dialog[open]) #app{overflow:hidden}
 body.hasTimer #app{scroll-padding-bottom:calc(152px + env(safe-area-inset-bottom))}
 #ccNotice{position:fixed;inset:auto 16px calc(105px + env(safe-area-inset-bottom)) 16px;max-width:480px;max-height:36dvh;overflow:auto;overflow-wrap:anywhere;z-index:90;margin:auto;background:Canvas;color:CanvasText;border:1px solid #8886;border-radius:22px;padding:18px;box-shadow:0 12px 40px #0004}

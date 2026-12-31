@@ -1,7 +1,7 @@
-import {need} from '../entitlement.js?v=kgrv-34-test-9765b59e5250356d'
-import {id,esc,confirmBox} from '../core.js?v=kgrv-34-test-9765b59e5250356d'
-import {book,entry,categories,normalize,sameSubject,sensitive,secret,topics} from './memory.js?v=kgrv-34-test-9765b59e5250356d'
-import {messages,resolveMemory} from './store.js?v=kgrv-34-test-9765b59e5250356d'
+import {need} from '../entitlement.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {id,esc,confirmBox} from '../core.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {book,entry,categories,normalize,sameSubject,sensitive,secret,topics} from './memory.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {messages,resolveMemory} from './store.js?v=kgrv-34-test-f08f0d10a0f47d43'
 
 // Only the current user's own typed text can supply a candidate. A model can
 // classify those spans, never supply new text, a record ID or an executable.

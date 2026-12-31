@@ -1,0 +1,38 @@
+name: iOS Safari and Android Chrome layout
+on:
+  push:
+    branches: [checks/ios-34]
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          xcodebuild -version
+          export UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for os,ds in sorted(json.load(sys.stdin)["devices"].items(),reverse=True) if "iOS" in os for d in ds if "iPhone" in d["name"] and "SE" not in d["name"]))')
+          xcrun simctl bootstatus "$UDID" -b
+          bash mobile.sh
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          IMG='system-images;android-34;google_apis_playstore;x86_64'
+          sdkmanager "$IMG" > /tmp/sdk.log
+          echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_6
+          emulator -avd phone -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect > /tmp/emu.log 2>&1 &
+          adb wait-for-device
+          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
+          adb shell input keyevent 82
+          adb shell pm path com.android.chrome
+          bash mobile.sh

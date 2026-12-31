@@ -1,4 +1,4 @@
-import {alpha,rgb,colorOK} from './themes.js?v=kgrv-34-test-9765b59e5250356d'
+import {alpha,rgb,colorOK} from './themes.js?v=kgrv-34-test-f08f0d10a0f47d43'
 
 const hex=n=>Math.round(n).toString(16).padStart(2,'0')
 const encode=(channels,a)=>'#'+channels.map(hex).join('')+(a<1?hex(a*255):'')

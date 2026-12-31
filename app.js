@@ -1,17 +1,17 @@
-import {connect,rules} from './remote.js?v=kgrv-34-test-9765b59e5250356d'
-import {allows,taskKey} from './entitlement.js?v=kgrv-34-test-9765b59e5250356d'
-import {startPlan,taskType,plan} from './entitlement.js?v=kgrv-34-test-9765b59e5250356d'
-import {watchUpdates} from './update.js?v=kgrv-34-test-9765b59e5250356d'
-import {eventsFor} from './schedule.js?v=kgrv-34-test-9765b59e5250356d'
-import {initSound} from './signals.js?v=kgrv-34-test-9765b59e5250356d'
-import {applyTheme} from './themes.js?v=kgrv-34-test-9765b59e5250356d'
-import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-34-test-9765b59e5250356d'
-import {seed} from './catalog.js?v=kgrv-34-test-9765b59e5250356d'
-import {initNav} from './nav.js?v=kgrv-34-test-9765b59e5250356d'
-import {apply} from './appearance.js?v=kgrv-34-test-9765b59e5250356d'
-import {home} from './home.js?v=kgrv-34-test-9765b59e5250356d'
-import {renderProgress} from './stats.js?v=kgrv-34-test-9765b59e5250356d'
-import {tick} from './tools.js?v=kgrv-34-test-9765b59e5250356d'
+import {connect,rules} from './remote.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {allows,taskKey} from './entitlement.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {startPlan,taskType,plan} from './entitlement.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {watchUpdates} from './update.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {eventsFor} from './schedule.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {initSound} from './signals.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {applyTheme} from './themes.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {journal,today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {seed} from './catalog.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {initNav} from './nav.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {apply} from './appearance.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {home} from './home.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {renderProgress} from './stats.js?v=kgrv-34-test-f08f0d10a0f47d43'
+import {tick} from './tools.js?v=kgrv-34-test-f08f0d10a0f47d43'
 const testRoot=new URL('/kgrv-ai-test/',location.origin)
 if(new URL('./',import.meta.url).href!==testRoot.href||![testRoot.pathname,testRoot.pathname+'index.html'].includes(location.pathname))throw Error('Неверный путь тестовой версии')
 const pane=document.querySelector('#app'),host=document.querySelector('#content')
@@ -20,7 +20,38 @@ const viewport=window.visualViewport
 // With interactive-widget=resizes-content the layout viewport already shrinks.
 // In overlay browsers compensate for the keyboard only, never scroll motion.
 if(viewport){
- let frame=0,inset=0
+ const ios=typeof navigator.standalone==='boolean'||CSS.supports('-webkit-touch-callout','none')
+ const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
+ let frame=0,inset=0,edge=0,settle
+ // iOS can keep a shorter fixed-position viewport after returning from
+ // the keyboard or Home. Anchor the whole shell at the top instead.
+ function fitIOS(root,editing){
+  if(viewport.scale!==1||!viewport.height||document.hidden)return
+  const visible=viewport.height+Math.max(0,viewport.offsetTop)
+  let height=viewport.height
+  const full=standalone()
+  if(full){
+   height=Math.max(height,innerHeight,root.clientHeight)
+   // Only a full-width, edge-to-edge iPhone web app can use the screen
+   // as a fallback. Never extend Safari, a split window or a rotated frame.
+   if(/iPhone/.test(navigator.userAgent)&&screen.width===root.clientWidth&&screen.height>height){
+    const css=getComputedStyle(root)
+    const safe=parseFloat(css.getPropertyValue('--ios-top'))+parseFloat(css.getPropertyValue('--ios-bottom'))
+    if(screen.height-height<=safe+1)height=screen.height
+   }
+  }else if(!editing&&innerHeight-height>100){
+   // During dismissal WebKit may deliver the final visual resize late.
+   height=innerHeight
+  }
+  const keyboard=editing&&Math.max(height,root.clientHeight)-visible>100
+  if(keyboard)height=visible
+  if(height!==edge){
+   edge=height
+   root.style.setProperty('--ios-height',height+'px')
+  }
+  root.toggleAttribute('data-ios-keyboard',keyboard)
+  if(!root.hasAttribute('data-ios-shell'))root.setAttribute('data-ios-shell','')
+ }
  function measure(){
   frame=0
   const top=viewport.scale===1?viewport.offsetTop:0
@@ -35,6 +66,7 @@ if(viewport){
    }
   }
   const editing=document.activeElement?.matches('input,textarea,[contenteditable=true]')
+  if(ios)fitIOS(root,editing)
   const gap=editing && viewport.scale===1?document.documentElement.clientHeight-viewport.height-viewport.offsetTop:0
   const next=gap>100?Math.round(gap):0
   if(next!==inset){
@@ -44,7 +76,20 @@ if(viewport){
  }
  function queue(){if(!frame)frame=requestAnimationFrame(measure)}
  viewport.addEventListener('resize',queue)
- viewport.addEventListener('scroll',()=>{if(inset)queue()})
+ viewport.addEventListener('scroll',()=>{if(inset||ios)queue()})
+ if(ios){
+  // A second reading after the system transition covers missed final
+  // resize events. No polling or permanent animation loop.
+  function sync(){
+   clearTimeout(settle)
+   queue()
+   settle=setTimeout(queue,400)
+  }
+  for(const name of ['pageshow','resize','orientationchange','focus'])window.addEventListener(name,sync)
+  for(const name of ['visibilitychange','focusout'])document.addEventListener(name,sync)
+  viewport.addEventListener('resize',sync)
+  measure()
+ }
  document.addEventListener('focusin',queue)
  for(const el of document.querySelectorAll('#sheet,#confirm'))new MutationObserver(queue).observe(el,{attributes:true,attributeFilter:['open']})
  document.addEventListener('focusout',queue)
@@ -60,7 +105,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js?v=kgrv-34-test-9765b59e5250356d'),null,()=>import('./diary.js?v=kgrv-34-test-9765b59e5250356d'),()=>import('./profile.js?v=kgrv-34-test-9765b59e5250356d')]
+const sections=[null,()=>import('./training.js?v=kgrv-34-test-f08f0d10a0f47d43'),null,()=>import('./diary.js?v=kgrv-34-test-f08f0d10a0f47d43'),()=>import('./profile.js?v=kgrv-34-test-f08f0d10a0f47d43')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))
@@ -114,9 +159,9 @@ async function route(i,view,restore){
   if(i===2)draw=renderProgress
   if(i===3){const diary=await load(i);draw=diary.renderDiary;if(token===seq)cleanup=diary.cleanupDiary}
   if(i===4)draw=(await load(i)).profile
-  if(i===5)draw=(await import('./food.js?v=kgrv-34-test-9765b59e5250356d')).food
-  if(i===6)draw=(await import('./life.js?v=kgrv-34-test-9765b59e5250356d')).life
-  if(i===7)draw=(await import('./overview.js?v=kgrv-34-test-9765b59e5250356d')).overview
+  if(i===5)draw=(await import('./food.js?v=kgrv-34-test-f08f0d10a0f47d43')).food
+  if(i===6)draw=(await import('./life.js?v=kgrv-34-test-f08f0d10a0f47d43')).life
+  if(i===7)draw=(await import('./overview.js?v=kgrv-34-test-f08f0d10a0f47d43')).overview
   if(token!==seq)return
   applyTheme(undefined,['home','sport','progress','diary','profile','nutrition','life','progress'][i])
   pane.scrollTop=0;host.replaceChildren(root)
@@ -135,7 +180,7 @@ try{
  document.addEventListener('stylechange',apply)
  let lastPaid=plan().paid
  document.addEventListener('planchange',event=>{
-  if(active===4)import('./premium.js?v=kgrv-34-test-9765b59e5250356d').then(m=>m.refreshCard())
+  if(active===4)import('./premium.js?v=kgrv-34-test-f08f0d10a0f47d43').then(m=>m.refreshCard())
   if(lastPaid===plan().paid&&!event.detail?.config)return
   lastPaid=plan().paid
   apply()
