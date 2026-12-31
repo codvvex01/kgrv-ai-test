@@ -1,0 +1,21 @@
+name: Safari · iOS 26 viewport
+on:
+  push:
+    branches: [checks/ios-34]
+    paths: [".github/workflows/ios26.yml"]
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          xcodebuild -version
+          export UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for os,ds in sorted(json.load(sys.stdin)["devices"].items(),reverse=True) if "iOS" in os for d in ds if "iPhone" in d["name"] and "SE" not in d["name"]))')
+          xcrun simctl list devices available | head -40
+          xcrun simctl bootstatus "$UDID" -b
+          bash mobile.sh
