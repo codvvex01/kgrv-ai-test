@@ -1,0 +1,152 @@
+name: kgrv 3.4 · iOS fix on public TEST Pages
+on:
+  push:
+    branches: [checks/ios-34]
+    paths: [.github/workflows/live.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 625944855dbffcd413d5665ecab2894da617be72
+      - name: Check live test deployment and static resources
+        shell: python
+        run: |
+          import json,base64,re,time,hashlib,urllib.request as req
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          base='https://codvvex01.github.io/kgrv-ai-test/'
+          ver='kgrv-34-test-f08f0d10a0f47d43'
+          def check(path,mode='version'):
+              target=path or 'index.html'
+              url=base+path
+              if mode=='version' and path.endswith(('.html','.js','.css','.json')) and path!='sw.js':url+='?v='+ver
+              headers={'Cache-Control':'no-cache'} if mode=='revalidate' else {}
+              with req.urlopen(req.Request(url,headers=headers),timeout=20) as r:
+                  assert r.url==url and r.status==200,path
+                  body=r.read()
+                  if mode!='version':
+                      print(mode, r.status, path or '/',len(body),hashlib.sha256(body).hexdigest(),r.headers.get('Age'),r.headers.get('Cache-Control'),flush=True)
+                  assert body==Path(target).read_bytes(),path+' stale or incomplete'
+                  return body
+          for i in range(50):
+              try:
+                  for mode in ('plain','revalidate'):
+                      for p in ('','index.html','sw.js','update.js','library/index.json','library/manifest.json'):check(p,mode)
+                  break
+              except Exception as error:
+                  if i==49:raise
+                  print('Waiting for Pages and CDN',str(error)[:150],flush=True)
+                  time.sleep(15)
+          sw=check('sw.js').decode()
+          assert ver in sw and "const PREFIX='kgrv-ai-test:'+ROOT+':'" in sw
+          assert ver.encode() in check('index.html')
+          manifest=json.loads(re.search('const INTEGRITY=(.*)',sw)[1])
+          assert len(manifest)==113
+          def verify(p):
+              for i in range(4):
+                  try:
+                      assert 'sha256-'+base64.b64encode(hashlib.sha256(check(p)).digest()).decode()==manifest[p],p
+                      return
+                  except Exception:
+                      if i==3:raise
+                      time.sleep(5)
+          with ThreadPoolExecutor(4) as pool:list(pool.map(verify,manifest))
+          media=json.loads(check('library/media.json'))
+          catalog=json.loads(check('library/index.json'))
+          assert len(catalog['rows'])==len({x['id'] for x in catalog['rows']})==1516
+          samples=[x for x in catalog['rows'] if x['name'] in ['Жим гантелей лёжа','Махи в стороны','Вытяжение ноги лёжа на боку','Прыжок на тумбу']]
+          assert len(samples)==4
+          count=0
+          for x in samples:
+              for slide in media['frames'][x['media']]:
+                  for k in ('thumb','standard','full'):
+                      if k in slide:
+                          name,size,digest=slide[k]
+                          buf=check('library/media/'+name)
+                          assert len(buf)==size and hashlib.sha256(buf).hexdigest()==digest
+                          count+=1
+          print('LIVE PASS',ver,len(catalog['rows']),'unique exercises',len(manifest),'SRI resources',count,'WebP')
+  browser:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    container: mcr.microsoft.com/playwright/python:v1.58.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - run: python -m pip install playwright==1.58.0
+      - name: Clean browser test with external APIs disabled
+        shell: python
+        env:
+          HOME: /root
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          import os
+          from playwright.sync_api import sync_playwright,expect
+          site='https://codvvex01.github.io/kgrv-ai-test/'
+          ver='kgrv-34-test-f08f0d10a0f47d43'
+          engine=os.environ['ENGINE']
+          with sync_playwright() as pw:
+              b=getattr(pw,engine).launch()
+              c=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=engine!='firefox')
+              c.add_init_script("""{
+                 const original=window.fetch
+                 window.fetch=(url,...args)=>new URL(url.url||url,location.href).origin===location.origin?
+                    original(url,...args):Promise.resolve(new Response('{}',{status:503}))
+              }""")
+              p=c.new_page()
+              errors=[]
+              p.on('pageerror',lambda e:errors.append(str(e)))
+              def browse():
+                  r=p.goto(site)
+                  assert r.status==200
+                  p.wait_for_selector('#cal, .tr-head, .tr-session')
+                  assert ver in p.locator('script[type=module]').get_attribute('src')
+                  if not p.get_by_text('Библиотека упражнений',exact=True).count():p.locator('[data-tab="1"]').click()
+                  p.get_by_text('Библиотека упражнений',exact=True).first.click()
+                  expect(p.locator('.ex-page [data-count]')).to_have_text('1516 из 1516',timeout=20000)
+                  return r.from_service_worker
+              browse()
+              p.close()
+              p=c.new_page()
+              p.on('pageerror',lambda e:errors.append(str(e)))
+              p.goto(site+'#home')
+              p.wait_for_selector('#cal')
+              for n in [1,2,3,4,0]:
+                  p.locator('[data-tab="'+str(n)+'"]').click()
+                  p.wait_for_selector('[aria-current][data-tab="'+str(n)+'"]')
+                  geo=p.evaluate('''()=>[visualViewport.height,document.querySelector('#app').getBoundingClientRect().bottom,document.querySelector('#nav').getBoundingClientRect().bottom,document.documentElement.hasAttribute('data-ios-shell')]''')
+                  print(engine, n, geo)
+                  assert abs(geo[0]-geo[1])<1.5 and abs(geo[0]-geo[2]-12)<1.5
+              # Poll the browser from the runner. wait_for_function uses eval under this Playwright build.
+              for i in range(180):
+                  if p.evaluate('() => Boolean(navigator.serviceWorker.controller)'):break
+                  p.wait_for_timeout(500)
+              else:raise AssertionError('No service worker controller after 90 s')
+              info=p.evaluate("""async()=>{
+                 const reg=await navigator.serviceWorker.ready
+                 return [reg.scope,reg.active.scriptURL,reg.updateViaCache,await caches.keys()]
+              }""")
+              print(engine,info,flush=True)
+              assert info[:2]==[site,site+'sw.js'] and 'kgrv-ai-test:'+site+':'+ver in info[3]
+              if engine=='chromium':
+                  assert info[2]=='none'
+                  c.set_offline(True)
+                  assert browse()
+                  print('PASS offline restored route',p.url)
+                  p.close()
+                  p=c.new_page()
+                  p.on('pageerror',lambda e:errors.append(str(e)))
+                  assert browse()
+                  print('PASS offline public app')
+              assert not errors,errors
+              print('BROWSER PASS',engine,ver,1516)
+              b.close()

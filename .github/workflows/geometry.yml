@@ -2,6 +2,7 @@ name: WebKit and Chromium · iOS shell
 on:
   push:
     branches: [checks/ios-34]
+    paths: ["ios-shell.py", "nav.css", "base.css", "app.js"]
 permissions:
   contents: read
 jobs:
