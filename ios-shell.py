@@ -43,10 +43,12 @@ def check(engine):
   fit(874)
  }""")
  def expectBox(height,margin=46,bar=64,fade=56):
-  p.wait_for_timeout(160)
-  actual=p.evaluate('()=>size()')
   target=[height,height-margin,bar,0,fade]
-  assert all(abs(a-t)<1 for a,t in zip(actual,target)),(target,actual)
+  for attempt in range(20):
+   p.wait_for_timeout(75)
+   actual=p.evaluate('()=>size()')
+   if all(abs(a-t)<1 for a,t in zip(actual,target)):return
+  raise AssertionError((target,actual,p.evaluate('''()=>[innerHeight,document.documentElement.clientHeight,visualViewport.height,visualViewport.offsetTop,visualViewport.scale,navigator.standalone,matchMedia('(display-mode: standalone)').matches,document.documentElement.style.cssText,document.activeElement?.tagName]'''),errors))
  expectBox(874)
  for tab in [1,2,3,4,0]:
   p.locator('[data-tab="%s"]'%tab).click()

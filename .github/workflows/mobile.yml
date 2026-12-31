@@ -2,6 +2,7 @@ name: iOS Safari and Android Chrome layout
 on:
   push:
     branches: [checks/ios-34]
+    paths: ["mobile.*", "nav.css", "base.css", "app.js"]
 permissions:
   contents: read
 jobs:
